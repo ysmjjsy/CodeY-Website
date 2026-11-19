@@ -159,12 +159,12 @@ export function Home() {
             <img src='/codey-mark.svg' alt='' className='size-8' />
             <span className='flex min-w-0 flex-col'>
               <strong className='text-sm font-semibold'>CodeY</strong>
-              <small className='text-muted-foreground/60 text-xs'>
+              <small className='text-muted-foreground/85 text-xs'>
                 {t('CodeGuys product family')}
               </small>
             </span>
             <ArrowRight
-              className='text-muted-foreground/50 ml-auto size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground'
+              className='text-muted-foreground/75 ml-auto size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground'
               aria-hidden='true'
             />
           </Link>

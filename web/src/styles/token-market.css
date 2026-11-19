@@ -44,45 +44,41 @@ html:has(.tm) {
   --line: var(--border);
 
   /* Fixed dark console palette for the device-mock panels (quote board,
-     billing card, scene, code block, modals) — these read as embedded
-     screens and keep the prototype look in both site themes. */
-  --panel-ink: #f2f3f5;
-  --panel-muted: #a2a7ae;
-  --panel-line: #3a4048;
+     billing card, scene, code block, modals) — aligned with the Option A
+     obsidian-slate token hierarchy (--background / --card / --border). */
+  --panel-ink: #f1f3f7;
+  --panel-muted: #9da4b0;
+  --panel-line: #323842;
 
   /* Secondary surfaces follow the site card color so bordered strips and
      plain rows match the rest of the app; hover/code/selected stay panel-
      dark so their light text keeps contrast. */
-  /* Trust-line band needs to read as a separate strip, not the page canvas —
-     --card equals --background in this theme, so give it a distinct charcoal. */
-  --strip: #17191e;
-  --strip-hover: #202327;
-  --panel-line-2: #2e333b;
-  --row-hover: #1a1d21;
-  --card-select: #332020;
+  --strip: var(--card);
+  --strip-hover: color-mix(in oklch, var(--foreground) 6%, var(--card));
+  --panel-line-2: var(--border);
+  --row-hover: color-mix(in oklch, var(--foreground) 4%, var(--card));
+  --card-select: color-mix(in oklch, var(--primary) 16%, var(--card));
 
   /* Brand primary = codeguys logo red (see theme.css); the dark theme's
      brighter oklch variant keeps it legible on the charcoal surfaces. */
   --red: var(--primary);
   --red-dark: color-mix(in oklch, var(--primary) 82%, #ffffff);
-  --blue-black: #0f1114;
-  /* Secondary accent: a pale salmon-pink kept in the brand-red family so the
-     logo red stays the single dominant hue. */
-  --cyan: #f3a49a;
+  --blue-black: var(--background);
+  /* Secondary accent: warm coral-salmon paired with brand vermilion. */
+  --cyan: #f49d90;
   --radius: 12px;
-  --radius-panel: 24px;
-  --radius-soft: 18px;
+  --radius-panel: 20px;
+  --radius-soft: 14px;
 
   color: var(--ink);
   background: var(--paper);
   /* Faint 80px grid across the whole page — the "方格线条" from the
      prototype's body::before, adapted to sit on the theme background. */
   background-image:
-    linear-gradient(#9aa2ab08 1px, transparent 1px),
-    linear-gradient(90deg, #9aa2ab08 1px, transparent 1px);
+    linear-gradient(color-mix(in oklch, var(--foreground) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklch, var(--foreground) 3.5%, transparent) 1px, transparent 1px);
   background-size: 80px 80px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Microsoft YaHei", sans-serif;
+  font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.7;
   font-synthesis: none;
@@ -241,13 +237,13 @@ html:has(.tm) {
 .tm-market-table th { padding: 18px 16px; color: var(--muted); font-size: 10px; font-weight: 500; }
 .tm-market-table th:first-child, .tm-market-table td:first-child { padding-left: 0; }
 .tm-market-table th:last-child, .tm-market-table td:last-child { padding-right: 0; text-align: right; }
-.tm-market-table td { padding: 25px 16px; border-top: 1px solid var(--line); font-family: Arial,sans-serif; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tm-market-table td { padding: 25px 16px; border-top: 1px solid var(--line); font-family: var(--font-body); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tm-market-table tbody tr { transition: background-color .16s; }
 .tm-market-table tbody tr:hover { background: var(--row-hover); color: var(--panel-ink); }
-.tm-table-model { display: flex; align-items: center; gap: 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
+.tm-table-model { display: flex; align-items: center; gap: 16px; font-family: var(--font-body); }
 .tm-table-model strong { display: block; margin-bottom: 5px; font-size: 15px; font-weight: 600; }
 .tm-table-model div > span { display: block; color: var(--muted); font-size: 11px; }
-.tm-capability-tags { display: flex; flex-wrap: wrap; gap: 5px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
+.tm-capability-tags { display: flex; flex-wrap: wrap; gap: 5px; font-family: var(--font-body); }
 .tm-capability-tags span { padding: 3px 7px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; font-size: 10px; }
 .tm-table-action { display: inline-flex; align-items: center; gap: 5px; padding: 8px 0; background: transparent; font-size: 11px; color: inherit; }
 .tm-table-action svg { width: 14px; height: 14px; }
@@ -505,12 +501,13 @@ html:has(.tm) {
 /* In light theme the console panels stop being literal black cards and
    become light "device" surfaces; accents stay in the brand-red family. */
 html.light .tm {
-  --panel-ink: #1d2126;
-  --panel-muted: #565e68;
-  --panel-line: #e0e4e8;
-  --strip-hover: #eef0f3;
-  --row-hover: #f5f6f8;
-  --cyan: #d1492f;               /* readable salmon→brand red on white */
+  --panel-ink: var(--card-foreground);
+  --panel-muted: var(--muted-foreground);
+  --panel-line: var(--border);
+  --strip: var(--card);
+  --strip-hover: var(--muted);
+  --row-hover: color-mix(in oklch, var(--muted) 65%, var(--card));
+  --cyan: var(--primary);
   --red-dark: color-mix(in oklch, var(--primary) 80%, #26050a);
 }
 html.light .tm-hero::before {
@@ -589,8 +586,8 @@ html.light .tm-detail-price-grid { border-block-color: var(--panel-line); }
 /* ---------- Primary buttons inside .tm ---------- */
 /* The site dark theme pairs the lifted red --primary with a near-black
    --primary-foreground, which turns the homepage CTAs into dark-on-red
-   chips. On these marketing surfaces the red wants a light label in both
-   themes, so pin it to the cream foreground used for logo text. */
+   chips. On these marketing surfaces the red wants a crisp white label in
+   both themes. */
 .tm [data-slot='button'].bg-primary {
-  color: #fdf8f2;
+  color: #ffffff;
 }

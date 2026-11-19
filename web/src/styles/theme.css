@@ -86,93 +86,95 @@ For commercial licensing, please contact support@quantumnous.com
   /* 8px. Both brand marks are straight-edged geometry, so the radius
      stays small and fixed; there is no per-user radius setting. */
   --radius: 0.5rem;
-  /* CodeY's cyan, sampled from the logo. A product marker only — links,
-     buttons, and the current-page underline all use --primary. */
-  --brand-accent: oklch(0.757 0.143 224.438);
+  /* CodeY's cyan, tuned for legibility on light surfaces while dark mode
+     restores the luminous electric cyan sampled from the logo. */
+  --brand-accent: oklch(0.6 0.145 224);
   --app-header-height: 3rem;
   /* Static build-channel fallback consumed when JS hasn't booted yet. */
   --app-rev: '2k6e8r7p';
   --font-body: var(--font-sans);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.2 0 0);
+  /* Subtle cool-slate canvas (#FAFAFC) so pure-white cards and popovers
+     lift naturally off the page without relying solely on hairlines. */
+  --background: oklch(0.985 0.002 255);
+  --foreground: oklch(0.18 0.006 255);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0 0);
+  --card-foreground: oklch(0.18 0.006 255);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0 0);
-  /* codeguys red. #dc301d rather than the sampled #e5321f: the logo's exact
-     red is 4.37:1 against white, just under the 4.5:1 text minimum, and this
-     is the color of button labels and the current-page underline. */
-  --primary: oklch(0.583 0.213 29.7);
+  --popover-foreground: oklch(0.18 0.006 255);
+  /* CodeGuys warm vermilion (#DF3A1E), shifted ~3° warmer than crimson
+     destructive tokens so primary CTAs and danger states stay distinct. */
+  --primary: oklch(0.585 0.205 32.8);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.95 0 0);
-  --secondary-foreground: oklch(0.2 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.49 0 0);
-  --accent: color-mix(in oklch, var(--primary) 12%, var(--background));
-  --accent-foreground: oklch(0.145 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --secondary: oklch(0.952 0.004 255);
+  --secondary-foreground: oklch(0.2 0.006 255);
+  --muted: oklch(0.962 0.003 255);
+  --muted-foreground: oklch(0.48 0.01 255);
+  --accent: color-mix(in oklch, var(--primary) 10%, var(--background));
+  --accent-foreground: oklch(0.18 0.006 255);
+  /* Cool crimson (#D91F3A, hue 18°) clearly separated from warm vermilion. */
+  --destructive: oklch(0.555 0.225 18);
   --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.596 0.145 163.225);
   --success-foreground: oklch(0.985 0 0);
-  --success-strong: oklch(0.45 0.12 163.225);
+  --success-strong: oklch(0.45 0.125 163.225);
   --warning: oklch(0.681 0.162 75.834);
   --warning-foreground: oklch(0.145 0 0);
-  --warning-strong: oklch(0.45 0.12 75.834);
+  --warning-strong: oklch(0.46 0.13 75.834);
   --info: oklch(0.588 0.158 241.966);
   --info-foreground: oklch(0.985 0 0);
-  --info-strong: oklch(0.48 0.13 241.966);
-  --neutral: oklch(0.708 0 0);
-  --neutral-foreground: oklch(0.145 0 0);
-  --border: oklch(0.93 0 0);
-  --input: oklch(0.93 0 0);
-  --ring: oklch(0.583 0.213 29.7);
-  /* Brand red, brand cyan, then three neutral steps. Charts read as part of
-     the same palette as the rest of the site. */
-  --chart-1: oklch(0.583 0.213 29.7);
-  --chart-2: oklch(0.757 0.143 224.438);
-  --chart-3: oklch(0.35 0 0);
-  --chart-4: oklch(0.6 0 0);
-  --chart-5: oklch(0.82 0 0);
-  --overview-accent-1: oklch(0.583 0.213 29.7);
-  --overview-accent-2: oklch(0.757 0.143 224.438);
-  --overview-accent-3: oklch(0.45 0 0);
-  --sidebar: color-mix(in oklch, var(--foreground) 0.5%, var(--background));
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.583 0.213 29.7);
+  --info-strong: oklch(0.48 0.135 241.966);
+  --neutral: oklch(0.68 0.008 255);
+  --neutral-foreground: oklch(0.18 0.006 255);
+  --border: oklch(0.92 0.004 255);
+  --input: oklch(0.915 0.005 255);
+  --ring: oklch(0.585 0.205 32.8);
+  /* 5-color true-color data & badge palette:
+     1: Vermilion, 2: Electric Cyan, 3: Aurora Indigo, 4: Emerald Teal, 5: Amber Gold */
+  --chart-1: oklch(0.585 0.205 32.8);
+  --chart-2: oklch(0.6 0.145 224);
+  --chart-3: oklch(0.56 0.18 278);
+  --chart-4: oklch(0.58 0.14 172);
+  --chart-5: oklch(0.64 0.16 68);
+  --overview-accent-1: oklch(0.585 0.205 32.8);
+  --overview-accent-2: oklch(0.6 0.145 224);
+  --overview-accent-3: oklch(0.56 0.18 278);
+  --sidebar: oklch(0.972 0.003 255);
+  --sidebar-foreground: oklch(0.18 0.006 255);
+  --sidebar-primary: oklch(0.585 0.205 32.8);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: color-mix(in oklch, var(--primary) 12%, var(--background));
-  --sidebar-accent-foreground: oklch(0.5 0.19 29.7);
-  --sidebar-border: oklch(0.93 0 0);
-  --sidebar-ring: oklch(0.583 0.213 29.7);
-  --skeleton-base: oklch(0.97 0 0);
-  --skeleton-highlight: oklch(0.985 0 0);
-  --table-row: var(--background);
+  --sidebar-accent: color-mix(in oklch, var(--primary) 10%, var(--background));
+  --sidebar-accent-foreground: oklch(0.49 0.185 32.8);
+  --sidebar-border: oklch(0.92 0.004 255);
+  --sidebar-ring: oklch(0.585 0.205 32.8);
+  --skeleton-base: oklch(0.955 0.003 255);
+  --skeleton-highlight: oklch(0.98 0.002 255);
+  --table-row: var(--card);
   --table-header: color-mix(
     in oklch,
-    var(--foreground) 1.5%,
-    var(--background)
+    var(--foreground) 2.2%,
+    var(--card)
   );
   --table-header-hover: color-mix(
     in oklch,
-    var(--foreground) 3%,
-    var(--background)
+    var(--foreground) 4%,
+    var(--card)
   );
   /* Disabled rows: kept subtle so they read as "quiet", not as a colored
      alert state. */
   --table-disabled: color-mix(
     in oklch,
     var(--foreground) 3%,
-    var(--background)
+    var(--card)
   );
   --table-disabled-hover: color-mix(
     in oklch,
     var(--foreground) 4.5%,
-    var(--background)
+    var(--card)
   );
   --table-disabled-border: color-mix(
     in oklch,
     var(--foreground) 16%,
-    var(--background)
+    var(--card)
   );
 }
 
@@ -180,54 +182,58 @@ For commercial licensing, please contact support@quantumnous.com
   /* Native controls follow the theme; Dark Reader also reads this to detect
      the built-in dark theme. */
   color-scheme: dark;
-  /* Near-black canvas with the cream foreground sampled from the CodeY
-     mark, which is drawn on black. The red is lifted so it stays readable
-     against that dark ground. */
-  --background: oklch(0.191 0 0);
-  --foreground: oklch(0.968 0.013 86.829);
-  --card: oklch(0.24 0 0);
-  --card-foreground: oklch(0.968 0.013 86.829);
-  --popover: oklch(0.26 0 0);
-  --popover-foreground: oklch(0.968 0.013 86.829);
-  --primary: oklch(0.671 0.217 29.88);
-  --primary-foreground: oklch(0.191 0 0);
-  --secondary: oklch(0.3 0 0);
-  --secondary-foreground: oklch(0.968 0.013 86.829);
-  --muted: oklch(0.305 0 0);
-  --muted-foreground: oklch(0.78 0 0);
-  --accent: color-mix(in oklch, var(--primary) 20%, var(--background));
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  /* Precision obsidian-slate dark hierarchy unified with the Token Market
+     console palette: deep obsidian sidebar (#0C0E12) -> obsidian canvas
+     (#111318) -> elevated charcoal card (#181B22) -> popover (#1D212A). */
+  --brand-accent: oklch(0.757 0.143 224.438);
+  --background: oklch(0.18 0.008 255);
+  --foreground: oklch(0.962 0.004 255);
+  --card: oklch(0.22 0.01 255);
+  --card-foreground: oklch(0.962 0.004 255);
+  --popover: oklch(0.245 0.011 255);
+  --popover-foreground: oklch(0.962 0.004 255);
+  --primary: oklch(0.68 0.2 33);
+  --primary-foreground: oklch(0.155 0.008 255);
+  --secondary: oklch(0.275 0.011 255);
+  --secondary-foreground: oklch(0.962 0.004 255);
+  --muted: oklch(0.265 0.01 255);
+  --muted-foreground: oklch(0.74 0.01 255);
+  --accent: color-mix(in oklch, var(--primary) 18%, var(--card));
+  --accent-foreground: oklch(0.98 0.003 255);
+  --destructive: oklch(0.66 0.205 19);
   --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.696 0.17 162.48);
   --success-foreground: oklch(0.145 0 0);
-  --success-strong: oklch(0.8 0.12 162.48);
+  --success-strong: oklch(0.8 0.13 162.48);
   --warning: oklch(0.769 0.188 70.08);
   --warning-foreground: oklch(0.145 0 0);
-  --warning-strong: oklch(0.8 0.12 70.08);
-  --info: oklch(0.613 0.14 239.919);
+  --warning-strong: oklch(0.82 0.13 70.08);
+  --info: oklch(0.64 0.15 239.919);
   --info-foreground: oklch(0.145 0 0);
-  --info-strong: oklch(0.8 0.1 239.919);
-  --neutral: oklch(0.76 0 0);
-  --neutral-foreground: oklch(0.155 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 17%);
-  --ring: oklch(0.671 0.217 29.88);
-  --chart-1: oklch(0.671 0.217 29.88);
+  --info-strong: oklch(0.8 0.115 239.919);
+  --neutral: oklch(0.74 0.01 255);
+  --neutral-foreground: oklch(0.155 0.008 255);
+  --border: oklch(0.96 0.01 255 / 10%);
+  --input: oklch(0.96 0.01 255 / 16%);
+  --ring: oklch(0.68 0.2 33);
+  --chart-1: oklch(0.68 0.2 33);
   --chart-2: oklch(0.757 0.143 224.438);
-  --chart-3: oklch(0.85 0.008 86.829);
-  --chart-4: oklch(0.65 0.006 86.829);
-  --chart-5: oklch(0.45 0.004 86.829);
-  --sidebar: oklch(0.17 0 0);
-  --sidebar-foreground: oklch(0.968 0.013 86.829);
-  --sidebar-primary: oklch(0.671 0.217 29.88);
-  --sidebar-primary-foreground: oklch(0.191 0 0);
-  --sidebar-accent: color-mix(in oklch, var(--primary) 20%, var(--background));
-  --sidebar-accent-foreground: oklch(0.968 0.013 86.829);
-  --sidebar-border: oklch(1 0 0 / 11%);
-  --sidebar-ring: oklch(0.671 0.217 29.88);
-  --skeleton-base: oklch(0.335 0 0);
-  --skeleton-highlight: oklch(0.44 0 0);
+  --chart-3: oklch(0.7 0.17 278);
+  --chart-4: oklch(0.72 0.14 172);
+  --chart-5: oklch(0.78 0.16 72);
+  --overview-accent-1: oklch(0.68 0.2 33);
+  --overview-accent-2: oklch(0.757 0.143 224.438);
+  --overview-accent-3: oklch(0.7 0.17 278);
+  --sidebar: oklch(0.155 0.008 255);
+  --sidebar-foreground: oklch(0.962 0.004 255);
+  --sidebar-primary: oklch(0.68 0.2 33);
+  --sidebar-primary-foreground: oklch(0.155 0.008 255);
+  --sidebar-accent: color-mix(in oklch, var(--primary) 18%, var(--sidebar));
+  --sidebar-accent-foreground: oklch(0.962 0.004 255);
+  --sidebar-border: oklch(0.96 0.01 255 / 11%);
+  --sidebar-ring: oklch(0.68 0.2 33);
+  --skeleton-base: oklch(0.28 0.01 255);
+  --skeleton-highlight: oklch(0.36 0.012 255);
   --table-row: var(--background);
   --table-header: color-mix(in oklch, var(--foreground) 6%, var(--background));
   --table-header-hover: color-mix(

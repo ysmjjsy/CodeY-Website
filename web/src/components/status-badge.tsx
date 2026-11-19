@@ -16,26 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { LucideIcon } from 'lucide-react'
-/*
-Copyright (C) 2023-2026 QuantumNous
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-For commercial licensing, please contact support@quantumnous.com
-*/
 /* eslint-disable react-refresh/only-export-components */
+import type { LucideIcon } from 'lucide-react'
 import * as React from 'react'
 
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
@@ -48,21 +30,21 @@ export const dotColorMap = {
   danger: 'bg-destructive',
   info: 'bg-info',
   neutral: 'bg-neutral',
-  purple: 'bg-chart-4',
-  amber: 'bg-warning',
-  blue: 'bg-chart-1',
+  purple: 'bg-chart-3',
+  amber: 'bg-chart-5',
+  blue: 'bg-info',
   cyan: 'bg-chart-2',
   green: 'bg-success',
   grey: 'bg-neutral',
-  indigo: 'bg-chart-1',
+  indigo: 'bg-chart-3',
   'light-blue': 'bg-info',
   'light-green': 'bg-success',
-  lime: 'bg-chart-3',
-  orange: 'bg-warning',
-  pink: 'bg-chart-5',
+  lime: 'bg-chart-4',
+  orange: 'bg-chart-1',
+  pink: 'bg-destructive',
   red: 'bg-destructive',
-  teal: 'bg-chart-2',
-  violet: 'bg-chart-4',
+  teal: 'bg-chart-4',
+  violet: 'bg-chart-3',
   yellow: 'bg-warning',
 } as const
 
@@ -72,21 +54,21 @@ export const textColorMap = {
   danger: 'text-destructive',
   info: 'text-info-strong',
   neutral: 'text-muted-foreground',
-  purple: 'text-chart-4',
+  purple: 'text-chart-3',
   amber: 'text-warning-strong',
-  blue: 'text-chart-1',
+  blue: 'text-info-strong',
   cyan: 'text-chart-2',
   green: 'text-success-strong',
   grey: 'text-muted-foreground',
-  indigo: 'text-chart-1',
+  indigo: 'text-chart-3',
   'light-blue': 'text-info-strong',
   'light-green': 'text-success-strong',
-  lime: 'text-chart-3',
-  orange: 'text-warning-strong',
-  pink: 'text-chart-5',
+  lime: 'text-chart-4',
+  orange: 'text-chart-1',
+  pink: 'text-destructive',
   red: 'text-destructive',
-  teal: 'text-chart-2',
-  violet: 'text-chart-4',
+  teal: 'text-chart-4',
+  violet: 'text-chart-3',
   yellow: 'text-warning-strong',
 } as const
 
