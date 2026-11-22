@@ -80,7 +80,7 @@ export function GeneralError({
   return (
     <div
       className={cn(
-        'bg-background text-foreground flex min-h-svh w-full items-center justify-center px-4 py-12',
+        'codey-error bg-background text-foreground flex min-h-svh w-full items-center justify-center px-4 py-12',
         className
       )}
     >

@@ -162,7 +162,7 @@ async function renderAccount(
   return { ...rendered, router }
 }
 
-test('the account page shows a profile sidebar beside the tabs', async () => {
+test('the account page shows a profile sidebar with vertical account navigation', async () => {
   await renderAccount('profile')
 
   const heading = await screen.findByRole('heading', { name: 'Root User' })
@@ -170,7 +170,7 @@ test('the account page shows a profile sidebar beside the tabs', async () => {
   const aside = heading.closest('aside')
   expect(aside).not.toBeNull()
   expect(aside).toHaveAttribute('aria-label', 'Account Information')
-  expect(aside).toHaveClass('lg:w-96', 'xl:w-[28rem]')
+  expect(aside).toHaveClass('lg:w-80', 'xl:w-96')
   expect(screen.getByText('root@example.com')).toBeVisible()
   expect(screen.getByText('Current Balance')).toBeVisible()
   expect(await screen.findByText('Subscription')).toBeVisible()
@@ -192,11 +192,10 @@ test('the account page shows a profile sidebar beside the tabs', async () => {
   expect(document.querySelector('[data-slot="sidebar"]')).toBeNull()
 
   const tablist = screen.getByRole('tablist')
-  expect(aside?.contains(tablist)).toBe(false)
-  expect(aside?.compareDocumentPosition(tablist)).toBe(
-    Node.DOCUMENT_POSITION_FOLLOWING
-  )
-  expect(tablist.parentElement?.parentElement).toHaveClass('border-b')
+  expect(aside?.contains(tablist)).toBe(true)
+  expect(
+    screen.getByRole('navigation', { name: 'Account navigation' })
+  ).toContainElement(tablist)
   expect(aside?.parentElement).toHaveClass('lg:flex-row')
   expect(tablist.compareDocumentPosition(screen.getByText('Settings'))).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING

@@ -24,6 +24,8 @@ import {
   type ReactNode,
 } from 'react'
 
+import { cn } from '@/lib/utils'
+
 import { Main } from './main'
 import { PageFooterProvider } from './page-footer'
 
@@ -80,26 +82,39 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
 
   return (
     <PageFooterProvider container={footerContainer}>
-      <Main>
+      <Main data-slot='section-page'>
         {(title != null || actions != null || breadcrumb != null) && (
-          <div className='shrink-0 px-3 pt-3.5 pb-3 sm:px-5 sm:pt-5 sm:pb-3.5'>
+          <div
+            data-slot='section-page-header'
+            className='shrink-0 px-3 pt-3.5 pb-3 sm:px-5 sm:pt-5 sm:pb-3.5'
+          >
             {breadcrumb != null && (
               <div className='mb-2 sm:mb-2.5'>{breadcrumb}</div>
             )}
             <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-x-4'>
-              <div
-                className={
-                  props.stackActionsOnMobile
-                    ? 'min-w-0 flex-1 max-sm:basis-full'
-                    : 'min-w-0 flex-1'
-                }
-              >
-                <h2 className='truncate text-lg font-semibold tracking-tight sm:text-[22px]'>
-                  {title}
-                </h2>
-              </div>
+              {title != null && (
+                <div
+                  className={
+                    props.stackActionsOnMobile
+                      ? 'min-w-0 flex-1 max-sm:basis-full'
+                      : 'min-w-0 flex-1'
+                  }
+                >
+                  <h1
+                    data-slot='section-page-title'
+                    className='truncate text-lg font-semibold tracking-tight sm:text-[22px]'
+                  >
+                    {title}
+                  </h1>
+                </div>
+              )}
               {actions != null && (
-                <div className='flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-x-3'>
+                <div
+                  className={cn(
+                    'flex max-w-full shrink-0 flex-wrap items-center gap-2 sm:gap-x-3',
+                    title == null && 'ms-auto justify-end'
+                  )}
+                >
                   {actions}
                 </div>
               )}
@@ -108,6 +123,7 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
         )}
 
         <div
+          data-slot='section-page-content'
           className={
             props.fixedContent
               ? 'min-h-0 flex-1 overflow-hidden px-3 pt-1 pb-3 sm:px-5 sm:pt-1.5 sm:pb-5'
@@ -119,6 +135,7 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
 
         <div
           ref={setFooterContainer}
+          data-slot='section-page-footer'
           className='bg-background/95 border-border shrink-0 border-t px-3 py-2.5 empty:hidden sm:px-5 sm:py-3'
         />
       </Main>

@@ -63,6 +63,7 @@ test('keeps the catalog heading, search and content in one responsive main landm
     level: 1,
     name: 'Model Square',
   }).parentElement?.parentElement
+  expect(main.closest('.codey-public')).toBeNull()
   expect(main).toHaveClass('max-w-[1440px]', 'px-4', 'pt-24', 'sm:pt-28')
   expect(header).toHaveClass(
     'grid',

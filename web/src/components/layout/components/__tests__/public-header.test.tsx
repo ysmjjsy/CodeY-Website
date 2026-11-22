@@ -23,7 +23,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -97,13 +97,13 @@ describe('the public header', () => {
   it('opens the sign-in dialog instead of leaving the page', async () => {
     await renderHeader(false)
 
-    // The bar renders a desktop and a mobile sign-in; the hidden one sits
-    // inside a `hidden` container.
-    const signIn = (
-      await screen.findAllByRole('button', { name: 'Sign in' })
-    ).find((button) => button.closest('.hidden') === null)
-    expect(signIn).toBeDefined()
-    await userEvent.click(signIn as HTMLElement)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Toggle navigation menu' })
+    )
+    const signIn = within(
+      document.querySelector('[data-slot="public-mobile-menu"]') as HTMLElement
+    ).getByRole('button', { name: 'Sign in' })
+    await userEvent.click(signIn)
 
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Username or Email')
@@ -127,10 +127,13 @@ describe('the public header', () => {
   it('opens registration and password reset in the same dialog', async () => {
     await renderHeader(false)
 
-    const signIn = (
-      await screen.findAllByRole('button', { name: 'Sign in' })
-    ).find((button) => button.closest('.hidden') === null)
-    await userEvent.click(signIn as HTMLElement)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Toggle navigation menu' })
+    )
+    const signIn = within(
+      document.querySelector('[data-slot="public-mobile-menu"]') as HTMLElement
+    ).getByRole('button', { name: 'Sign in' })
+    await userEvent.click(signIn)
 
     const dialog = await screen.findByRole('dialog')
     const paper = dialog.querySelector('.hero-grid')
@@ -161,18 +164,44 @@ describe('the public header', () => {
   it('keeps the console in the account menu and out of the bar', async () => {
     await renderHeader(true)
 
-    const avatar = (
-      await screen.findAllByRole('button', { name: 'Account menu' })
-    ).find((button) => button.closest('.hidden') === null)
-    expect(avatar).toBeDefined()
+    const avatars = await screen.findAllByRole('button', {
+      name: 'Account menu',
+    })
+    expect(avatars.length).toBeGreaterThan(0)
     expect(
       screen.queryByRole('link', { name: 'Console' })
     ).not.toBeInTheDocument()
 
-    await userEvent.click(avatar as HTMLElement)
+    await userEvent.click(avatars[0])
 
     expect(
       await screen.findByRole('menuitem', { name: 'Console' })
     ).toBeInTheDocument()
+  })
+
+  it('renders the mobile menu on an opaque page surface', async () => {
+    await renderHeader(false)
+
+    const menu = document.querySelector('[data-slot="public-mobile-menu"]')
+    const trigger = screen.getByRole('button', {
+      name: 'Toggle navigation menu',
+    })
+    expect(menu).toHaveAttribute('inert')
+    expect(menu).toHaveAttribute('aria-hidden', 'true')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(trigger)
+
+    expect(menu).toHaveClass('bg-background')
+    expect(menu).not.toHaveAttribute('inert')
+    expect(menu).toHaveAttribute('aria-hidden', 'false')
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(document.body.style.overflow).toBe('hidden')
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(menu).toHaveAttribute('inert')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(document.body.style.overflow).toBe('')
   })
 })

@@ -71,18 +71,25 @@ async function renderLayout(path: string) {
   return router
 }
 
-test('the account page renders without the sidebar or its toggle', async () => {
+test('the account page keeps the console sidebar and bottom account entry', async () => {
   await renderLayout('/account/keys')
 
   expect(await screen.findByText('Account page')).toBeVisible()
-  expect(document.querySelector('[data-slot="sidebar"]')).toBeNull()
-  expect(document.querySelector('[data-slot="sidebar-trigger"]')).toBeNull()
+  expect(document.querySelector('[data-slot="sidebar"]')).not.toBeNull()
+  expect(
+    screen.queryByRole('link', { name: 'Go to home' })
+  ).not.toBeInTheDocument()
 })
 
-test('console pages keep the sidebar without a header toggle', async () => {
+test('console pages keep the sidebar and expose a mobile-only header toggle', async () => {
   await renderLayout('/dashboard')
 
   expect(await screen.findByText('Console page')).toBeVisible()
   expect(document.querySelector('[data-slot="sidebar"]')).not.toBeNull()
-  expect(document.querySelector('[data-slot="sidebar-trigger"]')).toBeNull()
+  expect(document.querySelector('[data-slot="sidebar-trigger"]')).toHaveClass(
+    'md:hidden'
+  )
+  expect(
+    screen.queryByRole('link', { name: 'Go to home' })
+  ).not.toBeInTheDocument()
 })

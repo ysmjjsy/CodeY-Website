@@ -33,6 +33,23 @@ import { STATUS_QUERY_KEY } from '@/lib/status-query'
 
 import { AppHeader } from '../app-header'
 
+vi.mock('@/hooks/use-sidebar-view', () => ({
+  useSidebarView: () => ({
+    key: 'test',
+    view: null,
+    navGroups: [
+      {
+        id: 'general',
+        title: 'General',
+        items: [
+          { title: 'Overview', url: '/dashboard/overview' },
+          { title: 'My token packages', url: '/my-packages' },
+        ],
+      },
+    ],
+  }),
+}))
+
 /**
  * The console header keeps the light, dark, and system switch, and no longer
  * offers the theme settings drawer. That drawer set layout, direction, and
@@ -45,6 +62,92 @@ afterEach(() => {
 })
 
 describe('the console header', () => {
+  it('uses the console breadcrumb instead of public navigation', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    client.setQueryData(STATUS_QUERY_KEY, { system_name: 'CodeGuys' })
+    const router = createRouter({
+      routeTree: createRootRoute({
+        component: () => (
+          <SearchProvider>
+            <SidebarProvider>
+              <AppHeader consoleMode />
+            </SidebarProvider>
+          </SearchProvider>
+        ),
+      }),
+      history: createMemoryHistory({
+        initialEntries: ['/dashboard/overview'],
+      }),
+    })
+    await router.load()
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByText('Console')).toBeVisible()
+    expect(screen.getByText('Overview')).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument()
+  })
+
+  it('uses the sidebar title for non-overview console routes', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    client.setQueryData(STATUS_QUERY_KEY, { system_name: 'CodeGuys' })
+    const router = createRouter({
+      routeTree: createRootRoute({
+        component: () => (
+          <SearchProvider>
+            <SidebarProvider>
+              <AppHeader consoleMode />
+            </SidebarProvider>
+          </SearchProvider>
+        ),
+      }),
+      history: createMemoryHistory({ initialEntries: ['/my-packages'] }),
+    })
+    await router.load()
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByText('My token packages')).toBeVisible()
+  })
+
+  it('localizes account section names in the console breadcrumb', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    client.setQueryData(STATUS_QUERY_KEY, { system_name: 'CodeGuys' })
+    const router = createRouter({
+      routeTree: createRootRoute({
+        component: () => (
+          <SearchProvider>
+            <SidebarProvider>
+              <AppHeader consoleMode />
+            </SidebarProvider>
+          </SearchProvider>
+        ),
+      }),
+      history: createMemoryHistory({ initialEntries: ['/account/keys'] }),
+    })
+    await router.load()
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByText('API Keys')).toBeVisible()
+    expect(screen.queryByText('keys')).not.toBeInTheDocument()
+  })
+
   it('switches the theme and does not open theme settings', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response())
     const client = new QueryClient({

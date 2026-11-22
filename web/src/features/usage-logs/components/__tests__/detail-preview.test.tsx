@@ -22,7 +22,14 @@ import {
   getCoreRowModel,
   useReactTable,
 } from '@tanstack/react-table'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { afterAll, afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -103,7 +110,7 @@ const i18n = createInstance()
 beforeEach(async () => {
   await i18n.init({
     lng: 'en',
-    resources: { en },
+    resources: { en, zhCN: {} },
     interpolation: { escapeValue: false },
   })
   useSystemConfigStore
@@ -430,7 +437,29 @@ test('task log prices use localized unit labels from pricing metadata', async ()
     matched_tier: 'images',
   })
   expect(preview).toHaveTextContent('images · images $0.25/image')
-  await act(() => i18n.changeLanguage('zh-CN'))
+
+  cleanup()
+  const localizedI18n = createInstance()
+  await localizedI18n.init({
+    lng: 'zhCN',
+    resources: { en, zhCN: {} },
+    interpolation: { escapeValue: false },
+  })
+  render(
+    <I18nextProvider i18n={localizedI18n}>
+      <QueryClientProvider client={client}>
+        <DetailPreview
+          other={{
+            is_task: true,
+            billing_mode: 'tiered_expr',
+            expr_b64: btoa('tier("images", u("images") * 0.25)'),
+            matched_tier: 'images',
+          }}
+          isAdmin
+        />
+      </QueryClientProvider>
+    </I18nextProvider>
+  )
   expect(
     screen.getByRole('button', { name: /images · images/ })
   ).toHaveTextContent('images · images $0.25/张')

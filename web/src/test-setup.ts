@@ -86,6 +86,8 @@ if (!Range.prototype.getBoundingClientRect) {
 window.requestAnimationFrame = (callback: FrameRequestCallback) =>
   window.setTimeout(() => callback(performance.now()), 0)
 window.cancelAnimationFrame = (handle: number) => window.clearTimeout(handle)
+globalThis.requestAnimationFrame = window.requestAnimationFrame
+globalThis.cancelAnimationFrame = window.cancelAnimationFrame
 
 class ResizeObserverMock {
   observe(): void {}

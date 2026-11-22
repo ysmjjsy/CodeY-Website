@@ -115,16 +115,18 @@ function NavBadge({ children }: { children: ReactNode }) {
  */
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
   const { isMobile, setOpenMobile } = useSidebar()
+  const isActive = checkIsActive(href, item)
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        isActive={checkIsActive(href, item)}
+        isActive={isActive}
         tooltip={item.title}
         render={
           <Link
             to={item.url as string}
             params={item.params as Record<string, string> | undefined}
             preload={isMobile ? false : undefined}
+            aria-current={isActive ? 'page' : undefined}
             onClick={() => setOpenMobile(false)}
           />
         }
@@ -187,6 +189,9 @@ function SidebarMenuCollapsible({
                   <Link
                     to={subItem.url}
                     preload={isMobile ? false : undefined}
+                    aria-current={
+                      checkIsActive(href, subItem) ? 'page' : undefined
+                    }
                     onClick={() => setOpenMobile(false)}
                   />
                 }
@@ -242,6 +247,7 @@ function SidebarMenuCollapsedDropdown({
                 render={
                   <Link
                     to={sub.url}
+                    aria-current={checkIsActive(href, sub) ? 'page' : undefined}
                     className={`${checkIsActive(href, sub) ? 'bg-secondary' : ''}`}
                   />
                 }

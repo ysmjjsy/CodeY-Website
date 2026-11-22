@@ -16,8 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useRouterState } from '@tanstack/react-router'
-
 import { CommandMenu } from '@/components/command-menu'
 import { AnimatedOutlet } from '@/components/page-transition'
 import { SkipToMain } from '@/components/skip-to-main'
@@ -38,10 +36,7 @@ type AuthenticatedLayoutProps = {
 export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
   const signedIn = useAuthStore((s) => !!s.auth.user)
-  // The account page carries its own tabs, so it takes the full width.
-  const showSidebar = useRouterState({
-    select: (state) => !state.location.pathname.startsWith('/account'),
-  })
+  const showSidebar = true
   // Unmount pages on sign-out, otherwise their queries refetch and toast "Session expired!" / "invalid access token"
   if (!signedIn) return null
 
@@ -53,7 +48,12 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
           className='codey-console flex-col'
         >
           <SkipToMain />
-          <AppHeader showSidebarTrigger={false} />
+          <AppHeader
+            showSidebarTrigger={showSidebar}
+            showBrand={!showSidebar}
+            consoleMode
+            showProfileDropdown={!showSidebar}
+          />
           <div className='flex min-h-0 w-full flex-1'>
             {showSidebar && <AppSidebar />}
             <SidebarInset

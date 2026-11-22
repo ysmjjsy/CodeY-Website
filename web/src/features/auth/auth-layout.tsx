@@ -44,7 +44,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   )
 
   return (
-    <div className='bg-background text-foreground grid min-h-svh lg:grid-cols-2'>
+    <div className='codey-auth bg-background text-foreground grid min-h-svh lg:grid-cols-2'>
       {/* Brand rail — shares the Monolith Precision surface and hairline
           system across both light and dark themes so the form stays crisp. */}
       <aside className='border-border bg-sidebar text-sidebar-foreground relative hidden overflow-hidden border-r lg:sticky lg:top-0 lg:flex lg:h-svh lg:flex-col lg:justify-between lg:p-12'>

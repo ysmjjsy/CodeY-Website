@@ -28,8 +28,8 @@ import {
   PublicLayout,
   PublicSiteFooter,
 } from '@/components/layout'
-import { LoadingState } from '@/components/loading-state'
 import { PageTransition } from '@/components/page-transition'
+import { Skeleton } from '@/components/ui/skeleton'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 import { useAuthStore } from '@/stores/auth-store'
@@ -78,7 +78,47 @@ export function PublicSubscriptionPlans() {
 
   let content: ReactNode
   if (plansQuery.isLoading) {
-    content = <LoadingState message={t('Loading subscription plans...')} />
+    content = (
+      <div
+        className='ledger-plan-grid'
+        role='status'
+        aria-busy='true'
+        aria-live='polite'
+        aria-label={t('Loading subscription plans...')}
+      >
+        {Array.from({ length: 3 }, (_, index) => (
+          <article
+            key={`subscription-plan-skeleton-${index + 1}`}
+            className='ledger-plan'
+            aria-hidden='true'
+          >
+            <div className='ledger-plan-kicker'>
+              <Skeleton className='h-3 w-16' />
+            </div>
+            <div className='ledger-plan-main space-y-2'>
+              <Skeleton className='h-6 w-3/5' />
+              <Skeleton className='h-4 w-4/5' />
+            </div>
+            <div className='ledger-plan-price space-y-2'>
+              <Skeleton className='h-9 w-28' />
+              <Skeleton className='h-3 w-24' />
+            </div>
+            <Skeleton className='h-11 w-full rounded-md' />
+            <div className='space-y-3'>
+              {Array.from({ length: 5 }, (_, featureIndex) => (
+                <div
+                  key={`subscription-feature-skeleton-${featureIndex + 1}`}
+                  className='flex items-center justify-between gap-3'
+                >
+                  <Skeleton className='h-3 w-24' />
+                  <Skeleton className='h-3 w-16' />
+                </div>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+    )
   } else if (plansQuery.isError) {
     content = (
       <ErrorState

@@ -21,6 +21,7 @@ import {
   CircleUserRound,
   LayoutDashboard,
   LogOut,
+  MoreVertical,
   Settings,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -40,13 +41,18 @@ import { useUserDisplay } from '@/hooks/use-user-display'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-export function ProfileDropdown() {
+type ProfileDropdownProps = {
+  variant?: 'compact' | 'sidebar'
+}
+
+export function ProfileDropdown(props: ProfileDropdownProps = {}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [open, setOpen] = useDialogState()
   const user = useAuthStore((state) => state.auth.user)
   const { displayName, roleLabel } = useUserDisplay(user)
   const isSuperAdmin = user?.role === ROLE.SUPER_ADMIN
+  const isSidebar = props.variant === 'sidebar'
 
   return (
     <>
@@ -56,17 +62,42 @@ export function ProfileDropdown() {
             <Button
               variant='ghost'
               aria-label={t('Account menu')}
-              className='relative size-6 p-0'
+              className={
+                isSidebar
+                  ? 'h-12 w-full justify-start gap-2 px-2 text-start group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0'
+                  : 'relative size-6 p-0'
+              }
             />
           }
         >
           <UserAvatar
             user={user}
-            className='size-6'
+            className={isSidebar ? 'size-8' : 'size-6'}
             fallbackClassName='text-[11px] font-semibold'
           />
+          {isSidebar && (
+            <span className='min-w-0 flex-1 truncate group-data-[collapsible=icon]:hidden'>
+              <span className='text-foreground block truncate text-sm font-medium'>
+                {displayName}
+              </span>
+              <span className='text-muted-foreground block truncate text-xs'>
+                {roleLabel}
+              </span>
+            </span>
+          )}
+          {isSidebar && (
+            <MoreVertical
+              aria-hidden='true'
+              className='text-muted-foreground size-4 shrink-0 group-data-[collapsible=icon]:hidden'
+            />
+          )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align='end' sideOffset={8} className='w-56'>
+        <DropdownMenuContent
+          align={isSidebar ? 'start' : 'end'}
+          side={isSidebar ? 'top' : 'bottom'}
+          sideOffset={8}
+          className='w-56'
+        >
           <div className='flex items-center gap-2 px-1.5 py-1.5'>
             <UserAvatar
               user={user}

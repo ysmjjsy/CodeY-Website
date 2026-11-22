@@ -26,7 +26,7 @@ export function UnauthorisedError() {
   const navigate = useNavigate()
   const { history } = useRouter()
   return (
-    <div className='bg-background text-foreground flex min-h-svh w-full items-center justify-center px-4 py-12'>
+    <div className='codey-error bg-background text-foreground flex min-h-svh w-full items-center justify-center px-4 py-12'>
       <div className='bg-card border-border flex w-full max-w-md flex-col items-center rounded-lg border px-6 py-10 text-center shadow-[var(--surface-shadow)] sm:px-8'>
         <h1 className='text-foreground font-mono text-6xl leading-none font-semibold tracking-tight tabular-nums sm:text-7xl'>
           401

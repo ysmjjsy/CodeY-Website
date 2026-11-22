@@ -90,7 +90,7 @@ export function LegalDocument({
                   <FileWarning className='text-muted-foreground h-5 w-5' />
                 </div>
                 <div className='space-y-1'>
-                  <CardTitle className='text-base font-semibold'>
+                  <CardTitle as='h1' className='text-base font-semibold'>
                     {title}
                   </CardTitle>
                   <p className='text-muted-foreground text-sm'>
@@ -114,7 +114,7 @@ export function LegalDocument({
           <main className='relative mx-auto w-full max-w-2xl flex-1 px-6 pt-24 pb-16 sm:pt-28'>
             <Card>
               <CardHeader>
-                <CardTitle>{title}</CardTitle>
+                <CardTitle as='h1'>{title}</CardTitle>
               </CardHeader>
               <CardContent className='space-y-4'>
                 <p className='text-muted-foreground text-sm'>

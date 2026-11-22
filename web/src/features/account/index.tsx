@@ -29,6 +29,7 @@ import { Security } from '@/features/security'
 import { parseSidebarModulesAdmin } from '@/features/system-settings/maintenance/config'
 import { VerificationPanel } from '@/features/token-package/components/verification-panel'
 import { Wallet } from '@/features/wallet'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { useStatus } from '@/hooks/use-status'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -50,6 +51,7 @@ export function Account() {
   const { status } = useStatus()
   const user = useAuthStore((state) => state.auth.user)
   const { profile, loading, refreshProfile } = useProfile()
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
   const activeSection = (params.section ??
     ACCOUNT_DEFAULT_SECTION) as AccountSectionId
 
@@ -94,13 +96,39 @@ export function Account() {
       <div className='flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-6'>
         <aside
           aria-label={t('Account Information')}
-          className='shrink-0 px-3 pt-4 sm:px-4 sm:pt-6 lg:w-96 lg:overflow-y-auto lg:py-6 lg:pr-0 lg:pl-6 xl:w-[28rem]'
+          className='shrink-0 px-3 pt-4 sm:px-4 sm:pt-6 lg:w-80 lg:overflow-y-auto lg:py-6 lg:pr-0 lg:pl-6 xl:w-96'
         >
           <AccountProfileCard
             profile={profile}
             profileLoading={loading}
             onProfileUpdate={refreshProfile}
           />
+          <nav
+            aria-label={t('Account navigation')}
+            className='bg-card mt-4 rounded-xl border p-2 shadow-[var(--surface-shadow)]'
+          >
+            <Tabs
+              value={activeSection}
+              orientation={isDesktop ? 'vertical' : 'horizontal'}
+              onValueChange={handleSectionChange}
+              className='max-w-full'
+            >
+              <TabsList
+                variant='default'
+                className='h-auto w-full max-w-full [scrollbar-width:none] justify-start gap-1 overflow-x-auto rounded-lg p-1 [&::-webkit-scrollbar]:hidden'
+              >
+                {visibleSections.map((section) => (
+                  <TabsTrigger
+                    key={section}
+                    value={section}
+                    className='flex-none px-3 py-2 lg:w-full lg:justify-start'
+                  >
+                    {getAccountSectionLabel(section, t)}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </nav>
           <div className='mt-4 hidden space-y-4 lg:block'>
             <AccountSubscriptionCard />
             <AccountReferralCard profile={profile} />
@@ -108,28 +136,6 @@ export function Account() {
         </aside>
 
         <section className='flex min-h-0 min-w-0 flex-1 flex-col'>
-          <div className='shrink-0 border-b px-3 pt-3 sm:px-4 sm:pt-5'>
-            <Tabs
-              value={activeSection}
-              onValueChange={handleSectionChange}
-              className='max-w-full'
-            >
-              <TabsList
-                variant='line'
-                className='h-auto w-full [scrollbar-width:none] justify-start gap-1 overflow-x-auto rounded-none p-0 group-data-horizontal/tabs:h-auto [&::-webkit-scrollbar]:hidden'
-              >
-                {visibleSections.map((section) => (
-                  <TabsTrigger
-                    key={section}
-                    value={section}
-                    className='flex-none px-2.5 pb-2 group-data-horizontal/tabs:after:bottom-0'
-                  >
-                    {getAccountSectionLabel(section, t)}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
           <div className='flex min-h-0 flex-1 flex-col'>
             {activeSection === 'profile' && <Profile embedded />}
             {activeSection === 'wallet' && <Wallet embedded />}

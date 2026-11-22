@@ -45,7 +45,10 @@ afterEach(() => {
   useAuthStore.setState(useAuthStore.getInitialState(), true)
 })
 
-async function openMenu(role: number) {
+async function openMenu(
+  role: number,
+  variant: 'compact' | 'sidebar' = 'compact'
+) {
   useAuthStore.getState().auth.setUser({
     id: 1,
     username: 'root',
@@ -57,7 +60,9 @@ async function openMenu(role: number) {
     defaultOptions: { queries: { retry: false } },
   })
   client.setQueryData(STATUS_QUERY_KEY, {})
-  const root = createRootRoute({ component: ProfileDropdown })
+  const root = createRootRoute({
+    component: () => <ProfileDropdown variant={variant} />,
+  })
   const account = createRoute({
     getParentRoute: () => root,
     path: '/account/$section',
@@ -99,6 +104,17 @@ test('the account menu leads with Account Information above Console', async () =
   for (const removed of ['Profile', 'Security & Access', 'Wallet']) {
     expect(screen.queryByRole('menuitem', { name: removed })).toBeNull()
   }
+})
+
+test('the sidebar variant keeps the user identity visible beside the trigger', async () => {
+  await openMenu(ROLE.USER, 'sidebar')
+
+  expect(
+    screen.getByRole('button', { name: 'Account menu' })
+  ).toHaveTextContent('Root User')
+  expect(
+    screen.getByRole('button', { name: 'Account menu' })
+  ).toHaveTextContent('User')
 })
 
 test('super admins keep System Settings after Console', async () => {

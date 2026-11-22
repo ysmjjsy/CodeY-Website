@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AuthDialogs } from '@/features/auth/components/auth-dialogs'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
@@ -78,6 +79,7 @@ export function PublicHeader(props: PublicHeaderProps) {
   const [scrolled, setScrolled] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
   const openAuthDialog = useAuthDialogStore((state) => state.openAuthDialog)
   // The user, not the whole store: selecting `auth` returns a fresh object on
   // every write, so the header would miss a sign-in that happens after mount.
@@ -142,6 +144,21 @@ export function PublicHeader(props: PublicHeaderProps) {
       document.body.style.overflow = ''
     }
   }, [mobileOpen])
+
+  useEffect(() => {
+    if (!mobileOpen) return
+    if (isDesktop) {
+      setMobileOpen(false)
+      return
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isDesktop, mobileOpen])
 
   // A menu entry is current when the page sits under any of its children.
   const isCurrent = useCallback(
@@ -355,6 +372,8 @@ export function PublicHeader(props: PublicHeaderProps) {
                 className='size-9'
                 onClick={() => setMobileOpen((v) => !v)}
                 aria-label={t('Toggle navigation menu')}
+                aria-expanded={mobileOpen}
+                aria-controls='public-mobile-menu'
               >
                 <div className='relative size-4'>
                   <span
@@ -384,8 +403,12 @@ export function PublicHeader(props: PublicHeaderProps) {
 
       {/* Mobile full-screen overlay */}
       <div
+        id='public-mobile-menu'
+        data-slot='public-mobile-menu'
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
         className={cn(
-          'bg-background/98 fixed inset-0 z-40 backdrop-blur-xl transition-opacity duration-200 ease-out lg:pointer-events-none lg:hidden',
+          'bg-background fixed inset-0 z-40 transition-opacity duration-200 ease-out lg:pointer-events-none lg:hidden',
           mobileOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
