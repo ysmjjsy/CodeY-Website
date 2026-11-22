@@ -91,14 +91,12 @@ export function PricingTable(props: PricingTableProps) {
     <div className='space-y-4'>
       <DataTableView
         table={table}
+        containerClassName='border-0'
         isLoading={isLoading}
         emptyTitle={t('No Models Found')}
         emptyDescription={t('No models match your current filters.')}
         skeletonKeyPrefix='pricing-skeleton'
         applyHeaderSize
-        getColumnClassName={(_columnId, kind) =>
-          kind === 'header' ? 'text-muted-foreground font-medium' : undefined
-        }
         renderRow={(row: Row<PricingModel>) => (
           <DataTableRow
             key={row.id}

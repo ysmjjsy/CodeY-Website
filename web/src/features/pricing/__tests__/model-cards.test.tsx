@@ -384,10 +384,12 @@ describe('model cards', () => {
         tokenUnit='K'
       />
     )
-    expect(screen.getByText(/\$0.6/)).toHaveTextContent(/\$0.6\s*\/\s*request/)
+    expect(screen.getByText(/\$0.6/).parentElement).toHaveTextContent(
+      /\$0.6\s*\/\s*request/
+    )
     expect(screen.queryByText(/1K|1M/)).not.toBeInTheDocument()
     expect(screen.getAllByText('Per Request')).toHaveLength(1)
-    expect(screen.queryByText('Per-request')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Per-request')).toHaveLength(1)
   })
 
   it('preserves expression prices and makes the selected token unit explicit', () => {
@@ -572,7 +574,7 @@ describe('model cards', () => {
       />
     )
     expect(screen.getByText('$42 – $70').parentElement).toHaveTextContent(
-      '$42 – $70 / 1M token'
+      /\$42 – \$70\s*\/\s*1M token/
     )
     expect(screen.getByText(/480p · 5s ≈/)).toBeVisible()
   })
@@ -661,7 +663,7 @@ describe('model cards', () => {
     expect(screen.getByRole('heading', { name: 'model-1' })).toBeVisible()
   })
 
-  it('switches the card grid to three columns at the xl breakpoint instead of 2xl', () => {
+  it('switches the public card grid to three columns on wide desktop screens', () => {
     queryClient.setQueryData(['perf-metrics-summary', 24, ['example-model']], {
       success: true,
       data: { models: [] },
@@ -674,9 +676,9 @@ describe('model cards', () => {
     const grid = screen
       .getByRole('heading', { name: 'example-model' })
       .closest('.grid')
-    expect(grid).toHaveClass('xl:grid-cols-3')
+    expect(grid).toHaveClass('min-[1440px]:grid-cols-3')
+    expect(grid).not.toHaveClass('xl:grid-cols-3')
     expect(grid).not.toHaveClass('2xl:grid-cols-3')
-    expect(grid).not.toHaveClass('min-[1440px]:grid-cols-3')
   })
 
   it('shows only sparse valid samples in chronological order without placeholder bars', () => {

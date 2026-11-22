@@ -90,7 +90,8 @@ describe('CodeGuys channel', () => {
     }
 
     expect(
-      channelFormSchema.safeParse(newAPIForm('https://codeguys.example')).success
+      channelFormSchema.safeParse(newAPIForm('https://codeguys.example'))
+        .success
     ).toBe(true)
   })
 

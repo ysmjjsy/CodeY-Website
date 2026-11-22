@@ -18,21 +18,27 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Crown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
-import { PublicAmbientGlow, PublicLayout } from '@/components/layout'
+import {
+  PublicAmbientGlow,
+  PublicLayout,
+  PublicSiteFooter,
+} from '@/components/layout'
 import { LoadingState } from '@/components/loading-state'
 import { PageTransition } from '@/components/page-transition'
-import { Badge } from '@/components/ui/badge'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 import { useAuthStore } from '@/stores/auth-store'
 
+import '@/styles/ledger-catalog.css'
+
 import { getPublicSubscriptionPlans } from './api'
+import { PlanComparison } from './components/plan-comparison'
+import { PlanFaq, PlanSteps } from './components/plan-sections'
 import { PublicPlanCard } from './components/public-plan-card'
 
 const publicSubscriptionPlansQueryKey = [
@@ -65,8 +71,12 @@ export function PublicSubscriptionPlans() {
     })
   }
 
-  let content: ReactNode
   const plans = plansQuery.data ?? []
+  const showCompare = plans.length > 1
+  const faqIndex = showCompare ? '03' : '02'
+  const stepIndex = showCompare ? '04' : '03'
+
+  let content: ReactNode
   if (plansQuery.isLoading) {
     content = <LoadingState message={t('Loading subscription plans...')} />
   } else if (plansQuery.isError) {
@@ -92,11 +102,12 @@ export function PublicSubscriptionPlans() {
     )
   } else {
     content = (
-      <div className='grid gap-5 md:grid-cols-2 xl:grid-cols-3'>
+      <div className='ledger-plan-grid'>
         {plans.map((plan, index) => (
           <PublicPlanCard
             key={plan.id}
             plan={plan}
+            index={index}
             recommended={index === 0 && plans.length > 1}
             onSelect={handleSelectPlan}
           />
@@ -109,24 +120,105 @@ export function PublicSubscriptionPlans() {
     <PublicLayout showMainContainer={false}>
       <div className='relative'>
         <PublicAmbientGlow />
-        <PageTransition className='relative mx-auto w-full max-w-[1200px] px-3 pt-16 pb-10 sm:px-6 sm:pt-20 sm:pb-12 xl:px-8'>
-          <header className='mx-auto mb-8 max-w-3xl pt-5 text-center sm:mb-12 sm:pt-10'>
-            <Badge variant='outline' className='mb-4 gap-1.5'>
-              <Crown className='size-3.5' />
-              {t('Subscription')}
-            </Badge>
-            <h1 className='text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.15] font-bold tracking-tight'>
-              {t('Subscription plans')}
-            </h1>
-            <p className='text-muted-foreground mx-auto mt-4 max-w-2xl text-sm leading-relaxed sm:text-base'>
-              {t(
-                'Choose a plan that fits how you use the gateway. Sign in to continue to checkout.'
-              )}
-            </p>
-          </header>
+        <PageTransition>
+          <main className='ledger-page'>
+            <section className='ledger-hero'>
+              <div>
+                <p className='ledger-kicker'>{t('Subscription')}</p>
+                <h1 className='ledger-display'>{t('Subscription plans')}</h1>
+                <p className='ledger-lead'>
+                  {t(
+                    'Fixed cycles and fixed quota. Quota is deducted at model prices after it is credited. No auto-renewal.'
+                  )}
+                </p>
+                <div className='ledger-meta'>
+                  <span>
+                    <span className='ledger-live-dot' aria-hidden='true' />
+                    {t('Live catalog')}
+                  </span>
+                  <span>·</span>
+                  <span>{t('Quota credited instantly')}</span>
+                  <span>·</span>
+                  <span>{t('Balance or online payment')}</span>
+                </div>
+              </div>
+            </section>
 
-          {content}
+            <section className='ledger-section' aria-labelledby='plans-title'>
+              <div className='ledger-section-head'>
+                <div>
+                  <p className='ledger-kicker'>
+                    <span className='ledger-section-index'>01</span>
+                    {t('Plans')}
+                  </p>
+                  <h2 id='plans-title' className='ledger-h2'>
+                    {t('Choose a plan')}
+                  </h2>
+                </div>
+              </div>
+              {content}
+            </section>
+
+            {showCompare && (
+              <section
+                className='ledger-section'
+                aria-labelledby='compare-title'
+              >
+                <div className='ledger-section-head'>
+                  <div>
+                    <p className='ledger-kicker'>
+                      <span className='ledger-section-index'>02</span>
+                      {t('Compare')}
+                    </p>
+                    <h2 id='compare-title' className='ledger-h2'>
+                      {t('Compare plans')}
+                    </h2>
+                  </div>
+                </div>
+                <PlanComparison plans={plans} onSelect={handleSelectPlan} />
+              </section>
+            )}
+
+            <section className='ledger-section' aria-labelledby='faq-title'>
+              <div className='ledger-section-head'>
+                <div>
+                  <p className='ledger-kicker'>
+                    <span className='ledger-section-index'>{faqIndex}</span>
+                    {t('FAQ')}
+                  </p>
+                  <h2 id='faq-title' className='ledger-h2'>
+                    {t('Frequently asked questions')}
+                  </h2>
+                </div>
+              </div>
+              <PlanFaq />
+            </section>
+
+            <section
+              className='ledger-section ledger-section-compact'
+              aria-labelledby='how-title'
+            >
+              <div className='ledger-section-head'>
+                <div>
+                  <p className='ledger-kicker'>
+                    <span className='ledger-section-index'>{stepIndex}</span>
+                    {t('How it works')}
+                  </p>
+                  <h2 id='how-title' className='ledger-h2'>
+                    {t('How subscriptions work')}
+                  </h2>
+                </div>
+                <p>
+                  {t(
+                    'Subscription quota is tracked separately from token packages.'
+                  )}
+                </p>
+              </div>
+              <PlanSteps />
+            </section>
+          </main>
         </PageTransition>
+        <PublicSiteFooter />
       </div>
     </PublicLayout>
   )

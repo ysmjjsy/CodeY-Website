@@ -40,6 +40,8 @@ import './i18n/config'
 import { routeTree } from './routeTree.gen'
 
 // Styles
+import '@fontsource-variable/public-sans'
+
 import './styles/index.css'
 
 // Ensure VChart theme is initialized before any chart mounts (prevents white default theme flash)

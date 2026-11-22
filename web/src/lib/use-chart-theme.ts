@@ -19,10 +19,11 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect, useRef, useState } from 'react'
 
 import { useTheme } from '@/context/theme-provider'
+import { buildVChartTheme, getChartThemeName } from '@/lib/chart-theme'
 
 /**
- * Lazy-load VChart's `ThemeManager` and switch its theme to follow the
- * resolved app theme (light / dark). Returns flags consumers can use to
+ * Lazy-load VChart's `ThemeManager`, register the CodeGuys theme for the
+ * resolved app theme, and make it current. Returns flags consumers can use to
  * defer chart rendering until the theme is ready.
  */
 let themeManagerPromise: Promise<
@@ -35,6 +36,7 @@ export function useChartTheme() {
   const themeRef = useRef<
     (typeof import('@visactor/vchart'))['ThemeManager'] | null
   >(null)
+  const chartTheme = getChartThemeName(resolvedTheme)
 
   useEffect(() => {
     let cancelled = false
@@ -48,14 +50,15 @@ export function useChartTheme() {
       const ThemeManager = await themeManagerPromise
       if (cancelled) return
       themeRef.current = ThemeManager
-      ThemeManager.setCurrentTheme(resolvedTheme === 'dark' ? 'dark' : 'light')
+      ThemeManager.registerTheme(chartTheme, buildVChartTheme(resolvedTheme))
+      ThemeManager.setCurrentTheme(chartTheme)
       setThemeReady(true)
     }
     updateTheme()
     return () => {
       cancelled = true
     }
-  }, [resolvedTheme])
+  }, [chartTheme, resolvedTheme])
 
-  return { resolvedTheme, themeReady }
+  return { resolvedTheme, themeReady, chartTheme }
 }

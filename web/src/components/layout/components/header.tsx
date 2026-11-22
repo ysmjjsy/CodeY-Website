@@ -33,7 +33,7 @@ export function Header({
   return (
     <header
       className={cn(
-        'bg-background/80 supports-[backdrop-filter]:bg-background/65 sticky top-0 z-40 h-[var(--app-header-height,3rem)] w-full shrink-0 backdrop-blur-md',
+        'border-border bg-background/85 supports-[backdrop-filter]:bg-background/75 sticky top-0 z-40 h-[var(--app-header-height,3rem)] w-full shrink-0 border-b backdrop-blur-md',
         className
       )}
       {...props}

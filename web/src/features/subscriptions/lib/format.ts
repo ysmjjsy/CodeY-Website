@@ -44,6 +44,18 @@ export function formatDuration(
   return `${value} ${unitLabels[unit] || unit}`
 }
 
+export function durationInDays(plan: Partial<SubscriptionPlan>): number | null {
+  const unit = plan?.duration_unit || 'month'
+  const value = plan?.duration_value || 1
+  if (unit === 'custom') {
+    const seconds = plan?.custom_seconds || 0
+    return seconds > 0 ? seconds / 86400 : null
+  }
+  const unitDays: Record<string, number> = { day: 1, month: 30, year: 365 }
+  const days = unitDays[unit]
+  return days ? days * value : null
+}
+
 export function formatResetPeriod(
   plan: Partial<SubscriptionPlan>,
   t: TFunction

@@ -37,10 +37,7 @@ import {
 import { formatTimestampToDate } from '@/lib/format'
 import { getServerErrorMessage } from '@/lib/server-error-message'
 
-import {
-  getPluginCredentials,
-  type PluginLoginScope,
-} from '../../api'
+import { getPluginCredentials, type PluginLoginScope } from '../../api'
 import { channelsQueryKeys } from '../../lib'
 import type { PluginCredentialSummary } from '../../lib/plugin-login'
 import { MultiKeyManageDialog } from '../dialogs/multi-key-manage-dialog'

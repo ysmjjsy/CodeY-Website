@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>订阅 — CodeGuys · Redesign 2026-11</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="subscription-market.css" />
+  </head>
+  <body class="page-grid">
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="home.html">
+          <img src="assets/codeguys.png" alt="" />
+          <span>CodeGuys</span>
+        </a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="home.html">首页</a>
+          <a href="pricing.html">产品</a>
+          <a href="pricing.html">模型广场</a>
+          <a href="subscription.html" class="active">订阅</a>
+          <a href="market.html">Token 市场</a>
+          <a href="pricing.html">排行榜</a>
+          <a href="pricing.html">文档</a>
+          <a href="pricing.html">关于</a>
+        </nav>
+        <div class="header-actions">
+          <button class="btn-icon" aria-label="切换语言">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+          </button>
+          <button class="btn-icon" data-theme-toggle aria-label="切换主题">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button class="btn-icon" aria-label="通知">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </button>
+          <a class="btn btn-primary btn-sm" href="sign-in.html">登录</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="page-hero sub-hero">
+        <div>
+          <p class="label">Subscription / 订阅</p>
+          <h1 class="display">订阅方案</h1>
+          <p class="lead">
+            固定周期、固定额度。额度入账后按模型价格扣减，不自动续费。
+          </p>
+          <div class="page-hero-meta" style="margin-top: 20px">
+            <span><span class="live-dot"></span> 实时目录</span>
+            <span>·</span>
+            <span>额度即时入账</span>
+            <span>·</span>
+            <span>余额或在线支付</span>
+          </div>
+        </div>
+        <div class="page-hero-side">
+          <div class="hero-ledger">
+            <div class="ledger-panel">
+              <div class="ledger-panel-head">
+                <span>SUBSCRIPTION CATALOG</span>
+                <span class="status"><span class="dot"></span>OPEN</span>
+              </div>
+              <dl class="readout">
+                <div class="readout-row"><dt>在售方案</dt><dd data-plan-stat-count>3</dd></div>
+                <div class="readout-row"><dt>计费周期</dt><dd>30 / 90 天</dd></div>
+                <div class="readout-row"><dt>额度入账</dt><dd class="ok">即时</dd></div>
+                <div class="readout-row"><dt>支付方式</dt><dd>余额 / 在线</dd></div>
+                <div class="readout-row"><dt>扣减方式</dt><dd>按模型价格</dd></div>
+              </dl>
+            </div>
+            <p class="hero-ledger-note">PRICES IN CNY · NO AUTO-RENEWAL</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-tight plan-section" aria-labelledby="plans-title">
+        <div class="section-head">
+          <div>
+            <p class="label"><span class="section-index">01</span> PLANS</p>
+            <h2 class="h2" id="plans-title">选择方案</h2>
+          </div>
+          <div class="section-head-side">
+            <div class="demo-switch" aria-label="演示方案数量">
+              <span>Demo / 方案数</span>
+              <div class="segmented" data-plan-count-switch>
+                <button type="button" data-plan-count="1">1</button>
+                <button type="button" data-plan-count="2">2</button>
+                <button type="button" data-plan-count="3" class="active">3</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="plan-grid" id="plan-grid" data-count="3"></div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="compare-title" style="border-top: 1px solid var(--line-strong)">
+        <div class="section-head">
+          <div>
+            <p class="label"><span class="section-index">02</span> COMPARE</p>
+            <h2 class="h2" id="compare-title">方案对比</h2>
+          </div>
+        </div>
+        <div class="compare-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">方案</th>
+                <th scope="col">价格</th>
+                <th scope="col">周期</th>
+                <th scope="col">包含额度</th>
+                <th scope="col">额度重置</th>
+                <th scope="col">每人限购</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="compare-body"></tbody>
+          </table>
+        </div>
+        <p class="compare-scroll-hint">横向滑动查看完整比较 →</p>
+        <div class="compare-note">
+          <span>额度不结转（重置方案除外）</span>
+          <span>NO AUTO-RENEWAL</span>
+        </div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="how-title" style="border-top: 1px solid var(--line-strong)">
+        <div class="section-head">
+          <div>
+            <p class="label"><span class="section-index">03</span> HOW IT WORKS</p>
+            <h2 class="h2" id="how-title">订阅流程</h2>
+          </div>
+          <p>订阅额度单独记账，可与 Token 包同时持有。</p>
+        </div>
+        <div class="step-grid">
+          <div class="step-cell">
+            <span class="idx">01 / SELECT</span>
+            <strong>选择方案</strong>
+            <p>按周期和额度选择方案。</p>
+          </div>
+          <div class="step-cell">
+            <span class="idx">02 / PAY</span>
+            <strong>支付</strong>
+            <p>余额即时扣款；在线支付完成后额度入账。</p>
+          </div>
+          <div class="step-cell">
+            <span class="idx">03 / CALL</span>
+            <strong>调用</strong>
+            <p>额度按模型价格扣减，用量可在控制台查看。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="faq-title" style="border-top: 1px solid var(--line-strong)">
+        <div class="section-head">
+          <div>
+            <p class="label"><span class="section-index">04</span> FAQ</p>
+            <h2 class="h2" id="faq-title">常见问题</h2>
+          </div>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>订阅额度和购买 Token 包有什么区别？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>订阅额度按周期发放；Token 包是卖家的独立额度。两者都单独记账，不转入余额。</p>
+          </details>
+          <details class="faq-item">
+            <summary>额度什么时候重置？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>方案卡片会标明“不重置”或“每月重置”。重置方案在每个周期开始时重新发放额度。</p>
+          </details>
+          <details class="faq-item">
+            <summary>可以同时购买多个方案吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>可以。每个方案有每人限购次数，多次购买按订单分别记账，额度叠加。</p>
+          </details>
+          <details class="faq-item">
+            <summary>支持哪些支付方式？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>支持平台余额和在线支付，支付完成后额度即时入账。</p>
+          </details>
+          <details class="faq-item">
+            <summary>订阅到期后会怎样？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>到期后未使用额度失效，不自动续费或扣款。可在到期前手动续订。</p>
+          </details>
+          <details class="faq-item">
+            <summary>订阅可以退款吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>已发放的订阅额度不支持退款。平台终止服务时，按未使用部分处理。</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="cta-title" style="border-top: 1px solid var(--line-strong); padding-bottom: 96px">
+        <div class="cta-panel">
+          <div class="cta-main">
+            <p class="label">START</p>
+            <h2 id="cta-title">现在选择方案</h2>
+            <p>登录后选择方案，额度即时入账。可在控制台查看扣减记录。</p>
+            <div class="cta-actions">
+              <a class="btn btn-primary btn-lg" href="sign-in.html">登录并订阅 →</a>
+              <a class="btn btn-outline btn-lg" href="pricing.html">查看模型价格</a>
+            </div>
+          </div>
+          <div class="cta-side">
+            <p class="label">AT A GLANCE</p>
+            <dl class="readout">
+              <div class="readout-row"><dt>额度入账</dt><dd class="ok">即时</dd></div>
+              <div class="readout-row"><dt>自动续费</dt><dd>关闭</dd></div>
+              <div class="readout-row"><dt>账本</dt><dd>逐笔可查</dd></div>
+              <div class="readout-row"><dt>支持</dt><dd>7×24</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-main">
+        <div class="footer-brand">
+          <a class="brand" href="home.html">
+            <img src="assets/codeguys.png" alt="" />
+            <span>CodeGuys</span>
+          </a>
+          <p>AI 模型接入与交易平台。提供方接入服务，买家按需调用，平台负责计费、记录与结算。</p>
+        </div>
+        <div class="footer-col">
+          <h4>产品</h4>
+          <a href="pricing.html">模型市场</a>
+          <a href="market.html">Token 市场</a>
+          <a href="pricing.html">排行榜</a>
+          <a href="subscription.html">订阅</a>
+        </div>
+        <div class="footer-col">
+          <h4>开发者</h4>
+          <a href="pricing.html">API 文档</a>
+          <a href="pricing.html">快速开始</a>
+          <a href="console.html">控制台</a>
+          <a href="pricing.html">状态页</a>
+        </div>
+        <div class="footer-col">
+          <h4>关于</h4>
+          <a href="pricing.html">关于我们</a>
+          <a href="pricing.html">用户协议</a>
+          <a href="pricing.html">隐私政策</a>
+        </div>
+      </div>
+      <div class="shell footer-bottom">
+        <span>© 2026 CODEGUYS · ALL CALLS RECORDED</span>
+        <span>BUILD 2026-11 · REDESIGN PROTOTYPE</span>
+      </div>
+    </footer>
+
+    <dialog class="proto-dialog" id="purchase-dialog" aria-labelledby="purchase-title">
+      <div class="dialog-shell">
+        <div class="dialog-head">
+          <div>
+            <p class="label">CHECKOUT / 订阅</p>
+            <h2 class="dialog-title" id="purchase-title">确认订阅</h2>
+            <p class="dialog-sub" id="purchase-sub">额度将在支付后立即入账</p>
+          </div>
+          <button class="dialog-close" type="button" data-close-purchase aria-label="关闭订阅对话框">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="dialog-body" id="purchase-body"></div>
+        <div class="dialog-foot" id="purchase-foot">
+          <span class="plan-note">不自动续费 · 到期前可手动续订</span>
+          <button class="btn btn-primary" type="button" data-confirm-purchase>确认订阅</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="proto-ribbon"><b>PROTOTYPE</b> Terminal Ledger · 2026-11</div>
+    <nav class="proto-nav" aria-label="原型页面">
+      <a href="index.html">总览</a>
+      <a href="home.html">首页</a>
+      <a href="subscription.html" class="active">订阅</a>
+      <a href="market.html">市场</a>
+      <a href="pricing.html">模型</a>
+      <a href="console.html">控制台</a>
+    </nav>
+
+    <script src="app.js"></script>
+    <script src="subscription-market.js"></script>
+  </body>
+</html>

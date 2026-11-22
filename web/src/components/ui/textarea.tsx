@@ -25,7 +25,7 @@ function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
     <textarea
       data-slot='textarea'
       className={cn(
-        'border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 disabled:bg-input/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 flex field-sizing-content max-h-96 min-h-16 w-full overflow-y-auto rounded-lg border bg-transparent px-2.5 py-2 text-base transition-colors outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-3 md:text-sm',
+        'border-input bg-card placeholder:text-muted-foreground hover:border-foreground/25 focus-visible:border-ring focus-visible:ring-ring/25 disabled:bg-muted/60 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-card/80 dark:disabled:bg-muted/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/35 flex field-sizing-content max-h-96 min-h-16 w-full overflow-y-auto rounded-sm border px-2.5 py-2 text-base shadow-[var(--surface-shadow)] transition-[color,border-color,box-shadow,background-color] duration-150 outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-2 md:text-sm',
         className
       )}
       {...props}

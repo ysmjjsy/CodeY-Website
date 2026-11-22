@@ -17,17 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import {
-  ArrowRight,
-  ReceiptText,
-  Wallet,
-  Zap,
-} from 'lucide-react'
+import { ArrowRight, ReceiptText, Wallet, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 import { cn } from '@/lib/utils'
+import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 
 interface BillingPreviewProps {
   className?: string

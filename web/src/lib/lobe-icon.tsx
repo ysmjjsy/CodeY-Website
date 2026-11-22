@@ -37,16 +37,17 @@ import {
 import sglangLogo from '@/assets/brand-icons/sglang.svg'
 import { IconSub2api } from '@/assets/custom/icon-sub2api'
 import { IconWan } from '@/assets/custom/icon-wan'
+import { BrandMark } from '@/components/brand-mark'
 
 const CUSTOM_ICONS: Record<string, ComponentType<{ size?: number }>> = {
   codeguys: (props) => (
-    <img
+    <BrandMark
       src='/codeguys.png'
-      alt=''
-      aria-hidden='true'
-      width={props.size ?? 20}
-      height={props.size ?? 20}
-      className='object-contain'
+      decorative
+      style={{
+        width: props.size ?? 20,
+        height: props.size ?? 20,
+      }}
     />
   ),
   SGLang: (props) => (

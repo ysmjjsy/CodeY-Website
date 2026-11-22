@@ -49,10 +49,10 @@ test('header navigation preserves disabled subscription and market switches', ()
 
   expect(parsed.subscription).toBe(false)
   expect(parsed.market).toBe(false)
-  expect(parseHeaderNavModules(serializeHeaderNavModules(parsed))).toMatchObject(
-    {
-      subscription: false,
-      market: false,
-    }
-  )
+  expect(
+    parseHeaderNavModules(serializeHeaderNavModules(parsed))
+  ).toMatchObject({
+    subscription: false,
+    market: false,
+  })
 })

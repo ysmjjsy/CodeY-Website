@@ -159,7 +159,7 @@ export function TelegramBindDialog({
         </Alert>
 
         <div className='flex flex-col items-center justify-center gap-4 rounded-lg border p-6'>
-          <div className='bg-info/10 flex h-12 w-12 items-center justify-center rounded-xl'>
+          <div className='bg-info/10 border-info/20 flex size-12 items-center justify-center rounded-lg border'>
             <Send className='text-info-strong h-6 w-6' />
           </div>
 

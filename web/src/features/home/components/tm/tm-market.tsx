@@ -16,15 +16,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useMemo, useState } from 'react'
-
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, ChevronRight, Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Badge } from '@/components/ui/badge'
+import { PriceFigure } from '@/components/price-figure'
 import { Button } from '@/components/ui/button'
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyTitle,
+} from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -32,39 +36,21 @@ import {
   DEFAULT_TOKEN_UNIT,
   QUOTA_TYPE_VALUES,
 } from '@/features/pricing/constants'
-import { formatPrice, formatRequestPrice } from '@/features/pricing/lib/price'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { formatPrice, formatRequestPrice } from '@/features/pricing/lib/price'
 import type { PricingModel } from '@/features/pricing/types'
 
 import { modelIcon } from './tm-brand'
+import { TmPlateImage } from './tm-plate-image'
 
 const PREVIEW_ROWS = 4
 const SKELETON_KEYS = Array.from({ length: 4 }, (_, i) => `row-skeleton-${i}`)
 const FILTERS = [
   { key: 'all', labelKey: 'All models' },
-  { key: 'reasoning', labelKey: 'Complex reasoning' },
-  { key: 'coding', labelKey: 'Code development' },
-  { key: 'efficient', labelKey: 'Cost effective' },
+  { key: 'claude', labelKey: 'Claude' },
+  { key: 'gpt', labelKey: 'GPT' },
+  { key: 'gemini', labelKey: 'Gemini' },
 ]
-
-// Map a live model to the capability tags the prototype shows. Since the
-// backend has no capability field, infer a small set from name + vendor so the
-// filter chips have something real to act on.
-function tagsFor(model: PricingModel): string[] {
-  const hay = `${model.model_name} ${model.vendor_name ?? ''}`.toLowerCase()
-  const tags = new Set<string>()
-  if (/claude|gpt|o[0-9]|reason|gemini|grok|qwen|sonnet|opus|pro/.test(hay)) {
-    tags.add('reasoning')
-  }
-  if (/claude|gpt|deepseek|codex|code|devstral|qwen|sonnet/.test(hay)) {
-    tags.add('coding')
-  }
-  if (/deepseek|mini|nano|lite|flash|small|free|efficient|v3/.test(hay)) {
-    tags.add('efficient')
-  }
-  if (tags.size === 0) tags.add('reasoning')
-  return [...tags]
-}
 
 function unitPrice(
   model: PricingModel,
@@ -100,10 +86,10 @@ export function TmMarket(props: TmMarketProps) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return models.filter((m) => {
-      const inCategory =
-        filter === 'all' || tagsFor(m).includes(filter)
       const hay = `${m.model_name} ${m.vendor_name ?? ''}`.toLowerCase()
-      return inCategory && (!q || hay.includes(q))
+      if (q && !hay.includes(q)) return false
+      if (filter === 'all') return true
+      return hay.includes(filter)
     })
   }, [models, filter, query])
 
@@ -113,7 +99,7 @@ export function TmMarket(props: TmMarketProps) {
     if (isLoading) {
       return SKELETON_KEYS.map((key) => (
         <tr key={key}>
-          <td colSpan={5}>
+          <td colSpan={4}>
             <Skeleton className='h-9 w-full' />
           </td>
         </tr>
@@ -123,9 +109,7 @@ export function TmMarket(props: TmMarketProps) {
       <tr key={m.id ?? m.model_name}>
         <td>
           <div className='tm-table-model'>
-            <span className='tm-model-monogram'>
-              {modelIcon(m, 16)}
-            </span>
+            <span className='tm-model-monogram'>{modelIcon(m, 16)}</span>
             <div>
               <strong>{m.model_name}</strong>
               <span>{m.vendor_name ?? t('Provider')}</span>
@@ -133,19 +117,30 @@ export function TmMarket(props: TmMarketProps) {
           </div>
         </td>
         <td data-th={t('Input / 1M Token')}>
-          {unitPrice(m, 'input', priceRate ?? 1, usdExchangeRate)}
+          <PriceFigure
+            align='end'
+            data-labeled
+            items={[
+              {
+                label: t('Input'),
+                amount: unitPrice(m, 'input', priceRate ?? 1, usdExchangeRate),
+                unit: t('1M tokens'),
+              },
+            ]}
+          />
         </td>
         <td data-th={t('Output / 1M Token')}>
-          {unitPrice(m, 'output', priceRate ?? 1, usdExchangeRate)}
-        </td>
-        <td>
-          <div className='tm-capability-tags'>
-            {tagsFor(m).map((tag) => (
-              <Badge key={tag} variant='outline'>
-                {t(FILTERS.find((f) => f.key === tag)?.labelKey ?? tag)}
-              </Badge>
-            ))}
-          </div>
+          <PriceFigure
+            align='end'
+            data-labeled
+            items={[
+              {
+                label: t('Output'),
+                amount: unitPrice(m, 'output', priceRate ?? 1, usdExchangeRate),
+                unit: t('1M tokens'),
+              },
+            ]}
+          />
         </td>
         <td>
           <Button
@@ -168,7 +163,7 @@ export function TmMarket(props: TmMarketProps) {
       className='tm-market tm-shell tm-space'
       aria-labelledby='tm-market-title'
     >
-      <div className='tm-heading tm-split-heading'>
+      <div className='tm-heading tm-split-heading tm-section-heading'>
         <div>
           <p className='tm-label'>{t('Model market')}</p>
           <h2 id='tm-market-title'>
@@ -177,11 +172,18 @@ export function TmMarket(props: TmMarketProps) {
             {t('find the right model.')}
           </h2>
         </div>
-        <p>
-          {t(
-            'Compare model capability, provider, and call price, and spend your credit on the capability that fits the job.'
-          )}
-        </p>
+        <div>
+          <p>
+            {t(
+              'Compare model capability, provider, and call price, and spend your credit on the capability that fits the job.'
+            )}
+          </p>
+          <TmPlateImage
+            plate='market'
+            className='tm-section-plate'
+            sizes='(max-width: 850px) 100vw, 40vw'
+          />
+        </div>
       </div>
 
       <div className='tm-market-toolbar'>
@@ -203,7 +205,7 @@ export function TmMarket(props: TmMarketProps) {
           ))}
         </ToggleGroup>
         <label className='tm-search-field'>
-          <Search aria-hidden='true' className='size-4 text-muted-foreground' />
+          <Search aria-hidden='true' className='text-muted-foreground size-4' />
           <Input
             type='search'
             value={query}
@@ -222,7 +224,6 @@ export function TmMarket(props: TmMarketProps) {
               <th scope='col'>{t('Model / Provider')}</th>
               <th scope='col'>{t('Input / 1M Token')}</th>
               <th scope='col'>{t('Output / 1M Token')}</th>
-              <th scope='col'>{t('Suitable capability')}</th>
               <th scope='col'>
                 <span className='sr-only'>{t('Action')}</span>
               </th>

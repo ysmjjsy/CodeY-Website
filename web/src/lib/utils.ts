@@ -36,7 +36,7 @@ export function sleep(ms: number = 1000) {
 export function sanitizeCssVariableName(name: string): string {
   // 将点号、空格、斜杠替换为连字符
   // 移除其他不允许在 CSS 变量名中的特殊字符
-  return name.replace(/[.\s/]/g, '-').replace(/[^\w-]/g, '')
+  return name.replaceAll(/[.\s/]/g, '-').replaceAll(/[^\w-]/g, '')
 }
 
 /**
@@ -51,9 +51,12 @@ export function sanitizeCssVariableName(name: string): string {
  * - In middle: [1, '...', 5, '...', 10]
  * - Near end: [1, '...', 9, 10]
  */
-export function getPageNumbers(currentPage: number, totalPages: number) {
+export function getPageNumbers(
+  currentPage: number,
+  totalPages: number
+): Array<number | '...'> {
   const maxVisiblePages = 4
-  const rangeWithDots = []
+  const rangeWithDots: Array<number | '...'> = []
 
   if (totalPages <= maxVisiblePages) {
     for (let i = 1; i <= totalPages; i++) {

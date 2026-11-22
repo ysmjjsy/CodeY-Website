@@ -190,6 +190,23 @@ describe('audit log sidebar entry', () => {
   })
 })
 
+describe('task log sidebar entry', () => {
+  it('lives in the admin group instead of the general group', () => {
+    const { result } = sidebarFor()
+    const general = result.current.find((group) => group.id === 'general')
+    const admin = result.current.find((group) => group.id === 'admin')
+
+    expect(general?.items.map((item) => item.title)).not.toContain('Task Logs')
+    expect(admin?.items).toContainEqual(
+      expect.objectContaining({
+        title: 'Task Logs',
+        url: '/usage-logs/task',
+        requiredRole: ROLE.ADMIN,
+      })
+    )
+  })
+})
+
 describe('model pricing badge', () => {
   function issue(modelName: string, pluginKey: string): ModelPricingIssue {
     return {

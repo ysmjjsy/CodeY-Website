@@ -58,13 +58,7 @@ export const publicSubscriptionPlanSchema = z.object({
   duration_value: z.number(),
   custom_seconds: z.number(),
   total_amount: z.number(),
-  quota_reset_period: z.enum([
-    'never',
-    'daily',
-    'weekly',
-    'monthly',
-    'custom',
-  ]),
+  quota_reset_period: z.enum(['never', 'daily', 'weekly', 'monthly', 'custom']),
   quota_reset_custom_seconds: z.number(),
   max_purchase_per_user: z.number(),
 })

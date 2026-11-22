@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { BrandMark } from '@/components/brand-mark'
 import { cn } from '@/lib/utils'
 
 interface HeaderLogoProps {
@@ -38,7 +39,7 @@ export function HeaderLogo({
   className,
 }: HeaderLogoProps) {
   return (
-    <img
+    <BrandMark
       src={src}
       alt={alt}
       className={cn(

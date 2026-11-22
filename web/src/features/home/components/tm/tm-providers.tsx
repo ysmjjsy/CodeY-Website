@@ -16,9 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useState } from 'react'
-
 import { ArrowRight } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
@@ -166,7 +165,9 @@ export function TmProviders(props: TmProvidersProps) {
           <p className='tm-listing-description'>
             {active === 0
               ? t('Use one clear sentence to say what your model solves best.')
-              : t('A model service for long-document understanding and professional Q&A.')}
+              : t(
+                  'A model service for long-document understanding and professional Q&A.'
+                )}
           </p>
           <div className='tm-listing-data'>
             <div>

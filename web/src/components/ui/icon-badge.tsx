@@ -39,12 +39,12 @@ const iconBadgeVariants = cva(
         'chart-5': 'bg-chart-5/10 text-chart-5',
       },
       size: {
-        xs: 'size-5 rounded-md [&>svg]:size-3',
+        xs: 'size-5 rounded-sm [&>svg]:size-3',
         sm: 'size-7 rounded-md [&>svg]:size-3.5',
-        md: 'size-8 rounded-lg [&>svg]:size-4',
-        title: 'size-8 rounded-lg sm:size-9 [&>svg]:size-4',
-        lg: 'size-10 rounded-xl [&>svg]:size-5',
-        stat: 'size-5 rounded-md sm:size-7 [&>svg]:size-3 sm:[&>svg]:size-3.5',
+        md: 'size-8 rounded-md [&>svg]:size-4',
+        title: 'size-8 rounded-md sm:size-9 [&>svg]:size-4',
+        lg: 'size-10 rounded-lg [&>svg]:size-5',
+        stat: 'size-5 rounded-sm sm:size-7 sm:rounded-md [&>svg]:size-3 sm:[&>svg]:size-3.5',
       },
     },
     defaultVariants: {

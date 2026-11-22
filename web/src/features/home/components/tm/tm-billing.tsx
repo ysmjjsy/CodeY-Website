@@ -23,6 +23,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { toIntlLocale } from '@/i18n/languages'
 
+import { TmPlateImage } from './tm-plate-image'
+
 interface TmBillingProps {
   /** Demo wallet balance; updated when the top-up demo completes. */
   balance?: number
@@ -44,7 +46,7 @@ export function TmBilling(props: TmBillingProps) {
       aria-labelledby='tm-billing-title'
     >
       <div className='tm-shell'>
-        <div className='tm-heading tm-split-heading'>
+        <div className='tm-heading tm-split-heading tm-section-heading'>
           <div>
             <p className='tm-label'>{t('Credit & billing')}</p>
             <h2 id='tm-billing-title'>
@@ -53,11 +55,18 @@ export function TmBilling(props: TmBillingProps) {
               {t('use by the amount.')}
             </h2>
           </div>
-          <p>
-            {t(
-              'Different models bill by token, request count, or other units. Exact price and metering follow each model’s detail page.'
-            )}
-          </p>
+          <div>
+            <p>
+              {t(
+                'Different models bill by token, request count, or other units. Exact price and metering follow each model’s detail page.'
+              )}
+            </p>
+            <TmPlateImage
+              plate='ledger'
+              className='tm-section-plate'
+              sizes='(max-width: 850px) 100vw, 40vw'
+            />
+          </div>
         </div>
 
         <div className='tm-wallet-demo'>

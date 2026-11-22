@@ -23,7 +23,9 @@ import { DOC_SECTIONS } from '@/features/docs/sections'
 
 export const Route = createFileRoute('/docs/$section')({
   beforeLoad: ({ params }) => {
-    const known = DOC_SECTIONS.some((section) => section.slug === params.section)
+    const known = DOC_SECTIONS.some(
+      (section) => section.slug === params.section
+    )
     if (!known) {
       throw redirect({ to: '/docs' })
     }

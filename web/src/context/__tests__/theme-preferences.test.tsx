@@ -124,7 +124,9 @@ describe('theme preference persistence', () => {
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
     expect(document.documentElement).toHaveClass('dark')
-    expect(screen.getByLabelText('Content layout')).toHaveTextContent('centered')
+    expect(screen.getByLabelText('Content layout')).toHaveTextContent(
+      'centered'
+    )
     expect(document.body).toHaveAttribute(
       'data-theme-content-layout',
       'centered'
@@ -208,7 +210,9 @@ describe('theme preference persistence', () => {
     await user.click(screen.getByRole('button', { name: 'Centered layout' }))
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
-    expect(screen.getByLabelText('Content layout')).toHaveTextContent('centered')
+    expect(screen.getByLabelText('Content layout')).toHaveTextContent(
+      'centered'
+    )
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
 
@@ -226,7 +230,9 @@ describe('theme preference persistence', () => {
     render(<ThemeFixture />)
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
-    expect(screen.getByLabelText('Content layout')).toHaveTextContent('centered')
+    expect(screen.getByLabelText('Content layout')).toHaveTextContent(
+      'centered'
+    )
     expect(localStorage.getItem('stale-ui-cache')).toBeNull()
   })
 })

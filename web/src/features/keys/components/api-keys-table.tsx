@@ -81,7 +81,7 @@ function ApiKeysMobileSkeleton() {
       {API_KEYS_MOBILE_SKELETON_IDS.map((id) => (
         <div
           key={id}
-          className='border-border/60 bg-card space-y-2 rounded-xl border p-3.5'
+          className='border-border bg-card space-y-2 rounded-lg border p-3.5 shadow-[var(--surface-shadow)]'
         >
           <div className='flex items-center justify-between'>
             <Skeleton className='h-4 w-32' />
@@ -154,7 +154,7 @@ function ApiKeysMobileList({
           <div
             key={row.id}
             className={cn(
-              'border-border/60 bg-card min-w-0 space-y-2 rounded-xl border p-3.5 text-xs leading-4',
+              'border-border bg-card min-w-0 space-y-2 rounded-lg border p-3.5 text-xs leading-4 shadow-[var(--surface-shadow)]',
               isDisabledApiKeyRow(apiKey) && DISABLED_ROW_MOBILE
             )}
           >
@@ -360,7 +360,7 @@ export function ApiKeysTable() {
               'No API keys available. Create your first API key to get started.'
             )
       }
-      tableClassName='api-keys-table @container border-border bg-card rounded-xl shadow-sm [&_[data-slot=empty]]:sticky [&_[data-slot=empty]]:left-0 [&_[data-slot=empty]]:w-[100cqw]'
+      tableClassName='api-keys-table @container border-border bg-card rounded-lg shadow-[var(--surface-shadow)] [&_[data-slot=empty]]:sticky [&_[data-slot=empty]]:left-0 [&_[data-slot=empty]]:w-[100cqw]'
       tableHeaderClassName='bg-muted/60'
       skeletonKeyPrefix='api-keys-skeleton'
       applyHeaderSize

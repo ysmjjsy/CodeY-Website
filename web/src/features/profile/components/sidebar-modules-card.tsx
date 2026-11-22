@@ -102,16 +102,6 @@ export function SidebarModulesCard() {
           title: t('Audit Logs'),
           description: t('Login, security and access records'),
         },
-        {
-          key: 'midjourney',
-          title: t('Drawing Logs'),
-          description: t('Drawing task records'),
-        },
-        {
-          key: 'task',
-          title: t('Task Logs'),
-          description: t('System task records'),
-        },
       ],
     },
     {
@@ -250,7 +240,7 @@ export function SidebarModulesCard() {
           return (
             <div
               key={section.key}
-              className='bg-background/60 rounded-xl border p-3'
+              className='bg-muted/25 border-border rounded-lg border p-3'
             >
               <div className='flex items-start justify-between gap-3'>
                 <div className='min-w-0'>
@@ -268,7 +258,7 @@ export function SidebarModulesCard() {
                 {section.modules.map((mod) => (
                   <div
                     key={mod.key}
-                    className={`flex min-h-16 items-center justify-between rounded-lg border p-3 ${
+                    className={`bg-card border-border/70 flex min-h-16 items-center justify-between rounded-md border p-3 ${
                       sectionEnabled ? '' : 'opacity-50'
                     }`}
                   >

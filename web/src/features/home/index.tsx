@@ -18,14 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from '@tanstack/react-router'
-import { ArrowRight } from 'lucide-react'
 
 import { PublicLayout } from '@/components/layout'
-import { Footer } from '@/components/layout/components/footer'
+import { PublicSiteFooter } from '@/components/layout/components/public-site-footer'
 import { RichContent } from '@/components/rich-content'
 import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
+
+import '@/styles/token-market.css'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { TokenMarketHome } from './components/tm/token-market-home'
@@ -124,52 +124,10 @@ export function Home() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <TokenMarketHome isAuthenticated={isAuthenticated} />
-      <Footer
-        columns={[
-          {
-            title: 'Product',
-            links: [
-              { text: 'Model market', href: '/pricing' },
-              { text: 'Rankings', href: '/rankings' },
-            ],
-          },
-          {
-            title: 'Developers',
-            links: [
-              { text: 'API docs', href: '/docs' },
-              {
-                text: 'Quick start',
-                href: '/docs/$section',
-                params: { section: 'getting-started' },
-              },
-            ],
-          },
-          {
-            title: 'About',
-            links: [
-              { text: 'About', href: '/about' },
-              { text: 'User Agreement', href: '/user-agreement' },
-              { text: 'Privacy Policy', href: '/privacy-policy' },
-            ],
-          },
-        ]}
-        ctaCard={
-          <Link to='/products/codey' className='tm-codey-card group'>
-            <img src='/codey-mark.svg' alt='' className='size-8' />
-            <span className='flex min-w-0 flex-col'>
-              <strong className='text-sm font-semibold'>CodeY</strong>
-              <small className='text-muted-foreground/85 text-xs'>
-                {t('CodeGuys product family')}
-              </small>
-            </span>
-            <ArrowRight
-              className='text-muted-foreground/75 ml-auto size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground'
-              aria-hidden='true'
-            />
-          </Link>
-        }
-      />
+      <div className='tm-page'>
+        <TokenMarketHome isAuthenticated={isAuthenticated} />
+        <PublicSiteFooter />
+      </div>
     </PublicLayout>
   )
 }

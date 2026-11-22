@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Token 市场 — CodeGuys · Redesign 2026-11</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="subscription-market.css" />
+  </head>
+  <body class="page-grid">
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="home.html">
+          <img src="assets/codeguys.png" alt="" />
+          <span>CodeGuys</span>
+        </a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="home.html">首页</a>
+          <a href="pricing.html">产品</a>
+          <a href="pricing.html">模型广场</a>
+          <a href="subscription.html">订阅</a>
+          <a href="market.html" class="active">Token 市场</a>
+          <a href="pricing.html">排行榜</a>
+          <a href="pricing.html">文档</a>
+          <a href="pricing.html">关于</a>
+        </nav>
+        <div class="header-actions">
+          <button class="btn-icon" aria-label="切换语言">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+          </button>
+          <button class="btn-icon" data-theme-toggle aria-label="切换主题">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button class="btn-icon" aria-label="通知">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </button>
+          <a class="btn btn-primary btn-sm" href="sign-in.html">登录</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="page-hero market-hero">
+        <div>
+          <p class="label">Token Market / 市场</p>
+          <h1 class="display">Token 市场</h1>
+          <p class="lead">
+            浏览卖家挂出的按量 Token 包。模型、倍率、价格和有效期见卡片，购买后额度独立记账。
+          </p>
+          <div class="page-hero-meta" style="margin-top: 20px">
+            <span><span class="live-dot"></span> 实时在售</span>
+            <span>·</span>
+            <span>购买需实名认证</span>
+            <span>·</span>
+            <span>平台托管结算</span>
+          </div>
+        </div>
+        <div class="page-hero-side">
+          <div class="hero-ledger">
+            <div class="ledger-panel">
+              <div class="ledger-panel-head">
+                <span>MARKET STATUS</span>
+                <span class="status"><span class="dot"></span>OPEN</span>
+              </div>
+              <dl class="readout">
+                <div class="readout-row"><dt>在售 Token 包</dt><dd data-market-listings>7</dd></div>
+                <div class="readout-row"><dt>已认证卖家</dt><dd data-market-sellers>6</dd></div>
+                <div class="readout-row"><dt>结算方式</dt><dd>平台托管</dd></div>
+                <div class="readout-row"><dt>额度入账</dt><dd class="ok">即时</dd></div>
+                <div class="readout-row"><dt>购买资格</dt><dd>已实名认证</dd></div>
+              </dl>
+            </div>
+            <p class="hero-ledger-note">ISOLATED QUOTA</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="market-stats" aria-label="市场概览">
+        <div class="market-stat">
+          <span class="k">LISTINGS</span>
+          <span class="v"><span data-market-stat="listings">7</span><small>个在售包</small></span>
+        </div>
+        <div class="market-stat">
+          <span class="k">VERIFIED SELLERS</span>
+          <span class="v"><span data-market-stat="verified">6</span><small>家已认证</small></span>
+        </div>
+        <div class="market-stat">
+          <span class="k">MODELS COVERED</span>
+          <span class="v"><span data-market-stat="models">8</span><small>个模型</small></span>
+        </div>
+        <div class="market-stat">
+          <span class="k">BEST DISCOUNT</span>
+          <span class="v"><span data-market-stat="discount">7</span><small>折起</small></span>
+        </div>
+      </section>
+
+      <div class="market-layout">
+        <aside class="filter-rail" aria-label="筛选 Token 包">
+          <div class="filter-rail-head">
+            <strong>Filter / 筛选</strong>
+          </div>
+          <div data-filter-controls data-controls-index="0"></div>
+        </aside>
+
+        <section class="market-results" aria-labelledby="results-title">
+          <h2 id="results-title" class="sr-only">Token 包列表</h2>
+          <div class="results-head">
+            <span class="results-count">共 <b data-result-count>7</b> 个在售包</span>
+            <div class="results-controls">
+              <button class="btn btn-outline btn-sm market-filter-button" type="button" data-open-filters aria-haspopup="dialog">
+                筛选
+                <span class="tag tag-soft" data-filter-badge hidden>0</span>
+              </button>
+              <div class="segmented" aria-label="排序" data-sort-switch>
+                <button type="button" data-sort="newest" class="active">最新</button>
+                <button type="button" data-sort="price">起价</button>
+                <button type="button" data-sort="credit">额度</button>
+              </div>
+              <div class="view-toggle" aria-label="视图">
+                <button type="button" data-view="grid" class="active" aria-pressed="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                  网格
+                </button>
+                <button type="button" data-view="ledger" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                  账本
+                </button>
+              </div>
+              <div class="demo-switch" aria-label="演示数据量">
+                <span>Demo / 数据量</span>
+                <div class="segmented" data-package-demo-switch>
+                  <button type="button" data-package-demo="7" class="active">7</button>
+                  <button type="button" data-package-demo="2">2</button>
+                  <button type="button" data-package-demo="1">1</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="active-filters" id="active-filters"></div>
+
+          <div id="market-results">
+            <section class="market-grid" id="market-grid" data-count="3" aria-label="Token 包网格"></section>
+            <div class="ledger-wrap" id="market-ledger" hidden>
+              <table class="ledger-table">
+                <thead>
+                  <tr>
+                    <th scope="col">包</th>
+                    <th scope="col">卖家</th>
+                    <th scope="col">适用模型</th>
+                    <th scope="col">起价</th>
+                    <th scope="col">额度范围</th>
+                    <th scope="col">有效期</th>
+                    <th scope="col">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="market-ledger-body"></tbody>
+              </table>
+            </div>
+            <div class="empty-results" id="market-empty" hidden>
+              <span class="glyph">0</span>
+              <strong>没有匹配的 Token 包</strong>
+              <p>减少筛选条件，或换个关键词。当前共有 <span data-empty-total>7</span> 个在售包。</p>
+              <div class="actions">
+                <button class="btn btn-primary btn-sm" type="button" data-reset-filters>清除全部筛选</button>
+                <button class="btn btn-outline btn-sm" type="button" data-suggest-query="Claude">查看 Claude 包</button>
+                <button class="btn btn-outline btn-sm" type="button" data-suggest-query="高性价比">查看高性价比包</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="results-foot">
+            <span>显示 <span class="mono" data-range>1–7</span> / 共 <span class="mono" data-total>7</span> 个</span>
+            <span class="mono">PAGE 1 / 1</span>
+            <div class="pager" aria-label="分页">
+              <button type="button" disabled aria-label="上一页">←</button>
+              <button type="button" disabled aria-label="下一页">→</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="section-tight" aria-labelledby="how-title" style="border-top: 1px solid var(--line-strong)">
+        <div class="section-head">
+          <div>
+            <p class="label"><span class="section-index">01</span> HOW BUYING WORKS</p>
+            <h2 class="h2" id="how-title">购买流程</h2>
+          </div>
+          <p>平台审核卖家并托管结算。</p>
+        </div>
+        <div class="step-grid">
+          <div class="step-cell">
+            <span class="idx">01 / VERIFY</span>
+            <strong>完成实名认证</strong>
+            <p>购买前需完成实名认证。</p>
+          </div>
+          <div class="step-cell">
+            <span class="idx">02 / CHOOSE</span>
+            <strong>选包与额度</strong>
+            <p>对比模型、倍率、价格、额度和有效期。降级包会标注并要求确认。</p>
+          </div>
+          <div class="step-cell">
+            <span class="idx">03 / USE</span>
+            <strong>余额支付，额度入账</strong>
+            <p>余额支付，额度即时入账。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="rules-title" style="border-top: 1px solid var(--line-strong)">
+        <div class="section-head">
+          <div>
+            <p class="label"><span class="section-index">02</span> TRADE RULES</p>
+            <h2 class="h2" id="rules-title">交易规则</h2>
+          </div>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>包内额度如何扣减？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>包内额度按适用模型的计费倍率扣减，独立于通用余额和订阅额度。额度不足时不会回退到钱包扣费。</p>
+          </details>
+          <details class="faq-item">
+            <summary>“部分降级”是什么意思？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>部分模型不可用时，平台会把整个包标记为降级。降级包仍可购买，但需先确认风险。</p>
+          </details>
+          <details class="faq-item">
+            <summary>包到期后，未使用的额度可以退吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>正常到期后，未使用额度不退款。卖家或平台终止服务时，按未使用部分退款。</p>
+          </details>
+          <details class="faq-item">
+            <summary>卖家可以随时下架吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>可以。已售出的额度会继续服务到有效期结束；卖家失去资格也不影响已购额度。</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="section-tight" aria-labelledby="seller-title" style="border-top: 1px solid var(--line-strong); padding-bottom: 96px">
+        <div class="seller-cta">
+          <div class="seller-cta-main">
+            <p class="label">SELL</p>
+            <h2 id="seller-title">出售模型额度</h2>
+            <p>把渠道与模型组合成按量包，审核后上架。售出时结算佣金，分成按消费释放。</p>
+            <div class="seller-cta-actions">
+              <a class="btn btn-primary btn-lg" href="sign-in.html">申请成为卖家 →</a>
+              <a class="btn btn-outline btn-lg" href="pricing.html">查看卖家规则</a>
+            </div>
+          </div>
+          <div class="seller-cta-side">
+            <p class="label">SELLER CHECKLIST</p>
+            <dl class="readout">
+              <div class="readout-row"><dt>卖家资格</dt><dd>实名 + 名单</dd></div>
+              <div class="readout-row"><dt>上架审核</dt><dd>连通性测试</dd></div>
+              <div class="readout-row"><dt>结算</dt><dd>售出时佣金</dd></div>
+              <div class="readout-row"><dt>在售类型</dt><dd>按量包 P0</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-main">
+        <div class="footer-brand">
+          <a class="brand" href="home.html">
+            <img src="assets/codeguys.png" alt="" />
+            <span>CodeGuys</span>
+          </a>
+          <p>AI 模型接入与交易平台。提供方接入服务，买家按需调用，平台负责计费、记录与结算。</p>
+        </div>
+        <div class="footer-col">
+          <h4>产品</h4>
+          <a href="pricing.html">模型市场</a>
+          <a href="market.html">Token 市场</a>
+          <a href="pricing.html">排行榜</a>
+          <a href="subscription.html">订阅</a>
+        </div>
+        <div class="footer-col">
+          <h4>开发者</h4>
+          <a href="pricing.html">API 文档</a>
+          <a href="pricing.html">快速开始</a>
+          <a href="console.html">控制台</a>
+          <a href="pricing.html">状态页</a>
+        </div>
+        <div class="footer-col">
+          <h4>关于</h4>
+          <a href="pricing.html">关于我们</a>
+          <a href="pricing.html">用户协议</a>
+          <a href="pricing.html">隐私政策</a>
+        </div>
+      </div>
+      <div class="shell footer-bottom">
+        <span>© 2026 CODEGUYS · ALL CALLS RECORDED</span>
+        <span>BUILD 2026-11 · REDESIGN PROTOTYPE</span>
+      </div>
+    </footer>
+
+    <dialog class="filter-dialog" id="filter-dialog" aria-labelledby="filter-dialog-title">
+      <div class="dialog-head">
+        <div>
+          <p class="label">FILTER</p>
+          <h2 class="dialog-title" id="filter-dialog-title">筛选 Token 包</h2>
+        </div>
+        <button class="dialog-close" type="button" data-close-filters aria-label="关闭筛选">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="filter-dialog-body" data-filter-controls data-controls-index="1"></div>
+      <div class="filter-dialog-foot">
+        <span class="mono"><b data-filter-result-count>7</b> 个结果</span>
+        <button class="btn btn-primary" type="button" data-close-filters>查看结果</button>
+      </div>
+    </dialog>
+
+    <dialog class="proto-dialog trade-dialog" id="trade-dialog" aria-labelledby="trade-title">
+      <div class="dialog-shell">
+        <div class="dialog-head">
+          <div>
+            <p class="label">TRADE TICKET / 交易票据</p>
+            <h2 class="dialog-title" id="trade-title">Token 包详情</h2>
+            <p class="dialog-sub" id="trade-sub">选择额度并确认交易信息</p>
+          </div>
+          <button class="dialog-close" type="button" data-close-trade aria-label="关闭交易票据">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="dialog-body" id="trade-body"></div>
+      </div>
+    </dialog>
+
+    <div class="proto-ribbon"><b>PROTOTYPE</b> Terminal Ledger · 2026-11</div>
+    <nav class="proto-nav" aria-label="原型页面">
+      <a href="index.html">总览</a>
+      <a href="home.html">首页</a>
+      <a href="subscription.html">订阅</a>
+      <a href="market.html" class="active">市场</a>
+      <a href="pricing.html">模型</a>
+      <a href="console.html">控制台</a>
+    </nav>
+
+    <script src="app.js"></script>
+    <script src="subscription-market.js"></script>
+  </body>
+</html>

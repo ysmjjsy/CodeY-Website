@@ -32,6 +32,7 @@ import type {
   FlowSummary,
   ProcessedFlowData,
 } from '@/features/dashboard/types'
+import { getChartTokenColors } from '@/lib/chart-theme'
 
 import { getDashboardChartColors } from './charts'
 
@@ -98,11 +99,7 @@ const DEFAULT_FLOW_SANKEY_LABELS: FlowSankeyLabels = {
   share: 'Share',
 }
 
-const DEFAULT_FLOW_CHART_COLOR = '#1664FF'
-
-// Fallback when the caller does not pass the theme's text color.
-const DEFAULT_FLOW_LABEL_COLOR = '#475569'
-const DEFAULT_FLOW_ACTIVE_STROKE = 'rgba(15, 23, 42, 0.7)'
+const DEFAULT_FLOW_CHART_COLOR = '#da3615'
 
 const FLOW_NODE_KINDS: readonly FlowNodeKind[] = [
   'user',
@@ -1128,8 +1125,8 @@ export function buildFlowSankeySpec(
   // the surrounding UI in every light/dark mode and theme preset.
   textColor?: string
 ): VChartSpec {
-  const labelColor = textColor ?? DEFAULT_FLOW_LABEL_COLOR
-  const activeStroke = textColor ?? DEFAULT_FLOW_ACTIVE_STROKE
+  const labelColor = textColor ?? getChartTokenColors().textColor
+  const activeStroke = textColor ?? getChartTokenColors().textColor
   return {
     type: 'sankey',
     data: [

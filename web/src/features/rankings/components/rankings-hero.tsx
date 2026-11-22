@@ -43,22 +43,29 @@ export function RankingsHero(props: RankingsHeroProps) {
 
   return (
     <section className='space-y-5'>
-      <div className='space-y-2'>
-        <h1 className='text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.15] font-bold tracking-tight'>
+      <div className='space-y-2.5'>
+        <p className='text-primary-strong inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase'>
+          <span
+            aria-hidden='true'
+            className='bg-primary size-1.5 rounded-full'
+          />
+          {t('Usage')}
+        </p>
+        <h1 className='text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-balance'>
           {t('Rankings')}
         </h1>
-        <p className='text-muted-foreground/80 max-w-2xl text-sm'>
+        <p className='text-muted-foreground max-w-2xl text-sm leading-7 sm:text-[15px]'>
           {t(
             'Discover the most-used models and rising vendors on the platform, updated from live usage data.'
           )}
         </p>
       </div>
 
-      {/* Underline tabs for period — clean and unobtrusive. */}
+      {/* Underline tabs for period — crisp hairline track + vermilion active bar. */}
       <div
         role='tablist'
         aria-label={t('Period')}
-        className='border-border/60 flex items-center border-b'
+        className='border-border flex items-center gap-1 border-b'
       >
         {PERIODS.map((p) => {
           const isActive = props.period === p.id
@@ -80,7 +87,7 @@ export function RankingsHero(props: RankingsHeroProps) {
               <span
                 aria-hidden
                 className={cn(
-                  'bg-foreground absolute inset-x-3 -bottom-px h-[2px] rounded-full transition-opacity',
+                  'bg-primary absolute inset-x-2 -bottom-px h-[2px] rounded-full transition-opacity',
                   isActive ? 'opacity-100' : 'opacity-0'
                 )}
               />

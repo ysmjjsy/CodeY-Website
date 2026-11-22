@@ -82,12 +82,7 @@ export function usePluginLogin(options: UsePluginLoginOptions) {
       dispatch({ type: 'request', request })
       try {
         if (request.kind === 'start') {
-          const result = await startPluginLogin(
-            channelId,
-            keyIndex,
-            add,
-            scope
-          )
+          const result = await startPluginLogin(channelId, keyIndex, add, scope)
           if (!stale()) {
             dispatch({ type: 'started', flow: result.flow, step: result.step })
           }

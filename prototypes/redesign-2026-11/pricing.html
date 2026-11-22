@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>模型广场 — CodeGuys · Redesign 2026-11</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="page-grid">
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="home.html">
+          <img src="assets/codeguys.png" alt="" />
+          <span>CodeGuys</span>
+        </a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="home.html">首页</a>
+          <a href="pricing.html" class="active">产品</a>
+          <a href="pricing.html">模型广场</a>
+          <a href="subscription.html">订阅</a>
+          <a href="market.html">Token 市场</a>
+          <a href="pricing.html">排行榜</a>
+          <a href="pricing.html">文档</a>
+          <a href="pricing.html">关于</a>
+        </nav>
+        <div class="header-actions">
+          <button class="btn-icon" aria-label="切换语言">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+          </button>
+          <button class="btn-icon" data-theme-toggle aria-label="切换主题">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button class="btn-icon" aria-label="通知">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </button>
+          <a class="btn btn-primary btn-sm" href="sign-in.html">登录</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="page-hero">
+        <div>
+          <p class="label">Model Quote Board / 模型广场</p>
+          <h1 class="display" style="font-size: clamp(40px, 4.4vw, 62px)">模型广场</h1>
+          <p class="lead">
+            同一张报价板，比较每个模型的输入、输出与缓存价格。价格按 1M tokens 计算，支持按次计费的模型单独标注。
+          </p>
+        </div>
+        <div class="page-hero-side">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" type="search" placeholder="搜索模型名称、供应商、端点或标签…" data-filter-search aria-label="搜索模型" />
+          </div>
+          <div class="page-hero-meta">
+            <span>价格实时更新</span><span>·</span><span>¥ CNY</span><span>·</span><span>含税</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="quote-toolbar">
+        <span class="count"><b data-filter-count>8</b> 个模型</span>
+        <span style="width: 8px"></span>
+        <button class="chip active" data-filter="all">全部</button>
+        <button class="chip" data-filter="reasoning">推理</button>
+        <button class="chip" data-filter="coding">代码</button>
+        <button class="chip" data-filter="efficient">高性价比</button>
+        <button class="chip" data-filter="multimodal">多模态</button>
+        <span class="spacer"></span>
+        <div class="segmented" aria-label="视图">
+          <button class="active">标准</button>
+          <button>紧凑</button>
+        </div>
+        <div class="segmented" aria-label="单位">
+          <button class="active">/ 1M</button>
+          <button>/ 1K</button>
+        </div>
+      </div>
+
+      <div class="ledger-wrap" style="margin: 24px 0 72px">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th class="idx">#</th>
+              <th>模型</th>
+              <th>计费方式</th>
+              <th>输入 / 1M</th>
+              <th>输出 / 1M</th>
+              <th>缓存 / 1M</th>
+              <th>上下文</th>
+              <th>近 7 天</th>
+              <th>状态</th>
+              <th class="actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-filter-item data-tags="coding efficient">
+              <td class="idx">01</td>
+              <td>
+                <div class="row-title"><span class="model-mark">DS</span>deepseek-v4.1-flash</div>
+                <div class="row-sub">DeepSeek · openai 兼容</div>
+              </td>
+              <td><span class="tag">按量</span></td>
+              <td class="price-cell">¥0.03</td>
+              <td class="price-cell">¥0.12</td>
+              <td class="price-cell">¥0.006</td>
+              <td class="num">128K</td>
+              <td>
+                <svg class="spark" viewBox="0 0 72 22" fill="none" aria-hidden="true">
+                  <path d="M1 17 9 15 17 16 25 11 33 12 41 8 49 10 57 6 65 7 71 4" stroke="var(--cyan)" stroke-width="1.4" />
+                </svg>
+              </td>
+              <td><span class="status-pill"><span class="dot"></span>正常</span></td>
+              <td class="actions"><a class="btn btn-ghost btn-sm" href="sign-in.html">详情 →</a></td>
+            </tr>
+            <tr data-filter-item data-tags="coding efficient">
+              <td class="idx">02</td>
+              <td>
+                <div class="row-title"><span class="model-mark">QW</span>qwen3.8-27b</div>
+                <div class="row-sub">阿里云 · 按次计费</div>
+              </td>
+              <td><span class="tag">按次</span></td>
+              <td class="price-cell">¥0 <small>/ 次</small></td>
+              <td class="price-cell">—</td>
+              <td class="price-cell">—</td>
+              <td class="num">32K</td>
+              <td>
+                <svg class="spark" viewBox="0 0 72 22" fill="none" aria-hidden="true">
+                  <path d="M1 14 9 15 17 12 25 13 33 10 41 11 49 8 57 9 65 6 71 6" stroke="var(--cyan)" stroke-width="1.4" />
+                </svg>
+              </td>
+              <td><span class="status-pill"><span class="dot"></span>正常</span></td>
+              <td class="actions"><a class="btn btn-ghost btn-sm" href="sign-in.html">详情 →</a></td>
+            </tr>
+            <tr data-filter-item data-tags="reasoning multimodal">
+              <td class="idx">03</td>
+              <td>
+                <div class="row-title"><span class="model-mark">CL</span>claude-sonnet-4.5</div>
+                <div class="row-sub">Anthropic · 统一 API</div>
+              </td>
+              <td><span class="tag">按量</span></td>
+              <td class="price-cell">¥1.50</td>
+              <td class="price-cell">¥7.50</td>
+              <td class="price-cell">¥0.30</td>
+              <td class="num">200K</td>
+              <td>
+                <svg class="spark" viewBox="0 0 72 22" fill="none" aria-hidden="true">
+                  <path d="M1 9 9 10 17 8 25 12 33 9 41 13 49 11 57 14 65 12 71 15" stroke="var(--vermilion)" stroke-width="1.4" />
+                </svg>
+              </td>
+              <td><span class="status-pill slow"><span class="dot"></span>延迟偏高</span></td>
+              <td class="actions"><a class="btn btn-ghost btn-sm" href="sign-in.html">详情 →</a></td>
+            </tr>
+            <tr data-filter-item data-tags="reasoning multimodal">
+              <td class="idx">04</td>
+              <td>
+                <div class="row-title"><span class="model-mark">GP</span>gpt-5.2</div>
+                <div class="row-sub">OpenAI · 统一 API</div>
+              </td>
+              <td><span class="tag">按量</span></td>
+              <td class="price-cell">¥1.80</td>
+              <td class="price-cell">¥9.00</td>
+              <td class="price-cell">¥0.45</td>
+              <td class="num">256K</td>
+              <td>
+                <svg class="spark" viewBox="0 0 72 22" fill="none" aria-hidden="true">
+                  <path d="M1 16 9 14 17 15 25 12 33 10 41 11 49 8 57 9 65 5 71 6" stroke="var(--cyan)" stroke-width="1.4" />
+                </svg>
+              </td>
+              <td><span class="status-pill"><span class="dot"></span>正常</span></td>
+              <td class="actions"><a class="btn btn-ghost btn-sm" href="sign-in.html">详情 →</a></td>
+            </tr>
+            <tr data-filter-item data-tags="reasoning efficient">
+              <td class="idx">05</td>
+              <td>
+                <div class="row-title"><span class="model-mark">G</span>gemini-3-pro</div>
+                <div class="row-sub">Google · 长上下文</div>
+              </td>
+              <td><span class="tag">按量</span></td>
+              <td class="price-cell">¥1.20</td>
+              <td class="price-cell">¥4.80</td>
+              <td class="price-cell">¥0.24</td>
+              <td class="num">1M</td>
+              <td>
+                <svg class="spark" viewBox="0 0 72 22" fill="none" aria-hidden="true">
+                  <path d="M1 18 9 16 17 17 25 14 33 15 41 12 49 13 57 10 65 11 71 8" stroke="var(--cyan)" stroke-width="1.4" />
+                </svg>
+              </td>
+              <td><span class="status-pill"><span class="dot"></span>正常</span></td>
+              <td class="actions"><a class="btn btn-ghost btn-sm" href="sign-in.html">详情 →</a></td>
+            </tr>
+            <tr data-filter-item data-tags="reasoning">
+              <td class="idx">06</td>
+              <td>
+                <div class="row-title"><span class="model-mark">OP</span>claude-opus-4.1</div>
+                <div class="row-sub">Anthropic · 统一 API</div>
+              </td>
+              <td><span class="tag">按量</span></td>
+              <td class="price-cell">¥7.50</td>
+              <td class="price-cell">¥37.50</td>
+              <td class="price-cell">¥1.50</td>
+              <td class="num">200K</td>
+              <td>
+                <svg class="spark" viewBox="0 0 72 22" fill="none" aria-hidden="true">
+                  <path d="M1 11 9 12 17 10 25 13 33 11 41 14 49 12 57 15 65 13 71 16" stroke="var(--vermilion)" stroke-width="1.4" />
+                </svg>
+              </td>
+              <td><span class="status-pill"><span class="dot"></span>正常</span></td>
+              <td class="actions"><a class="btn btn-ghost btn-sm" href="sign-in.html">详情 →</a></td>
+            </tr>
+            <tr data-filter-item data-tags="coding">
+              <td class="idx">07</td>
+              <td>
+                <div class="row-title"><span class="model-mark">CD</span>qwen3.8-coder</div>
+                <div class="row-sub">阿里云 · 代码专用</div>
+              </td>
+              <td><span class="tag">按量</span></td>
+              <td class="price-cell">¥0.28</td>
+              <td class="price-cell">¥0.84</td>
+              <td class="price-cell">¥0.056</td>
+              <td class="num">128K</td>
+              <td>
+                <svg class="spark" viewBox="0 0 72 22" fill="none" aria-hidden="true">
+                  <path d="M1 15 9 13 17 14 25 12 33 13 41 9 49 10 57 7 65 8 71 6" stroke="var(--cyan)" stroke-width="1.4" />
+                </svg>
+              </td>
+              <td><span class="status-pill"><span class="dot"></span>正常</span></td>
+              <td class="actions"><a class="btn btn-ghost btn-sm" href="sign-in.html">详情 →</a></td>
+            </tr>
+            <tr data-filter-item data-tags="efficient">
+              <td class="idx">08</td>
+              <td>
+                <div class="row-title"><span class="model-mark">KM</span>kimi-k2</div>
+                <div class="row-sub">Moonshot · 长文本</div>
+              </td>
+              <td><span class="tag">按量</span></td>
+              <td class="price-cell">¥0.60</td>
+              <td class="price-cell">¥2.40</td>
+              <td class="price-cell">¥0.12</td>
+              <td class="num">256K</td>
+              <td>
+                <svg class="spark" viewBox="0 0 72 22" fill="none" aria-hidden="true">
+                  <path d="M1 17 9 15 17 16 25 13 33 14 41 11 49 12 57 9 65 10 71 7" stroke="var(--cyan)" stroke-width="1.4" />
+                </svg>
+              </td>
+              <td><span class="status-pill down"><span class="dot"></span>维护中</span></td>
+              <td class="actions"><a class="btn btn-ghost btn-sm" href="sign-in.html">详情 →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <section class="section-tight" style="border-top: 1px solid var(--line-strong)">
+        <div class="section-head" style="margin-bottom: 32px">
+          <div>
+            <p class="label">价格说明</p>
+            <h2 class="h2" style="font-size: clamp(26px, 2.4vw, 34px)">价格如何计算。</h2>
+          </div>
+          <p>所有价格均按平台统一汇率换算为 CNY。实际扣费以调用时的模型价格为准。</p>
+        </div>
+        <div class="stat-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+          <div class="stat-cell">
+            <dt>按量计费</dt>
+            <dd style="font-size: 16px; font-weight: 650">输入 / 输出 / 缓存</dd>
+            <p class="text-muted" style="font-size: 12px">按 token 数量分段计价，缓存命中按更低单价结算。</p>
+          </div>
+          <div class="stat-cell">
+            <dt>按次计费</dt>
+            <dd style="font-size: 16px; font-weight: 650">每次请求固定价格</dd>
+            <p class="text-muted" style="font-size: 12px">不区分输入输出，适合图像、语音等非文本模型。</p>
+          </div>
+          <div class="stat-cell">
+            <dt>账本一致性</dt>
+            <dd style="font-size: 16px; font-weight: 650">预扣 + 结算 + 退款</dd>
+            <p class="text-muted" style="font-size: 12px">调用前预扣额度，完成后按实际用量结算，差额自动退回。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-main">
+        <div class="footer-brand">
+          <a class="brand" href="home.html">
+            <img src="assets/codeguys.png" alt="" />
+            <span>CodeGuys</span>
+          </a>
+          <p>AI 模型接入与交易平台。提供方接入服务，买家按需调用，平台负责计费、记录与结算。</p>
+        </div>
+        <div class="footer-col">
+          <h4>产品</h4>
+          <a href="pricing.html">模型市场</a>
+          <a href="market.html">Token 市场</a>
+          <a href="pricing.html">排行榜</a>
+          <a href="subscription.html">订阅</a>
+        </div>
+        <div class="footer-col">
+          <h4>开发者</h4>
+          <a href="pricing.html">API 文档</a>
+          <a href="pricing.html">快速开始</a>
+          <a href="console.html">控制台</a>
+          <a href="pricing.html">状态页</a>
+        </div>
+        <div class="footer-col">
+          <h4>关于</h4>
+          <a href="pricing.html">关于我们</a>
+          <a href="pricing.html">用户协议</a>
+          <a href="pricing.html">隐私政策</a>
+        </div>
+      </div>
+      <div class="shell footer-bottom">
+        <span>© 2026 CODEGUYS · ALL CALLS RECORDED</span>
+        <span>BUILD 2026-11 · REDESIGN PROTOTYPE</span>
+      </div>
+    </footer>
+
+    <div class="proto-ribbon"><b>PROTOTYPE</b> Terminal Ledger · 2026-11</div>
+    <nav class="proto-nav" aria-label="原型页面">
+      <a href="index.html">总览</a>
+      <a href="home.html">首页</a>
+      <a href="market.html">市场</a>
+      <a href="pricing.html" class="active">模型</a>
+      <a href="console.html">控制台</a>
+      <a href="sign-in.html">登录</a>
+    </nav>
+
+    <script src="app.js"></script>
+  </body>
+</html>

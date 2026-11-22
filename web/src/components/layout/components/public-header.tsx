@@ -111,7 +111,7 @@ export function PublicHeader(props: PublicHeaderProps) {
   let authContent = (
     <Button
       size='sm'
-      className='h-8 rounded-lg px-3.5 text-xs font-medium'
+      className='h-8 rounded-lg px-3.5 text-xs font-semibold'
       onClick={() => openAuthDialog('sign-in')}
     >
       {t('Sign in')}
@@ -186,10 +186,10 @@ export function PublicHeader(props: PublicHeaderProps) {
 
   const linkClassName = (current: boolean, disabled?: boolean) =>
     cn(
-      'relative inline-flex h-9 min-w-0 items-center gap-1 truncate rounded-md px-3 text-sm font-medium transition-colors duration-150',
+      'relative inline-flex h-8 min-w-0 items-center gap-1 truncate rounded-sm px-2.5 text-[13px] font-medium transition-colors duration-150 after:origin-left after:transition-transform after:duration-200',
       current
-        ? 'text-foreground after:bg-primary after:absolute after:inset-x-3 after:bottom-0 after:h-0.5'
-        : 'text-muted-foreground hover:text-foreground',
+        ? 'text-foreground bg-muted/70 after:bg-primary after:absolute after:inset-x-2.5 after:-bottom-[13px] after:h-0.5'
+        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
       disabled && 'pointer-events-none opacity-50'
     )
 
@@ -198,10 +198,10 @@ export function PublicHeader(props: PublicHeaderProps) {
       <header className='fixed inset-x-0 top-0 z-50'>
         <div
           className={cn(
-            'border-b transition-colors duration-200',
+            'border-b transition-[background-color,border-color,backdrop-filter] duration-200',
             scrolled
-              ? 'border-border bg-background/80 backdrop-blur-xl'
-              : 'border-transparent bg-background'
+              ? 'border-border/80 bg-background/85 backdrop-blur-xl'
+              : 'border-transparent bg-transparent'
           )}
         >
           {/* Reading progress. Two pixels of brand red, drawn as the page
@@ -211,7 +211,7 @@ export function PublicHeader(props: PublicHeaderProps) {
             className='bg-primary absolute inset-x-0 top-0 h-0.5 origin-left'
             style={{ transform: `scaleX(${scrollProgress})` }}
           />
-          <nav className='mx-auto flex h-14 max-w-[1408px] items-center gap-2 px-4 md:px-6'>
+          <nav className='mx-auto flex h-14 max-w-[1440px] items-center gap-2 px-4 sm:px-6 lg:px-10'>
             {/* Logo */}
             <div className='@container/system-brand flex min-w-0 items-center gap-1 lg:min-w-36'>
               <Link
@@ -317,9 +317,7 @@ export function PublicHeader(props: PublicHeaderProps) {
             <div className='hidden min-w-0 items-center gap-0.5 lg:flex'>
               {(showLanguageSwitcher ||
                 showThemeSwitch ||
-                showNotifications) && (
-                <div className='bg-border/40 mx-2 h-4 w-px' />
-              )}
+                showNotifications) && <div className='w-2' />}
 
               {showLanguageSwitcher && <LanguageSwitcher />}
               {showThemeSwitch && <ThemeSwitch />}
@@ -338,8 +336,8 @@ export function PublicHeader(props: PublicHeaderProps) {
 
               {showAuthButtons && (
                 <>
-                  <div className='bg-border/40 mx-1 h-4 w-px' />
-                  <div className='flex items-center gap-3'>{authContent}</div>
+                  <div aria-hidden='true' className='bg-border mx-2 h-4 w-px' />
+                  <div className='flex items-center gap-2.5'>{authContent}</div>
                 </>
               )}
             </div>
@@ -387,7 +385,7 @@ export function PublicHeader(props: PublicHeaderProps) {
       {/* Mobile full-screen overlay */}
       <div
         className={cn(
-          'bg-background/98 fixed inset-0 z-40 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:pointer-events-none lg:hidden',
+          'bg-background/98 fixed inset-0 z-40 backdrop-blur-xl transition-opacity duration-200 ease-out lg:pointer-events-none lg:hidden',
           mobileOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
@@ -405,7 +403,7 @@ export function PublicHeader(props: PublicHeaderProps) {
               if (link.children) {
                 return (
                   <div key={link.title} className='flex flex-col'>
-                    <span className='text-muted-foreground py-3 text-xs font-medium tracking-widest uppercase'>
+                    <span className='text-muted-foreground py-3 text-xs font-medium'>
                       {t(link.title)}
                     </span>
                     {link.children.map((child) => (

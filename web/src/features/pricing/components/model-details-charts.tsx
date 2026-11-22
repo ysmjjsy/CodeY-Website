@@ -21,6 +21,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getSuccessRateColor } from '@/features/performance-metrics/lib/format'
+import { getBrandChartPalette, getChartTokenColors } from '@/lib/chart-theme'
 import { useThemeRadiusPx } from '@/lib/theme-radius'
 import { useChartTheme } from '@/lib/use-chart-theme'
 import { cn } from '@/lib/utils'
@@ -47,19 +48,6 @@ function formatDayLabel(date: string): string {
     month: 'short',
     day: 'numeric',
   })
-}
-
-function getChartThemeTokens(resolvedTheme: string) {
-  return {
-    textColor:
-      resolvedTheme === 'dark'
-        ? 'rgba(255, 255, 255, 0.68)'
-        : 'rgba(15, 23, 42, 0.58)',
-    gridColor:
-      resolvedTheme === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.12)',
-  }
 }
 
 const UPTIME_AXIS_MAX = 100
@@ -97,8 +85,8 @@ export function LatencyTrendChart(props: {
   className?: string
 }) {
   const { t } = useTranslation()
-  const { resolvedTheme, themeReady } = useChartTheme()
-  const { textColor, gridColor } = getChartThemeTokens(resolvedTheme)
+  const { resolvedTheme, themeReady, chartTheme } = useChartTheme()
+  const { textColor, gridColor } = getChartTokenColors(resolvedTheme)
 
   const spec = useMemo(() => {
     if (props.series.length === 0) return null
@@ -176,7 +164,7 @@ export function LatencyTrendChart(props: {
           key={`latency-${resolvedTheme}`}
           spec={{
             ...spec,
-            theme: resolvedTheme === 'dark' ? 'dark' : 'light',
+            theme: chartTheme,
             background: 'transparent',
           }}
           option={VCHART_OPTION}
@@ -195,8 +183,8 @@ export function UptimeTrendChart(props: {
   className?: string
 }) {
   const { t } = useTranslation()
-  const { resolvedTheme, themeReady } = useChartTheme()
-  const { textColor, gridColor } = getChartThemeTokens(resolvedTheme)
+  const { resolvedTheme, themeReady, chartTheme } = useChartTheme()
+  const { textColor, gridColor } = getChartTokenColors(resolvedTheme)
 
   const spec = useMemo(() => {
     if (props.series.length === 0) return null
@@ -304,7 +292,7 @@ export function UptimeTrendChart(props: {
           key={`uptime-trend-${resolvedTheme}`}
           spec={{
             ...spec,
-            theme: resolvedTheme === 'dark' ? 'dark' : 'light',
+            theme: chartTheme,
             background: 'transparent',
           }}
           option={VCHART_OPTION}
@@ -323,8 +311,8 @@ export function ThroughputBarChart(props: {
   className?: string
 }) {
   const { t } = useTranslation()
-  const { resolvedTheme, themeReady } = useChartTheme()
-  const { textColor, gridColor } = getChartThemeTokens(resolvedTheme)
+  const { resolvedTheme, themeReady, chartTheme } = useChartTheme()
+  const { textColor, gridColor } = getChartTokenColors(resolvedTheme)
   const barRadius = useThemeRadiusPx('--radius-sm')
 
   const filtered = useMemo(
@@ -342,7 +330,7 @@ export function ThroughputBarChart(props: {
       yField: 'group',
       bar: {
         style: {
-          fill: '#6366f1',
+          fill: getBrandChartPalette(resolvedTheme)[0] ?? '#da3615',
           ...(barRadius == null ? {} : { cornerRadius: barRadius }),
         },
       },
@@ -380,7 +368,7 @@ export function ThroughputBarChart(props: {
         },
       },
     }
-  }, [barRadius, filtered, gridColor, t, textColor])
+  }, [barRadius, filtered, gridColor, resolvedTheme, t, textColor])
 
   if (filtered.length === 0) {
     return null
@@ -393,7 +381,7 @@ export function ThroughputBarChart(props: {
           key={`tput-${resolvedTheme}`}
           spec={{
             ...spec,
-            theme: resolvedTheme === 'dark' ? 'dark' : 'light',
+            theme: chartTheme,
             background: 'transparent',
           }}
           option={VCHART_OPTION}

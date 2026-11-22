@@ -20,7 +20,11 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { PublicLayout } from '@/components/layout'
+import {
+  PublicAmbientGlow,
+  PublicLayout,
+  PublicSiteFooter,
+} from '@/components/layout'
 
 /**
  * CodeGuys, the company and the gateway. CodeY appears here only as one of
@@ -51,58 +55,72 @@ export function About() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <article className='mx-auto max-w-3xl px-6 py-24 md:py-32'>
-        <p className='text-muted-foreground text-xs font-medium tracking-widest uppercase'>
-          CodeGuys
-        </p>
-        <h1 className='mt-3 text-3xl font-bold tracking-tight md:text-4xl'>
-          {t('The unified API gateway behind the products')}
-        </h1>
-        <p className='text-muted-foreground mt-5 text-base leading-relaxed'>
-          {t(
-            'CodeGuys is a gateway for model APIs. It gives every application one place to call, one place to see what that call cost, and one place to decide which provider answered it.'
-          )}
-        </p>
+      <div className='relative'>
+        <PublicAmbientGlow />
+        <article className='relative mx-auto max-w-3xl px-6 pt-24 pb-20 md:pt-28 md:pb-24'>
+          <p className='text-primary-strong inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase'>
+            <span
+              aria-hidden='true'
+              className='bg-primary size-1.5 rounded-full'
+            />
+            CodeGuys
+          </p>
+          <h1 className='mt-3 text-[clamp(2rem,3.6vw,2.75rem)] leading-[1.12] font-semibold tracking-[-0.035em] text-balance'>
+            {t('The unified API gateway behind the products')}
+          </h1>
+          <p className='text-muted-foreground mt-5 text-base leading-relaxed'>
+            {t(
+              'CodeGuys is a gateway for model APIs. It gives every application one place to call, one place to see what that call cost, and one place to decide which provider answered it.'
+            )}
+          </p>
 
-        <dl className='mt-14 flex flex-col gap-8'>
-          {points.map((point) => (
-            <div key={point.title} className='border-border border-t pt-6'>
-              <dt className='text-sm font-semibold'>{point.title}</dt>
-              <dd className='text-muted-foreground mt-2 text-sm leading-relaxed'>
-                {point.desc}
-              </dd>
-            </div>
-          ))}
-        </dl>
+          <dl className='mt-14 flex flex-col gap-6'>
+            {points.map((point) => (
+              <div key={point.title} className='border-border border-t pt-6'>
+                <dt className='text-sm font-semibold'>{point.title}</dt>
+                <dd className='text-muted-foreground mt-2 text-sm leading-relaxed'>
+                  {point.desc}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
-        <h2 className='mt-16 text-xl font-semibold tracking-tight'>
-          {t('Products')}
-        </h2>
-        <p className='text-muted-foreground mt-3 text-sm leading-relaxed'>
-          {t(
-            'CodeGuys is the platform. The products built on it each do one job and share the gateway for their models.'
-          )}
-        </p>
-        <Link
-          to='/products/codey'
-          className='group border-primary mt-6 flex items-start gap-4 border-l-2 py-1 pl-5'
-        >
-          <span className='flex flex-col gap-1'>
-            <span className='flex items-center gap-2 text-sm font-semibold'>
-              <span
-                aria-hidden='true'
-                className='bg-brand-accent size-1.5 rounded-full'
+          <div className='border-border mt-16 border-t pt-12'>
+            <h2 className='text-xl font-semibold tracking-tight'>
+              {t('Products')}
+            </h2>
+            <p className='text-muted-foreground mt-2.5 text-sm leading-relaxed'>
+              {t(
+                'CodeGuys is the platform. The products built on it each do one job and share the gateway for their models.'
+              )}
+            </p>
+            <Link
+              to='/products/codey'
+              className='group bg-card border-border hover:border-foreground/20 mt-6 flex items-center gap-4 rounded-lg border p-4 shadow-[var(--surface-shadow)] transition-colors'
+            >
+              <img
+                src='/codey-mark.svg'
+                alt=''
+                className='h-8 w-7 shrink-0 object-contain'
               />
-              CodeY
-            </span>
-            <span className='text-muted-foreground text-sm'>
-              {t('A local-first AI work partner')}
-            </span>
-          </span>
-          <ArrowRight className='mt-0.5 ml-auto size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5' />
-        </Link>
-
-      </article>
+              <span className='flex flex-col gap-0.5'>
+                <span className='group-hover:text-primary-strong flex items-center gap-2 text-sm font-semibold transition-colors'>
+                  <span
+                    aria-hidden='true'
+                    className='bg-brand-accent size-1.5 rounded-full'
+                  />
+                  CodeY
+                </span>
+                <span className='text-muted-foreground text-sm'>
+                  {t('A local-first AI work partner')}
+                </span>
+              </span>
+              <ArrowRight className='text-muted-foreground ml-auto size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5' />
+            </Link>
+          </div>
+        </article>
+        <PublicSiteFooter />
+      </div>
     </PublicLayout>
   )
 }

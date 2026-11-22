@@ -636,7 +636,7 @@ export function PackageVersionDialog(props: PackageVersionDialogProps) {
                   return (
                     <div
                       key={tier.id}
-                      className='bg-card rounded-xl border p-3 shadow-xs'
+                      className='bg-card border-border rounded-lg border p-3 shadow-[var(--surface-shadow)]'
                     >
                       <div className='mb-3 flex items-center justify-between gap-2'>
                         <p className='text-sm font-medium'>
@@ -946,7 +946,7 @@ export function PackageVersionDialog(props: PackageVersionDialogProps) {
                     return (
                       <div
                         key={row.id}
-                        className='bg-card rounded-xl border p-3 shadow-xs'
+                        className='bg-card border-border rounded-lg border p-3 shadow-[var(--surface-shadow)]'
                       >
                         <div className='flex items-start justify-between gap-3'>
                           <div className='min-w-0'>
@@ -1058,7 +1058,7 @@ export function PackageVersionDialog(props: PackageVersionDialogProps) {
                   })}
 
                   {selectedModels.length === 0 && (
-                    <div className='text-muted-foreground rounded-xl border border-dashed p-4 text-center text-sm'>
+                    <div className='text-muted-foreground border-border rounded-lg border border-dashed p-4 text-center text-sm'>
                       {selectedChannels.length > 0
                         ? t(
                             'Pick models from the selected channels to start building the offer.'
@@ -1073,7 +1073,7 @@ export function PackageVersionDialog(props: PackageVersionDialogProps) {
 
           <aside className='min-w-0 space-y-4 lg:sticky lg:top-0 lg:self-start'>
             <PackageOfferPreview values={values} />
-            <div className='bg-card rounded-xl border p-4 shadow-xs'>
+            <div className='bg-card border-border rounded-lg border p-4 shadow-[var(--surface-shadow)]'>
               <p className='text-sm font-medium'>{t('Before you submit')}</p>
               <p className='text-muted-foreground mt-1 text-xs leading-5'>
                 {t(

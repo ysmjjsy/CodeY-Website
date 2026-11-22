@@ -47,7 +47,7 @@ export function ProfileHeader({ profile, loading }: ProfileHeaderProps) {
       <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
         <CardContent className='p-4 sm:p-5'>
           <div className='flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left'>
-            <Skeleton className='h-16 w-16 rounded-2xl' />
+            <Skeleton className='h-16 w-16 rounded-lg' />
             <div className='space-y-3'>
               <div className='flex flex-col items-center gap-2 sm:flex-row sm:justify-start'>
                 <Skeleton className='h-8 w-48' />
@@ -117,8 +117,8 @@ export function ProfileHeader({ profile, loading }: ProfileHeaderProps) {
           <UserAvatar
             user={profile}
             alt={displayName}
-            className='ring-background h-12 w-12 rounded-xl text-sm ring-2 sm:h-16 sm:w-16 sm:rounded-2xl sm:text-lg sm:ring-4'
-            fallbackClassName='rounded-xl font-semibold sm:rounded-2xl'
+            className='border-border h-12 w-12 rounded-lg border text-sm sm:h-16 sm:w-16 sm:rounded-lg sm:text-lg'
+            fallbackClassName='rounded-lg font-semibold'
           />
 
           <div className='min-w-0 flex-1 space-y-1.5 sm:space-y-3'>

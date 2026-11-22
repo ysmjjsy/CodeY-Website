@@ -52,6 +52,11 @@ async function renderAccount(
     group: 'default',
     email: 'root@example.com',
   })
+  if (!vi.isMockFunction(api.post)) {
+    vi.spyOn(api, 'post').mockResolvedValue({
+      data: { success: true, data: {} },
+    })
+  }
   vi.spyOn(api, 'get').mockImplementation(async (url) => {
     if (url in responses) {
       const response = responses[url]

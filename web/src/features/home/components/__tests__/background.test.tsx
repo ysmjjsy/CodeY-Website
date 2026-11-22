@@ -103,7 +103,7 @@ describe('the homepage background', () => {
 
     expect(band).toHaveClass('bg-muted')
     expect(band).toHaveClass('dark:bg-card')
-    expect(band).toHaveClass('border-y')
+    expect(band).not.toHaveClass('border-y')
     expect(band?.querySelector('circle')).toBeNull()
   })
 

@@ -109,7 +109,7 @@ export function ChannelPriorityDemo(props: {
       <ol
         aria-label={card ? t('Card view') : t('Table view')}
         className={cn(
-          'bg-muted/30 relative m-0 list-none overflow-hidden rounded-xl border p-0',
+          'bg-muted/30 border-border relative m-0 list-none overflow-hidden rounded-lg border p-0',
           card ? 'h-60' : 'h-52'
         )}
       >
@@ -183,7 +183,7 @@ export function ChannelPriorityDemo(props: {
                 peer && 'border-primary bg-primary/5',
                 target && same && 'border-primary',
                 target && !same && 'border-warning',
-                lifted && 'bg-background z-10 shadow-lg',
+                lifted && 'bg-card z-10 shadow-[var(--surface-shadow-md)]',
                 lifted && same && 'border-primary',
                 name === 'C' && !same && (lifted || reached) && 'border-warning'
               )}

@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>控制台 · Overview — CodeGuys · Redesign 2026-11</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="console">
+      <!-- ================= Sidebar ================= -->
+      <aside class="console-sidebar">
+        <a class="console-brand" href="home.html">
+          <img src="assets/codeguys.png" alt="" />
+          <span>CodeGuys</span>
+        </a>
+
+        <button class="console-workspace">
+          <span class="avatar">G</span>
+          <span class="name"><b>个人工作区</b><span>goya · 余额 ¥200.00</span></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+        </button>
+
+        <nav class="console-nav" aria-label="控制台导航">
+          <div class="nav-group">
+            <div class="nav-group-title">常用</div>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 2v7.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V2"/><path d="M8 2h8"/><path d="M6 15h12"/></svg>
+              Playground
+            </a>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-title">通用</div>
+            <a class="nav-item active" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              Overview
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+              Dashboard
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+              Usage Logs
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
+              Audit Logs
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+              My token packages
+              <span class="badge">2</span>
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6.01 18H6M10 18h8"/><path d="M12 2v8M8 6l4-4 4 4"/></svg>
+              My channels
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              Task Logs
+            </a>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-title">管理</div>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9s10.2-3.9 14.1 0 3.9 10.2 0 14.1c-1.9 1.9-5.1 1.9-7 0l-7.1-7.1c-1.9-1.9-1.9-5.1 0-7"/><circle cx="12" cy="12" r="2"/></svg>
+              Channels
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+              Models
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Users
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
+              Redemption Codes
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+              Subscription Management
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+              Package reviews
+              <span class="badge">3</span>
+            </a>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M14 9h4M14 13h4M5 17c0-1.7 1.3-3 3-3s3 1.3 3 3"/></svg>
+              Real-name reviews
+            </a>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-title">系统</div>
+            <a class="nav-item" href="console.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              System Settings
+            </a>
+          </div>
+        </nav>
+
+        <div class="console-user">
+          <span class="avatar">G</span>
+          <span class="meta"><b>goya</b><span>goya@codeguys.ai</span></span>
+          <button class="btn-icon more" aria-label="账户菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- ================= Main ================= -->
+      <div class="console-main">
+        <div class="console-topbar">
+          <div class="breadcrumb">
+            <span>Console</span><span class="sep">/</span><b>Overview</b>
+          </div>
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" type="search" placeholder="搜索页面、模型、日志…" aria-label="搜索" />
+            <span class="kbd" style="position: absolute; right: 8px">⌘K</span>
+          </div>
+          <div class="topbar-actions">
+            <span class="tag tag-live" style="margin-right: 6px"><span class="dot"></span>系统正常</span>
+            <button class="btn-icon" data-theme-toggle aria-label="切换主题">
+              <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </button>
+            <button class="btn-icon" aria-label="通知">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            </button>
+            <button class="btn-icon" aria-label="帮助">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><path d="M12 17h.01"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="console-content">
+          <div class="page-head">
+            <div>
+              <h1>Overview</h1>
+              <p class="sub">账户状态、用量与近期调用一览 · 数据更新于 15:42:08</p>
+            </div>
+            <div class="actions">
+              <div class="segmented" aria-label="时间范围">
+                <button>今日</button>
+                <button class="active">7 天</button>
+                <button>30 天</button>
+              </div>
+              <a class="btn btn-outline btn-sm" href="console.html">创建 API Key</a>
+              <a class="btn btn-primary btn-sm" href="console.html">充值</a>
+            </div>
+          </div>
+
+          <div class="console-grid">
+            <!-- Stat grid -->
+            <dl class="stat-grid">
+              <div class="stat-cell">
+                <dt>账户余额</dt>
+                <dd>¥ 200.00</dd>
+                <span class="delta delta-up">+ ¥ 50.00 本周</span>
+                <svg class="sparkline" viewBox="0 0 120 30" fill="none" aria-hidden="true">
+                  <path d="M1 24 14 22 27 23 40 18 53 19 66 15 79 16 92 12 105 13 119 8" stroke="var(--vermilion)" stroke-width="1.5" />
+                </svg>
+              </div>
+              <div class="stat-cell">
+                <dt>今日消耗</dt>
+                <dd>¥ 12.48</dd>
+                <span class="delta delta-down">+ 8.2% 对比昨日</span>
+                <svg class="sparkline" viewBox="0 0 120 30" fill="none" aria-hidden="true">
+                  <path d="M1 20 14 22 27 18 40 21 53 15 66 17 79 12 92 15 105 10 119 12" stroke="var(--cyan)" stroke-width="1.5" />
+                </svg>
+              </div>
+              <div class="stat-cell">
+                <dt>今日请求</dt>
+                <dd>1,284</dd>
+                <span class="delta delta-up">+ 12.6% 对比昨日</span>
+                <svg class="sparkline" viewBox="0 0 120 30" fill="none" aria-hidden="true">
+                  <path d="M1 26 14 24 27 25 40 20 53 21 66 16 79 18 92 12 105 14 119 9" stroke="var(--cyan)" stroke-width="1.5" />
+                </svg>
+              </div>
+              <div class="stat-cell">
+                <dt>成功率</dt>
+                <dd>99.42%</dd>
+                <span class="delta delta-up">+ 0.18% 对比昨日</span>
+                <svg class="sparkline" viewBox="0 0 120 30" fill="none" aria-hidden="true">
+                  <path d="M1 12 14 11 27 12 40 10 53 11 66 9 79 10 92 8 105 9 119 7" stroke="var(--success)" stroke-width="1.5" />
+                </svg>
+              </div>
+            </dl>
+
+            <!-- Charts -->
+            <div class="console-row">
+              <div class="cell">
+                <div class="cell-head">
+                  <span class="label">用量趋势 · 7 天</span>
+                  <span class="spacer"></span>
+                  <div class="chart-legend">
+                    <span><i style="background: var(--vermilion)"></i>消耗额度</span>
+                    <span><i style="background: var(--cyan)"></i>请求数</span>
+                  </div>
+                </div>
+                <div class="cell-body">
+                  <svg class="chart" viewBox="0 0 640 220" fill="none" role="img" aria-label="用量趋势图">
+                    <g>
+                      <line class="chart-grid" x1="40" y1="20" x2="620" y2="20" />
+                      <line class="chart-grid" x1="40" y1="70" x2="620" y2="70" />
+                      <line class="chart-grid" x1="40" y1="120" x2="620" y2="120" />
+                      <line class="chart-grid" x1="40" y1="170" x2="620" y2="170" />
+                      <line class="chart-grid" x1="40" y1="200" x2="620" y2="200" />
+                    </g>
+                    <g class="axis-label">
+                      <text x="4" y="24">¥20</text>
+                      <text x="4" y="74">¥15</text>
+                      <text x="4" y="124">¥10</text>
+                      <text x="4" y="174">¥5</text>
+                      <text x="4" y="204">0</text>
+                      <text x="52" y="216">11-13</text>
+                      <text x="145" y="216">11-14</text>
+                      <text x="238" y="216">11-15</text>
+                      <text x="331" y="216">11-16</text>
+                      <text x="424" y="216">11-17</text>
+                      <text x="517" y="216">11-18</text>
+                      <text x="596" y="216">今天</text>
+                    </g>
+                    <path d="M60 160 153 142 246 150 339 118 432 126 525 92 610 74 610 200 60 200Z" fill="color-mix(in srgb, var(--vermilion) 8%, transparent)" />
+                    <path d="M60 160 153 142 246 150 339 118 432 126 525 92 610 74" stroke="var(--vermilion)" stroke-width="1.8" />
+                    <path d="M60 178 153 168 246 172 339 150 432 156 525 134 610 122" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="4 4" />
+                    <circle cx="610" cy="74" r="3" fill="var(--vermilion)" />
+                    <circle cx="610" cy="122" r="3" fill="var(--cyan)" />
+                  </svg>
+                </div>
+              </div>
+
+              <div class="cell">
+                <div class="cell-head">
+                  <span class="label">模型分布 · 7 天</span>
+                  <span class="spacer"></span>
+                  <span class="mono" style="font-size: 10px; color: var(--faint)">TOKENS</span>
+                </div>
+                <div class="cell-body">
+                  <div class="donut-wrap">
+                    <svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="模型分布图">
+                      <circle cx="66" cy="66" r="52" fill="none" stroke="var(--surface-2)" stroke-width="14" />
+                      <circle cx="66" cy="66" r="52" fill="none" stroke="var(--vermilion)" stroke-width="14" stroke-dasharray="150 327" stroke-linecap="butt" transform="rotate(-90 66 66)" />
+                      <circle cx="66" cy="66" r="52" fill="none" stroke="var(--cyan)" stroke-width="14" stroke-dasharray="98 327" stroke-dashoffset="-150" stroke-linecap="butt" transform="rotate(-90 66 66)" />
+                      <circle cx="66" cy="66" r="52" fill="none" stroke="var(--warning)" stroke-width="14" stroke-dasharray="55 327" stroke-dashoffset="-248" stroke-linecap="butt" transform="rotate(-90 66 66)" />
+                      <text x="66" y="62" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="9">TOTAL</text>
+                      <text x="66" y="78" text-anchor="middle" fill="var(--ink)" font-family="Public Sans, sans-serif" font-size="15" font-weight="700">1.82M</text>
+                    </svg>
+                    <div class="donut-legend">
+                      <div><i style="background: var(--vermilion)"></i>claude-sonnet-4.5 <b>46%</b></div>
+                      <div><i style="background: var(--cyan)"></i>deepseek-v4.1-flash <b>30%</b></div>
+                      <div><i style="background: var(--warning)"></i>gpt-5.2 <b>17%</b></div>
+                      <div><i style="background: var(--line-strong)"></i>其他 <b>7%</b></div>
+                    </div>
+                  </div>
+                  <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line)">
+                    <div class="health-row">
+                      <span class="text-muted">平均延迟</span>
+                      <span class="mono">842 ms</span>
+                    </div>
+                    <div class="health-row">
+                      <span class="text-muted">缓存命中率</span>
+                      <span class="mono">23.6%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent calls + quick actions -->
+            <div class="console-row">
+              <div class="cell">
+                <div class="cell-head">
+                  <span class="label">最近调用</span>
+                  <span class="spacer"></span>
+                  <a class="btn btn-ghost btn-sm" href="console.html">全部日志 →</a>
+                </div>
+                <table class="ledger">
+                  <thead>
+                    <tr>
+                      <th class="idx">#</th>
+                      <th>时间</th>
+                      <th>模型</th>
+                      <th>Token</th>
+                      <th>耗时</th>
+                      <th>费用</th>
+                      <th>状态</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="idx">01</td>
+                      <td class="num">15:42:08</td>
+                      <td>claude-sonnet-4.5</td>
+                      <td class="num">24,000</td>
+                      <td class="num">1.2s</td>
+                      <td class="num">¥0.06</td>
+                      <td><span class="status-pill"><span class="dot"></span>成功</span></td>
+                    </tr>
+                    <tr>
+                      <td class="idx">02</td>
+                      <td class="num">15:41:52</td>
+                      <td>deepseek-v4.1-flash</td>
+                      <td class="num">8,120</td>
+                      <td class="num">0.4s</td>
+                      <td class="num">¥0.001</td>
+                      <td><span class="status-pill"><span class="dot"></span>成功</span></td>
+                    </tr>
+                    <tr>
+                      <td class="idx">03</td>
+                      <td class="num">15:40:31</td>
+                      <td>gpt-5.2</td>
+                      <td class="num">15,600</td>
+                      <td class="num">2.8s</td>
+                      <td class="num">¥0.17</td>
+                      <td><span class="status-pill slow"><span class="dot"></span>重试 1 次</span></td>
+                    </tr>
+                    <tr>
+                      <td class="idx">04</td>
+                      <td class="num">15:38:04</td>
+                      <td>claude-sonnet-4.5</td>
+                      <td class="num">31,200</td>
+                      <td class="num">1.6s</td>
+                      <td class="num">¥0.28</td>
+                      <td><span class="status-pill"><span class="dot"></span>成功</span></td>
+                    </tr>
+                    <tr>
+                      <td class="idx">05</td>
+                      <td class="num">15:36:47</td>
+                      <td>deepseek-v4.1-flash</td>
+                      <td class="num">4,300</td>
+                      <td class="num">0.3s</td>
+                      <td class="num">¥0.0005</td>
+                      <td><span class="status-pill down"><span class="dot"></span>上游 429</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="console-grid" style="align-content: start">
+                <div class="cell">
+                  <div class="cell-head"><span class="label">快捷操作</span></div>
+                  <div class="quick-list">
+                    <a class="quick-row" href="console.html">
+                      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+                      <span class="meta"><b>充值额度</b><span>余额不足时调用会被拒绝</span></span>
+                      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                    <a class="quick-row" href="console.html">
+                      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3"/></svg></span>
+                      <span class="meta"><b>创建 API Key</b><span>为应用生成新的访问凭据</span></span>
+                      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                    <a class="quick-row" href="console.html">
+                      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span>
+                      <span class="meta"><b>阅读快速开始</b><span>5 分钟完成第一次调用</span></span>
+                      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="cell">
+                  <div class="cell-head"><span class="label">服务健康</span></div>
+                  <div class="cell-body" style="padding-block: 6px">
+                    <div class="health-row">
+                      <span>API 网关</span>
+                      <span class="bar"><i style="width: 100%"></i></span>
+                      <span class="mono" style="font-size: 10px">99.99%</span>
+                    </div>
+                    <div class="health-row">
+                      <span>Anthropic 通道</span>
+                      <span class="bar"><i style="width: 98%"></i></span>
+                      <span class="mono" style="font-size: 10px">99.82%</span>
+                    </div>
+                    <div class="health-row">
+                      <span>OpenAI 通道</span>
+                      <span class="bar"><i style="width: 100%"></i></span>
+                      <span class="mono" style="font-size: 10px">100%</span>
+                    </div>
+                    <div class="health-row">
+                      <span>DeepSeek 通道</span>
+                      <span class="bar"><i style="width: 97%"></i></span>
+                      <span class="mono" style="font-size: 10px">99.71%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="proto-ribbon"><b>PROTOTYPE</b> Terminal Ledger · 2026-11</div>
+    <nav class="proto-nav" aria-label="原型页面">
+      <a href="index.html">总览</a>
+      <a href="home.html">首页</a>
+      <a href="subscription.html">订阅</a>
+      <a href="market.html">市场</a>
+      <a href="pricing.html">模型</a>
+      <a href="console.html" class="active">控制台</a>
+      <a href="sign-in.html">登录</a>
+    </nav>
+
+    <script src="app.js"></script>
+  </body>
+</html>

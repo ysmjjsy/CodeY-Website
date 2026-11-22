@@ -21,6 +21,7 @@ import { memo, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
+import { PriceFigure, type PriceFigureItem } from '@/components/price-figure'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { getLobeIcon } from '@/lib/lobe-icon'
@@ -109,119 +110,75 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [model, dynamicPriceOptions, currency]
   )
-  let priceSummary: ReactNode
+  let priceItems: PriceFigureItem[] | null = null
+  const priceNotes: string[] = []
   if (dynamicSummary) {
     const cacheReadEntries = dynamicSummary.secondaryEntries.filter(
       (entry) => entry.field === 'cacheReadPrice' && entry.unit === 'token'
     )
     if (dynamicSummary.isSpecialExpression) {
-      priceSummary = (
-        <div className='col-span-full min-w-0'>
-          <span className='text-warning-strong'>
-            {t('Special billing expression')}
-          </span>
-          <code className='text-muted-foreground mt-1 line-clamp-2 block font-mono text-xs break-all'>
-            {dynamicSummary.rawExpression}
-          </code>
-        </div>
-      )
+      priceItems = [
+        {
+          label: t('Special billing expression'),
+          amount: dynamicSummary.rawExpression,
+        },
+      ]
     } else if (
       dynamicSummary.primaryEntries.length > 0 ||
       cacheReadEntries.length > 0
     ) {
-      priceSummary = (
-        <>
-          {[
-            dynamicSummary.primaryEntries.slice(
-              0,
-              dynamicSummary.providerCount ? 2 : undefined
-            ),
-            cacheReadEntries,
-          ]
-            .flat()
-            .map((entry) => {
-              const unitLabelKey = getDynamicPriceUnitLabelKey(entry)
-              const unitLabel = taskUsageUnitLabel(
-                entry,
-                i18n.language,
-                unitLabelKey ? t(unitLabelKey) : tokenUnitLabel
-              )
-              let label: ReactNode = null
-              if (entry.labelKind !== 'schema') {
-                label = t(entry.shortLabel)
-              } else {
-                label = taskPriceLabel(
-                  entry.description,
-                  entry.shortLabel,
-                  i18n.language
-                )
-              }
-              return (
-                <div
-                  key={entry.key}
-                  className={cn(
-                    'flex min-w-0 flex-col gap-1',
-                    dynamicSummary.isTaskUsage && 'col-span-full'
-                  )}
-                >
-                  {label && (
-                    <span className='text-muted-foreground text-xs break-words whitespace-normal'>
-                      {label}
-                    </span>
-                  )}
-                  <span className='flex flex-wrap items-baseline gap-x-1 font-mono text-sm font-semibold tabular-nums'>
-                    <span>{entry.formattedRange ?? entry.formatted}</span>
-                    <span className='text-muted-foreground text-xs font-normal whitespace-nowrap'>
-                      {' '}
-                      / {unitLabel}
-                    </span>
-                  </span>
-                </div>
-              )
-            })}
-          {dynamicSummary.isTimePricing && (
-            <span className='text-muted-foreground col-span-full text-xs'>
-              {t('Current period price')}
-            </span>
-          )}
-          {dynamicSummary.isMixedBilling && (
-            <span className='text-muted-foreground col-span-full text-xs'>
-              {t('Token or per-call pricing')}
-            </span>
-          )}
-          {cardExamplePrice && (
-            <span className='text-muted-foreground col-span-full text-xs break-words'>
-              {cardExamplePrice.label} ≈ {cardExamplePrice.formatted}
-            </span>
-          )}
-          {dynamicSummary.isTaskUsage &&
-            dynamicSummary.tierCount > 1 &&
-            dynamicSummary.tier?.label &&
-            !dynamicSummary.primaryEntries.some(
-              (entry) => entry.formattedRange
-            ) && (
-              <span className='text-muted-foreground col-span-full text-xs break-words'>
-                ({dynamicSummary.tier.label})
-              </span>
-            )}
-        </>
-      )
-    } else {
-      priceSummary = (
-        <span className='text-muted-foreground col-span-full'>
-          {dynamicSummary.hasUnconfiguredProviders
-            ? t('Usage-based billing · price not configured')
-            : t('Dynamic Pricing')}
-        </span>
-      )
+      priceItems = [
+        dynamicSummary.primaryEntries.slice(
+          0,
+          dynamicSummary.providerCount ? 2 : undefined
+        ),
+        cacheReadEntries,
+      ]
+        .flat()
+        .map((entry) => {
+          const unitLabelKey = getDynamicPriceUnitLabelKey(entry)
+          const unitLabel = taskUsageUnitLabel(
+            entry,
+            i18n.language,
+            unitLabelKey ? t(unitLabelKey) : tokenUnitLabel
+          )
+          let label = ''
+          if (entry.labelKind !== 'schema') {
+            label = t(entry.shortLabel)
+          } else {
+            label = taskPriceLabel(
+              entry.description,
+              entry.shortLabel,
+              i18n.language
+            )
+          }
+          return {
+            label,
+            amount: entry.formattedRange ?? entry.formatted,
+            unit: unitLabel,
+          }
+        })
+      if (dynamicSummary.isTimePricing) {
+        priceNotes.push(t('Current period price'))
+      }
+      if (dynamicSummary.isMixedBilling) {
+        priceNotes.push(t('Token or per-call pricing'))
+      }
+      if (cardExamplePrice) {
+        priceNotes.push(
+          `${cardExamplePrice.label} ≈ ${cardExamplePrice.formatted}`
+        )
+      }
+      if (
+        dynamicSummary.isTaskUsage &&
+        dynamicSummary.tierCount > 1 &&
+        dynamicSummary.tier?.label &&
+        !dynamicSummary.primaryEntries.some((entry) => entry.formattedRange)
+      ) {
+        priceNotes.push(`(${dynamicSummary.tier.label})`)
+      }
     }
-  } else if (isUnconfiguredTaskUsage) {
-    priceSummary = (
-      <span className='text-muted-foreground col-span-full'>
-        {t('Usage-based billing · price not configured')}
-      </span>
-    )
-  } else if (isTokenBased) {
+  } else if (isTokenBased && !isUnconfiguredTaskUsage) {
     const prices: { type: PriceType; label: string }[] = [
       { type: 'input', label: t('Input') },
       { type: 'output', label: t('Output') },
@@ -229,52 +186,54 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         ? [{ type: 'cache' as const, label: t('Cached') }]
         : []),
     ]
-    priceSummary = prices.map((price) => (
-      <div key={price.type} className='flex min-w-0 flex-col gap-1'>
-        <span className='text-muted-foreground text-xs'>{price.label}</span>
-        <span className='font-mono text-sm font-semibold tabular-nums'>
-          {formatPrice(
-            model,
-            price.type,
-            tokenUnit,
-            showRechargePrice,
-            priceRate,
-            usdExchangeRate,
-            props.selectedGroup
-          )}
-          <span className='text-muted-foreground text-xs font-normal'>
-            {' '}
-            / {tokenUnitLabel}
-          </span>
-        </span>
-      </div>
-    ))
+    priceItems = prices.map((price) => ({
+      label: price.label,
+      amount: formatPrice(
+        model,
+        price.type,
+        tokenUnit,
+        showRechargePrice,
+        priceRate,
+        usdExchangeRate,
+        props.selectedGroup
+      ),
+      unit: tokenUnitLabel,
+    }))
+  } else if (!isUnconfiguredTaskUsage) {
+    priceItems = [
+      {
+        label: t('Per-request'),
+        amount: formatRequestPrice(
+          model,
+          showRechargePrice,
+          priceRate,
+          usdExchangeRate,
+          props.selectedGroup
+        ),
+        unit: t('request'),
+      },
+    ]
+  }
+
+  let priceSummary: ReactNode
+  if (priceItems || priceNotes.length > 0) {
+    priceSummary = (
+      <PriceFigure items={priceItems ?? []} caption={priceNotes.join(' · ')} />
+    )
   } else {
     priceSummary = (
-      <div className='col-span-full flex min-w-0 flex-col gap-1'>
-        <span className='font-mono text-sm font-semibold tabular-nums'>
-          {formatRequestPrice(
-            model,
-            showRechargePrice,
-            priceRate,
-            usdExchangeRate,
-            props.selectedGroup
-          )}
-          <span className='text-muted-foreground text-xs font-normal'>
-            {' '}
-            / {t('request')}
-          </span>
-        </span>
-      </div>
+      <span className='text-muted-foreground text-sm'>
+        {t('Usage-based billing · price not configured')}
+      </span>
     )
   }
 
   return (
-    <Card className='hover:ring-foreground/20 h-full min-w-0 gap-3 transition-colors'>
+    <Card className='hover:border-foreground/20 h-full min-w-0 gap-4 py-5 transition-colors'>
       <CardHeader className='flex flex-row items-start gap-3'>
         <div
           aria-hidden
-          className='bg-muted/50 flex size-10 shrink-0 items-center justify-center rounded-lg'
+          className='bg-muted/40 border-border/70 flex size-10 shrink-0 items-center justify-center rounded-md border'
         >
           {modelIcon || (
             <span className='text-muted-foreground text-sm font-bold'>
@@ -343,9 +302,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
                 ` · ${t('Not configured for some providers')}`}
             </span>
           )}
-          <div className='grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-x-3 gap-y-2'>
-            {priceSummary}
-          </div>
+          {priceSummary}
         </div>
         {(groups.length > 0 || endpoints.length > 0) && (
           <dl
@@ -398,10 +355,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         )}
       </CardContent>
       <CardFooter className='mt-auto border-0 bg-transparent pt-0'>
-        <ModelPerfBadge
-          perf={props.perf}
-          className='border-border/60 border-t pt-2'
-        >
+        <ModelPerfBadge perf={props.perf} className='pt-2'>
           <Button
             variant='ghost'
             size='sm'

@@ -89,11 +89,15 @@ export function TmDeveloper() {
               </span>{' '}
               \{'\n'}
               {'  '}-H{' '}
-              <span className='tm-code-string'>"Content-Type: application/json"</span>{' '}
+              <span className='tm-code-string'>
+                "Content-Type: application/json"
+              </span>{' '}
               \{'\n'}
               {'  '}-d{' '}
               <span className='tm-code-string'>
-                {'\'{\n    "model": "your-model",\n    "messages": [{"role": "user", "content": "Hello"}]\n  }\''}
+                {
+                  '\'{\n    "model": "your-model",\n    "messages": [{"role": "user", "content": "Hello"}]\n  }\''
+                }
               </span>
             </code>
           </pre>

@@ -24,8 +24,8 @@ import {
   CHANNEL_TYPES,
   ERROR_MESSAGES,
 } from '@/features/channels/constants'
-import { MARKETPLACE_CHANNEL_TYPES } from '@/features/token-package/marketplace-channel-types'
 import type { RequestPluginConfigDraft } from '@/features/task-plugins/lib/request-plugins'
+import { MARKETPLACE_CHANNEL_TYPES } from '@/features/token-package/marketplace-channel-types'
 
 export const MY_CHANNELS_QUERY_KEY = ['my-channels'] as const
 

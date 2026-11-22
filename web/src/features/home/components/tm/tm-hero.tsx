@@ -22,8 +22,8 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 import { cn } from '@/lib/utils'
+import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 
 import { TmExchangeScene } from './tm-exchange-scene'
 

@@ -17,17 +17,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useState } from 'react'
-
 import { useTranslation } from 'react-i18next'
 
-import { toIntlLocale } from '@/i18n/languages'
+import { Dialog } from '@/components/dialog'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/dialog'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import {
+  DEFAULT_TOKEN_UNIT,
+  QUOTA_TYPE_VALUES,
+} from '@/features/pricing/constants'
 import { formatPrice, formatRequestPrice } from '@/features/pricing/lib/price'
-import { DEFAULT_TOKEN_UNIT, QUOTA_TYPE_VALUES } from '@/features/pricing/constants'
 import type { PricingModel } from '@/features/pricing/types'
+import { toIntlLocale } from '@/i18n/languages'
 
 export type TmModalId = 'topup' | 'publish' | 'model'
 
@@ -59,15 +61,14 @@ export function TmTopupModal(props: TmTopupModalProps) {
       description={t('Credit & billing')}
       contentClassName='sm:max-w-md'
       footer={
-        <Button
-          className='w-full'
-          onClick={() => props.onConfirm(amount)}
-        >
+        <Button className='w-full' onClick={() => props.onConfirm(amount)}>
           {t('Confirm demo top-up')}
         </Button>
       }
     >
-      <Alert className='mb-5'>{t('This is an interactive demo — no real payment is made.')}</Alert>
+      <Alert className='mb-5'>
+        {t('This is an interactive demo — no real payment is made.')}
+      </Alert>
       <div className='tm-topup-balance'>
         <span>{t('Current demo balance')}</span>
         <strong>{money(props.balance)}</strong>
@@ -82,7 +83,7 @@ export function TmTopupModal(props: TmTopupModalProps) {
           }}
           variant='outline'
           spacing={8}
-          className='w-full grid grid-cols-4'
+          className='grid w-full grid-cols-4'
         >
           {AMOUNTS.map((a) => (
             <ToggleGroupItem key={a} value={String(a)}>
@@ -93,7 +94,9 @@ export function TmTopupModal(props: TmTopupModalProps) {
       </fieldset>
       <div className='tm-conversion-note'>
         <span>{t('You will receive')}</span>
-        <strong>{money(amount)} {t('call credit')}</strong>
+        <strong>
+          {money(amount)} {t('call credit')}
+        </strong>
         <p>
           {t(
             'Different models consume credit at different rates — check each model’s price and metering unit before calling.'
@@ -138,21 +141,31 @@ export function TmPublishModal(props: TmPublishModalProps) {
           <span>1</span>
           <div>
             <h3>{t('Connect the model service')}</h3>
-            <p>{t('Fill in the model interface and basic info; check availability.')}</p>
+            <p>
+              {t(
+                'Fill in the model interface and basic info; check availability.'
+              )}
+            </p>
           </div>
         </li>
         <li>
           <span>2</span>
           <div>
             <h3>{t('Complete intro & billing')}</h3>
-            <p>{t('Describe scenarios, capability tags, price, and metering unit.')}</p>
+            <p>
+              {t(
+                'Describe scenarios, capability tags, price, and metering unit.'
+              )}
+            </p>
           </div>
         </li>
         <li>
           <span>3</span>
           <div>
             <h3>{t('Review and open calls')}</h3>
-            <p>{t('Confirm the model page info and publish per platform rules.')}</p>
+            <p>
+              {t('Confirm the model page info and publish per platform rules.')}
+            </p>
           </div>
         </li>
       </ol>
@@ -220,7 +233,9 @@ export function TmModelModal(props: TmModelModalProps) {
     >
       <p className='tm-detail-description'>
         {m?.description ||
-          t('A model listed in the CodeGuys market. Call price and capability follow its detail page.')}
+          t(
+            'A model listed in the CodeGuys market. Call price and capability follow its detail page.'
+          )}
       </p>
       <div className='tm-detail-price-grid'>
         <div>

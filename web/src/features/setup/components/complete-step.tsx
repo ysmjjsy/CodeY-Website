@@ -52,8 +52,8 @@ export function CompleteStep({ status, values }: CompleteStepProps) {
 
   return (
     <div className='flex flex-col items-center gap-6 text-center'>
-      <div className='bg-success/10 text-success-strong rounded-2xl p-4'>
-        <CheckCircle2 className='size-8' />
+      <div className='bg-success/10 border-success/20 text-success-strong rounded-lg border p-3.5'>
+        <CheckCircle2 className='size-7' />
       </div>
       <div className='space-y-2'>
         <h2 className='text-2xl font-semibold tracking-tight'>
@@ -66,7 +66,7 @@ export function CompleteStep({ status, values }: CompleteStepProps) {
         </p>
       </div>
 
-      <div className='bg-card w-full rounded-xl border p-6 text-left shadow-sm sm:p-8'>
+      <div className='bg-card border-border w-full rounded-lg border p-6 text-left shadow-[var(--surface-shadow)] sm:p-8'>
         <dl className='grid gap-6'>
           <div className='space-y-1.5'>
             <dt className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>

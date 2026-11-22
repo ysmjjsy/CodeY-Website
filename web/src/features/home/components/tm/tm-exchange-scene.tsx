@@ -16,11 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { getLobeIcon } from '@/lib/lobe-icon'
 
-import { Check } from 'lucide-react'
 import { TM_INPUT_ROUTES } from './tm-routes'
 
 const NODES = [
@@ -86,17 +86,17 @@ export function TmExchangeScene(props: TmExchangeSceneProps) {
         <svg className='tm-signal-map' viewBox='-100 0 900 380' fill='none'>
           <defs>
             <linearGradient id='tm-signal-in' x1='0' y1='0' x2='1' y2='0'>
-              <stop stopColor='#ee9f94' stopOpacity='.05' />
-              <stop offset='.55' stopColor='#ee9f94' />
-              <stop offset='1' stopColor='#ff4d3a' />
+              <stop stopColor='currentColor' stopOpacity='.05' />
+              <stop offset='.55' stopColor='currentColor' />
+              <stop offset='1' stopColor='currentColor' />
             </linearGradient>
             <linearGradient id='tm-signal-out' x1='0' y1='0' x2='1' y2='0'>
-              <stop stopColor='#ff4d3a' />
-              <stop offset='1' stopColor='#f5927c' stopOpacity='.05' />
+              <stop stopColor='currentColor' />
+              <stop offset='1' stopColor='currentColor' stopOpacity='.05' />
             </linearGradient>
             <radialGradient id='tm-core-glow'>
-              <stop stopColor='#ff4d3a' stopOpacity='.3' />
-              <stop offset='1' stopColor='#ff4d3a' stopOpacity='0' />
+              <stop stopColor='currentColor' stopOpacity='.3' />
+              <stop offset='1' stopColor='currentColor' stopOpacity='0' />
             </radialGradient>
           </defs>
           <g className='tm-grid-plane'>
@@ -123,7 +123,9 @@ export function TmExchangeScene(props: TmExchangeSceneProps) {
               <path
                 key={r.key}
                 className={
-                  i === active ? 'tm-signal-path tm-is-active' : 'tm-signal-path'
+                  i === active
+                    ? 'tm-signal-path tm-is-active'
+                    : 'tm-signal-path'
                 }
                 d={r.d}
               />
@@ -187,11 +189,7 @@ export function TmExchangeScene(props: TmExchangeSceneProps) {
               {/* The prototype's stylized brand mark (transparent white
                   glyph), not the configured logo — that may carry a white
                   background square which reads as a pasted image here. */}
-              <img
-                className='tm-core-mark'
-                src='/codeguys-mark.png'
-                alt=''
-              />
+              <img className='tm-core-mark' src='/codeguys-mark.png' alt='' />
               <span>CODEGUYS</span>
             </div>
           </div>

@@ -16,25 +16,24 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useMemo, useState } from 'react'
-
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { toIntlLocale } from '@/i18n/languages'
-import { formatBillingCurrencyFromUSD } from '@/lib/currency'
-import { getLobeIcon } from '@/lib/lobe-icon'
-import { cn } from '@/lib/utils'
 import {
   QUOTA_TYPE_VALUES,
   TOKEN_UNIT_DIVISORS,
 } from '@/features/pricing/constants'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import type { PricingModel } from '@/features/pricing/types'
+import { toIntlLocale } from '@/i18n/languages'
+import { formatBillingCurrencyFromUSD } from '@/lib/currency'
+import { getLobeIcon } from '@/lib/lobe-icon'
+import { cn } from '@/lib/utils'
 
 // Preset token budgets the slider snaps to (input tokens). Output is 1/5.
 const TOKEN_PRESETS = [
@@ -91,8 +90,7 @@ export function QuoteConsole(props: QuoteConsoleProps) {
   // Estimated spend in USD for this token budget, computed locally.
   const estimate = useMemo(() => {
     if (!selected) return null
-    const perInput =
-      (selected.model_ratio * 2) / TOKEN_UNIT_DIVISORS.M
+    const perInput = (selected.model_ratio * 2) / TOKEN_UNIT_DIVISORS.M
     const perOutput = perInput * selected.completion_ratio
     const usd = inputTokens * perInput + outputTokens * perOutput
     return formatBillingCurrencyFromUSD(usd * usdExchangeRate, {
@@ -111,10 +109,7 @@ export function QuoteConsole(props: QuoteConsoleProps) {
   const outputPrice =
     selected &&
     formatBillingCurrencyFromUSD(
-      (selected.model_ratio *
-        2 *
-        selected.completion_ratio *
-        usdExchangeRate) /
+      (selected.model_ratio * 2 * selected.completion_ratio * usdExchangeRate) /
         TOKEN_UNIT_DIVISORS.M,
       { digitsLarge: 4, digitsSmall: 4, abbreviate: false }
     )
@@ -136,8 +131,7 @@ export function QuoteConsole(props: QuoteConsoleProps) {
                   <Skeleton key={key} className='h-8 w-24 rounded-lg' />
                 ))
               : choices.map((model) => {
-                  const active =
-                    model.model_name === selected?.model_name
+                  const active = model.model_name === selected?.model_name
                   return (
                     <button
                       key={model.model_name}
@@ -162,7 +156,7 @@ export function QuoteConsole(props: QuoteConsoleProps) {
 
           <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto]'>
             {/* Selected model + its unit prices */}
-            <div className='border-border border-b px-6 py-5 sm:border-b-0 sm:border-r'>
+            <div className='border-border border-b px-6 py-5 sm:border-r sm:border-b-0'>
               {isLoading || !selected ? (
                 <div className='space-y-2.5'>
                   <Skeleton className='h-5 w-40' />
@@ -224,10 +218,13 @@ export function QuoteConsole(props: QuoteConsoleProps) {
                 step={1}
                 value={presetIndex + 1}
                 aria-label={t('Token budget')}
-                aria-valuetext={t('{{input}} input tokens, {{output}} output tokens', {
-                  input: formatCompactTokens(inputTokens, locale),
-                  output: formatCompactTokens(outputTokens, locale),
-                })}
+                aria-valuetext={t(
+                  '{{input}} input tokens, {{output}} output tokens',
+                  {
+                    input: formatCompactTokens(inputTokens, locale),
+                    output: formatCompactTokens(outputTokens, locale),
+                  }
+                )}
                 onChange={(e) => setPresetIndex(Number(e.target.value) - 1)}
                 className='accent-primary mt-5 w-full cursor-pointer'
               />

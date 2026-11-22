@@ -19,28 +19,39 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect, useState } from 'react'
 
 /**
- * Resolve a theme color token (e.g. `--foreground`) to an `rgba()` string a
- * canvas chart can draw with. The token is read from `<body>` so theme preset
- * overrides apply, and normalized through a canvas because tokens are written
- * as `oklch()` / `color-mix()`, which chart libraries do not parse.
+ * Resolve any CSS color value (a token reference, `color-mix()`, …) to an
+ * `rgba()` string a canvas chart can draw with. The value is applied to a
+ * probe element so theme overrides apply, and normalized through a canvas
+ * because tokens are written as `oklch()` / `color-mix()`, which chart
+ * libraries do not parse.
  */
-export function resolveThemeColor(cssVariable: string): string | undefined {
+export function resolveColorValue(value: string): string | undefined {
   if (typeof document === 'undefined') return undefined
 
   const probe = document.createElement('div')
-  probe.style.color = `var(${cssVariable})`
+  probe.style.color = value
   probe.style.display = 'none'
   document.body.appendChild(probe)
   const computedColor = getComputedStyle(probe).color
   probe.remove()
   if (!computedColor) return undefined
 
-  const context = document.createElement('canvas').getContext('2d')
-  if (!context) return computedColor
-  context.fillStyle = computedColor
-  context.fillRect(0, 0, 1, 1)
-  const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data
-  return `rgba(${red}, ${green}, ${blue}, ${(alpha / 255).toFixed(2)})`
+  // OffscreenCanvas exists in every browser that needs the normalization but
+  // is absent in jsdom, where probing a canvas element would only log noise.
+  if (typeof OffscreenCanvas !== 'undefined') {
+    const context = new OffscreenCanvas(1, 1).getContext('2d')
+    if (context) {
+      context.fillStyle = computedColor
+      context.fillRect(0, 0, 1, 1)
+      const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data
+      return `rgba(${red}, ${green}, ${blue}, ${(alpha / 255).toFixed(2)})`
+    }
+  }
+  return computedColor
+}
+
+export function resolveThemeColor(cssVariable: string): string | undefined {
+  return resolveColorValue(`var(${cssVariable})`)
 }
 
 /**

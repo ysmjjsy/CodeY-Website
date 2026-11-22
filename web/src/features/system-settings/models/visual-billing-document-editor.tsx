@@ -228,7 +228,7 @@ function PricingRuleCard(
           aria-label={t('Pricing tier {{name}}', { name })}
         />
       }
-      className='bg-background data-open:border-primary min-w-0 overflow-hidden rounded-xl border'
+      className='bg-card border-border data-open:border-primary min-w-0 overflow-hidden rounded-lg border shadow-[var(--surface-shadow)]'
     >
       <div className='flex items-start gap-1 p-3'>
         <CollapsibleTrigger

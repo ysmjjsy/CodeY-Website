@@ -16,27 +16,25 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Check, Crown } from 'lucide-react'
+import {
+  CalendarClock,
+  Coins,
+  CreditCard,
+  RefreshCw,
+  Ticket,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { formatQuota } from '@/lib/format'
 
-import { formatDuration, formatResetPeriod } from '../lib'
+import { durationInDays, formatDuration, formatResetPeriod } from '../lib'
 import type { PublicSubscriptionPlan } from '../types'
 
 type PublicPlanCardProps = {
   plan: PublicSubscriptionPlan
+  index: number
   recommended: boolean
   onSelect: () => void
 }
@@ -58,76 +56,84 @@ export function PublicPlanCard(props: PublicPlanCardProps) {
           count: props.plan.max_purchase_per_user,
         })
 
-  const details = [
+  const days = durationInDays(props.plan)
+  const perDay =
+    days && days > 0 && props.plan.price_amount > 0
+      ? formatBillingCurrencyFromUSD(props.plan.price_amount / days)
+      : null
+
+  const features = [
     {
-      label: t('Billing cycle'),
-      value: formatDuration(props.plan, t),
-    },
-    {
+      icon: Coins,
       label: t('Included quota'),
       value: total,
     },
     {
+      icon: RefreshCw,
       label: t('Quota reset'),
       value: formatResetPeriod(props.plan, t),
     },
     {
+      icon: CalendarClock,
+      label: t('Billing cycle'),
+      value: formatDuration(props.plan, t),
+    },
+    {
+      icon: Ticket,
       label: t('Purchase limit'),
       value: purchaseLimit,
+    },
+    {
+      icon: CreditCard,
+      label: t('Payment'),
+      value: t('Balance / online'),
     },
   ]
 
   return (
-    <Card
-      className={
-        props.recommended
-          ? 'border-primary/40 shadow-primary/10 flex flex-col shadow-lg'
-          : 'flex flex-col'
-      }
+    <article
+      className='ledger-plan'
+      data-featured={props.recommended ? 'true' : undefined}
     >
-      <CardHeader className='space-y-3'>
-        <div className='flex min-w-0 items-start justify-between gap-3'>
-          <CardTitle className='min-w-0 text-xl'>{props.plan.title}</CardTitle>
-          {props.recommended && (
-            <Badge variant='secondary' className='shrink-0 gap-1'>
-              <Crown className='size-3.5' />
-              {t('Recommended')}
-            </Badge>
-          )}
-        </div>
-        <CardDescription>
+      <div className='ledger-plan-kicker'>
+        <span>
+          {t('Plan {{index}}', {
+            index: String(props.index + 1).padStart(2, '0'),
+          })}
+        </span>
+        {props.recommended && (
+          <span className='ledger-plan-tag'>{t('Recommended')}</span>
+        )}
+      </div>
+
+      <div className='ledger-plan-main'>
+        <h3 className='ledger-plan-name'>{props.plan.title}</h3>
+        <p className='ledger-plan-sub'>
           {props.plan.subtitle || t('Subscription plan')}
-        </CardDescription>
-        <div className='flex flex-wrap items-baseline gap-x-2 gap-y-1'>
-          <span className='text-3xl font-bold tracking-tight'>{price}</span>
-          <span className='text-muted-foreground text-sm'>
-            / {formatDuration(props.plan, t)}
-          </span>
-        </div>
-      </CardHeader>
+        </p>
+      </div>
 
-      <CardContent className='flex-1'>
-        <ul className='space-y-3 text-sm'>
-          {details.map((detail) => (
-            <li
-              key={detail.label}
-              className='flex items-start justify-between gap-4'
-            >
-              <span className='text-muted-foreground flex items-center gap-2'>
-                <Check className='text-primary size-4 shrink-0' />
-                {detail.label}
-              </span>
-              <span className='text-right font-medium'>{detail.value}</span>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
+      <div className='ledger-plan-price'>
+        <strong>{price}</strong>
+        <span className='ledger-plan-price-meta'>
+          / {formatDuration(props.plan, t)}
+          {perDay && <span>{t('≈ {{price}} / day', { price: perDay })}</span>}
+        </span>
+      </div>
 
-      <CardFooter>
-        <Button className='w-full' onClick={props.onSelect}>
-          {t('Get started')}
-        </Button>
-      </CardFooter>
-    </Card>
+      <Button className='h-11 w-full rounded-md' onClick={props.onSelect}>
+        {t('Choose plan')}
+      </Button>
+
+      <ul className='ledger-plan-features'>
+        {features.map((feature) => (
+          <li key={feature.label}>
+            <feature.icon aria-hidden='true' />
+            <span>{feature.label}</span>
+            <span className='is-value'>{feature.value}</span>
+          </li>
+        ))}
+      </ul>
+    </article>
   )
 }

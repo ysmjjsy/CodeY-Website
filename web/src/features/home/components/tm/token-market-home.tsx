@@ -17,23 +17,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useState } from 'react'
-
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { toIntlLocale } from '@/i18n/languages'
-import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import {
   DEFAULT_TOKEN_UNIT,
   QUOTA_TYPE_VALUES,
 } from '@/features/pricing/constants'
+import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { formatPrice } from '@/features/pricing/lib/price'
 import type { PricingModel } from '@/features/pricing/types'
+import { toIntlLocale } from '@/i18n/languages'
 
 import {
   TmBilling,
   TmClosing,
   TmDeveloper,
+  TmGatewayPlate,
   TmHero,
   TmMarket,
   TmModelModal,
@@ -134,6 +134,7 @@ export function TokenMarketHome(props: TokenMarketHomeProps) {
         stats={heroStats}
         onOpenTopup={openTopup}
       />
+      <TmGatewayPlate />
       <TmMarket onOpenDetails={setDetailModel} />
       <TmBilling balance={balance} onOpenTopup={openTopup} />
       <TmProviders onOpenPublish={() => setPublishOpen(true)} />

@@ -16,24 +16,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useMemo, useState } from 'react'
-
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { getLobeIcon } from '@/lib/lobe-icon'
-import { cn } from '@/lib/utils'
 import {
   DEFAULT_TOKEN_UNIT,
   QUOTA_TYPE_VALUES,
 } from '@/features/pricing/constants'
-import { formatPrice, formatRequestPrice } from '@/features/pricing/lib/price'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { formatPrice, formatRequestPrice } from '@/features/pricing/lib/price'
 import type { PricingModel } from '@/features/pricing/types'
+import { getLobeIcon } from '@/lib/lobe-icon'
+import { cn } from '@/lib/utils'
 
 const PREVIEW_ROWS = 6
 const SKELETON_KEYS = Array.from(
@@ -41,7 +40,11 @@ const SKELETON_KEYS = Array.from(
   (_, i) => `skeleton-${i}`
 )
 
-function unitPrice(model: PricingModel, priceRate: number, usdExchangeRate: number): string {
+function unitPrice(
+  model: PricingModel,
+  priceRate: number,
+  usdExchangeRate: number
+): string {
   if (model.quota_type === QUOTA_TYPE_VALUES.REQUEST) {
     return formatRequestPrice(model, false, priceRate, usdExchangeRate)
   }

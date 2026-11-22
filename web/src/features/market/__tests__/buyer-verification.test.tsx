@@ -161,13 +161,13 @@ afterEach(() => {
 test('lets anonymous visitors browse without requesting verification', async () => {
   const { get } = await renderMarket()
 
-  expect(
-    get.mock.calls.some(([url]) => url === '/api/user/verification')
-  ).toBe(false)
+  expect(get.mock.calls.some(([url]) => url === '/api/user/verification')).toBe(
+    false
+  )
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
   await userEvent.click(
-    await screen.findByRole('button', { name: 'Sign in to buy' })
+    await screen.findByRole('button', { name: 'Sign in to buy $1' })
   )
 
   expect(useAuthDialogStore.getState().view).toBe('sign-in')
@@ -181,10 +181,12 @@ test('does not request verification when a signed-in buyer opens a package', asy
   })
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
-  expect(await screen.findByRole('button', { name: 'Continue' })).toBeEnabled()
   expect(
-    get.mock.calls.some(([url]) => url === '/api/user/verification')
-  ).toBe(false)
+    await screen.findByRole('button', { name: 'Continue $1' })
+  ).toBeEnabled()
+  expect(get.mock.calls.some(([url]) => url === '/api/user/verification')).toBe(
+    false
+  )
 })
 
 test('checks verification only after the buyer clicks Continue', async () => {
@@ -194,21 +196,25 @@ test('checks verification only after the buyer clicks Continue', async () => {
   })
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Continue $1' })
+  )
 
   expect(
     await screen.findByText('Real-name verification is required to buy')
   ).toBeVisible()
-  expect(
-    get.mock.calls.some(([url]) => url === '/api/user/verification')
-  ).toBe(true)
+  expect(get.mock.calls.some(([url]) => url === '/api/user/verification')).toBe(
+    true
+  )
 })
 
 test('opens the purchase confirmation when Continue finds a verified buyer', async () => {
   await renderMarket({ signedIn: true, verification: 'verified' })
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Continue $1' })
+  )
 
   expect(
     await screen.findByRole('alertdialog', { name: 'Confirm purchase' })
@@ -226,7 +232,9 @@ test('shows the verification dialog when the server rejects an unverified purcha
   })
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Continue $1' })
+  )
   const checkboxes = await screen.findAllByRole('checkbox')
   await userEvent.click(checkboxes[0])
   await userEvent.click(checkboxes[1])

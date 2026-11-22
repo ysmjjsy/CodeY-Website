@@ -20,6 +20,7 @@ import { Link } from '@tanstack/react-router'
 import { Fragment, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { BrandMark } from '@/components/brand-mark'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { cn } from '@/lib/utils'
@@ -60,7 +61,7 @@ function FooterLinkItem(props: { link: FooterLink }) {
         href={props.link.href}
         target='_blank'
         rel='noopener noreferrer'
-        className='text-muted-foreground hover:text-foreground text-sm transition-colors duration-200'
+        className='text-muted-foreground hover:text-foreground text-[13px] transition-colors duration-200'
       >
         {label}
       </a>
@@ -74,7 +75,7 @@ function FooterLinkItem(props: { link: FooterLink }) {
         // cast keeps the loose string href working like the plain links.
         to={props.link.href as string}
         params={props.link.params as Record<string, string>}
-        className='text-muted-foreground hover:text-foreground text-sm transition-colors duration-200'
+        className='text-muted-foreground hover:text-foreground text-[13px] transition-colors duration-200'
       >
         {label}
       </Link>
@@ -84,7 +85,7 @@ function FooterLinkItem(props: { link: FooterLink }) {
   return (
     <Link
       to={props.link.href}
-      className='text-muted-foreground hover:text-foreground text-sm transition-colors duration-200'
+      className='text-muted-foreground hover:text-foreground text-[13px] transition-colors duration-200'
     >
       {label}
     </Link>
@@ -203,19 +204,14 @@ export function Footer(props: FooterProps) {
 
   if (footerHtml) {
     return (
-      <footer
-        className={cn(
-          'border-border/40 relative z-10 border-t',
-          props.className
-        )}
-      >
-        <div className='mx-auto w-full max-w-6xl px-6 py-5'>
-          <div className='bg-muted/20 border-border/50 flex flex-col items-center justify-between gap-4 rounded-2xl border px-4 py-4 backdrop-blur-sm sm:flex-row sm:px-5'>
+      <footer className={cn('bg-muted/40 relative z-10', props.className)}>
+        <div className='mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-10'>
+          <div className='flex flex-col items-center justify-between gap-4 px-4 py-4 sm:flex-row sm:px-5'>
             <div
               className='custom-footer text-muted-foreground min-w-0 text-center text-sm sm:text-left'
               dangerouslySetInnerHTML={{ __html: footerHtml }}
             />
-            <div className='border-border/60 text-muted-foreground/75 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
+            <div className='text-muted-foreground/75 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-4 text-xs sm:w-auto sm:justify-end sm:pt-0 sm:pl-5'>
               <LegalLinks />
             </div>
           </div>
@@ -226,17 +222,20 @@ export function Footer(props: FooterProps) {
 
   return (
     <footer
-      className={cn('border-border/40 relative z-10 border-t', props.className)}
+      className={cn(
+        'border-border/80 bg-card/45 relative z-10 border-t',
+        props.className
+      )}
     >
-      <div className='mx-auto max-w-6xl px-6 py-12 md:py-16'>
+      <div className='mx-auto max-w-[1440px] px-4 py-12 sm:px-6 md:py-16 lg:px-10'>
         <div className='flex flex-col justify-between gap-10 md:flex-row md:gap-16'>
           {/* Brand column */}
           <div className='shrink-0'>
             <Link to='/' className='group flex items-center gap-2.5'>
-              <img
+              <BrandMark
                 src={displayLogo}
                 alt={displayName}
-                className='size-7 rounded-lg object-contain'
+                className='size-7'
               />
               <span className='text-sm font-semibold tracking-tight'>
                 {displayName}
@@ -253,7 +252,7 @@ export function Footer(props: FooterProps) {
             <div className='grid grid-cols-3 gap-8 md:gap-16'>
               {displayColumns.map((column) => (
                 <div key={column.title}>
-                  <p className='text-muted-foreground/80 mb-3 text-xs font-medium tracking-wider uppercase'>
+                  <p className='text-muted-foreground mb-3 text-[11px] font-semibold'>
                     {t(column.title)}
                   </p>
                   <ul className='space-y-2.5'>
@@ -272,7 +271,7 @@ export function Footer(props: FooterProps) {
         </div>
 
         {/* Copyright and optional legal links. */}
-        <div className='border-border/30 mt-12 flex flex-col items-center justify-between gap-x-3 gap-y-2 border-t pt-6 sm:flex-row'>
+        <div className='mt-12 flex flex-col items-center justify-between gap-x-3 gap-y-2 pt-6 sm:flex-row'>
           <div className='text-muted-foreground/75 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-start'>
             <span>
               &copy; {currentYear} {displayName}.{' '}

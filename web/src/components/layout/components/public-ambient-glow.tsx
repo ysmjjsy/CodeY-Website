@@ -31,18 +31,17 @@ export function PublicAmbientGlow({ className }: PublicAmbientGlowProps) {
     <div
       aria-hidden='true'
       className={cn(
-        'pointer-events-none absolute inset-x-0 top-0 h-[560px] opacity-90 dark:opacity-65',
+        'pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-45 dark:opacity-35',
         className
       )}
       style={{
         background: [
-          'radial-gradient(ellipse 58% 48% at 18% 14%, color-mix(in oklch, var(--primary) 16%, transparent) 0%, transparent 72%)',
-          'radial-gradient(ellipse 48% 40% at 82% 16%, color-mix(in oklch, var(--brand-accent) 13%, transparent) 0%, transparent 70%)',
-          'radial-gradient(ellipse 42% 34% at 50% 62%, color-mix(in oklch, var(--chart-3) 7%, transparent) 0%, transparent 70%)',
+          'radial-gradient(ellipse 52% 40% at 16% 10%, color-mix(in oklch, var(--primary) 9%, transparent) 0%, transparent 72%)',
+          'radial-gradient(ellipse 40% 34% at 84% 12%, color-mix(in oklch, var(--brand-accent) 7%, transparent) 0%, transparent 70%)',
         ].join(', '),
-        maskImage: 'linear-gradient(to bottom, black 35%, transparent 100%)',
+        maskImage: 'linear-gradient(to bottom, black 30%, transparent 100%)',
         WebkitMaskImage:
-          'linear-gradient(to bottom, black 35%, transparent 100%)',
+          'linear-gradient(to bottom, black 30%, transparent 100%)',
       }}
     />
   )

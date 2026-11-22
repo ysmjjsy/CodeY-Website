@@ -24,7 +24,13 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -34,8 +40,8 @@ import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
-import type { PublicSubscriptionPlan } from '../types'
 import { PublicSubscriptionPlans } from '../public-plans'
+import type { PublicSubscriptionPlan } from '../types'
 
 const starterPlan: PublicSubscriptionPlan = {
   id: 3,
@@ -50,6 +56,21 @@ const starterPlan: PublicSubscriptionPlan = {
   quota_reset_period: 'monthly',
   quota_reset_custom_seconds: 0,
   max_purchase_per_user: 2,
+}
+
+const proPlan: PublicSubscriptionPlan = {
+  id: 4,
+  title: 'Pro',
+  subtitle: 'For growing teams',
+  price_amount: 30,
+  currency: 'USD',
+  duration_unit: 'month',
+  duration_value: 3,
+  custom_seconds: 0,
+  total_amount: 20000000,
+  quota_reset_period: 'never',
+  quota_reset_custom_seconds: 0,
+  max_purchase_per_user: 0,
 }
 
 async function renderSubscription(
@@ -107,7 +128,7 @@ async function renderSubscription(
     </QueryClientProvider>
   )
   if (plans.length > 0) {
-    await screen.findByText('Starter')
+    await screen.findByRole('heading', { name: 'Starter' })
   }
 
   return { get, router }
@@ -124,15 +145,34 @@ test('renders public plans without requesting the current subscription', async (
 
   expect(screen.getByText('For individual builders')).toBeVisible()
   expect(screen.getAllByText('$10').length).toBeGreaterThan(0)
+  expect(get.mock.calls.some(([url]) => url === '/api/subscription/self')).toBe(
+    false
+  )
+})
+
+test('shows a comparison table only when more than one plan is published', async () => {
+  await renderSubscription(false, [starterPlan])
+
   expect(
-    get.mock.calls.some(([url]) => url === '/api/subscription/self')
-  ).toBe(false)
+    screen.queryByRole('heading', { name: 'Compare plans' })
+  ).not.toBeInTheDocument()
+
+  cleanup()
+  await renderSubscription(false, [starterPlan, proPlan])
+
+  expect(screen.getByRole('heading', { name: 'Compare plans' })).toBeVisible()
+  const table = screen.getByRole('table')
+  expect(within(table).getByText('Starter')).toBeVisible()
+  expect(within(table).getByText('Pro')).toBeVisible()
+  expect(within(table).getAllByRole('button', { name: 'Choose' })).toHaveLength(
+    2
+  )
 })
 
 test('opens sign-in with the subscription redirect for anonymous visitors', async () => {
   await renderSubscription()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Get started' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Choose plan' }))
 
   expect(useAuthDialogStore.getState().view).toBe('sign-in')
   expect(useAuthDialogStore.getState().redirectTo).toBe('/subscription')
@@ -141,7 +181,7 @@ test('opens sign-in with the subscription redirect for anonymous visitors', asyn
 test('sends a signed-in visitor to the wallet', async () => {
   const { router } = await renderSubscription(true)
 
-  await userEvent.click(screen.getByRole('button', { name: 'Get started' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Choose plan' }))
 
   await waitFor(() => {
     expect(router.state.location.pathname).toBe('/account/wallet')
@@ -154,7 +194,7 @@ test('shows an empty state when no public plans are published', async () => {
   expect(
     await screen.findByText('No subscription plans available')
   ).toBeVisible()
-  expect(
-    get.mock.calls.some(([url]) => url === '/api/subscription/self')
-  ).toBe(false)
+  expect(get.mock.calls.some(([url]) => url === '/api/subscription/self')).toBe(
+    false
+  )
 })

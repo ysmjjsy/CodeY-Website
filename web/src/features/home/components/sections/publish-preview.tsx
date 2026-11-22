@@ -16,9 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useState } from 'react'
-
 import { Package, PackageCheck, Tags, Upload } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
@@ -179,9 +178,7 @@ export function PublishPreview(props: PublishPreviewProps) {
                   <p className='text-muted-foreground text-[10px] tracking-wider uppercase'>
                     {t('Status')}
                   </p>
-                  <p className='mt-0.5 text-xs font-medium'>
-                    {step.label}
-                  </p>
+                  <p className='mt-0.5 text-xs font-medium'>{step.label}</p>
                 </div>
                 <div className='bg-muted/40 rounded-lg px-3 py-2'>
                   <p className='text-muted-foreground text-[10px] tracking-wider uppercase'>
@@ -203,7 +200,9 @@ export function PublishPreview(props: PublishPreviewProps) {
             </div>
 
             <p className='text-muted-foreground mt-5 text-xs'>
-              {t('Model publishing is a provider feature — contact us to enable it on your account.')}
+              {t(
+                'Model publishing is a provider feature — contact us to enable it on your account.'
+              )}
             </p>
           </div>
         </div>

@@ -58,11 +58,11 @@ describe('useThemeColor', () => {
 
     expect(result.current).toBe('rgb(245, 245, 245)')
   })
-
 })
 
 describe('resolveThemeColor', () => {
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -70,16 +70,19 @@ describe('resolveThemeColor', () => {
     vi.spyOn(window, 'getComputedStyle').mockReturnValue({
       color: 'oklch(0.965 0 0)',
     } as CSSStyleDeclaration)
-    // Stand-in for the browser canvas: it accepts any CSS color as fillStyle
-    // and reports the painted pixel as sRGB bytes.
+    // Stand-in for the browser OffscreenCanvas: it accepts any CSS color as
+    // fillStyle and reports the painted pixel as sRGB bytes.
     const context = {
       fillStyle: '',
       fillRect: vi.fn(),
       getImageData: () => ({ data: [245, 245, 245, 255] }),
     }
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      context as unknown as CanvasRenderingContext2D
-    )
+    class MockOffscreenCanvas {
+      getContext() {
+        return context as unknown as OffscreenCanvasRenderingContext2D
+      }
+    }
+    vi.stubGlobal('OffscreenCanvas', MockOffscreenCanvas)
 
     const color = resolveThemeColor('--foreground')
 

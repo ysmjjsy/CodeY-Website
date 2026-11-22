@@ -100,8 +100,10 @@ describe('the CodeY product page', () => {
 
     // The CodeY mark follows the name, and it is the vector mark rather than a
     // bitmap that would need inverting for the dark theme. The product menu in
-    // the header repeats the name, so the page's own label is the uppercase one.
-    const name = screen.getByText('CodeY', { selector: '.uppercase' })
+    // the header repeats the name, so the page's own label is the cyan one.
+    const name = screen.getByText('CodeY', {
+      selector: '.text-brand-accent-strong',
+    })
     const mark = name.parentElement?.querySelector('img')
     expect(mark?.getAttribute('src')).toBe('/codey-mark.svg')
     expect(mark?.compareDocumentPosition(name)).toBe(

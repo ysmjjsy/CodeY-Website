@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redesign 2026-11 · 设计总览 — CodeGuys</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .doc-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 32px;
+        flex-wrap: wrap;
+        padding: 72px 0 40px;
+        border-bottom: 1px solid var(--line-strong);
+      }
+      .doc-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .doc-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 24px;
+      }
+      .swatch {
+        display: grid;
+        gap: 8px;
+      }
+      .swatch .chip-color {
+        height: 64px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      .swatch b {
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .swatch span {
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 10px;
+      }
+      .swatch-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .type-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .type-row:last-child {
+        border-bottom: 0;
+      }
+      .type-row .meta {
+        flex: 0 0 auto;
+        color: var(--faint);
+        font-family: var(--font-mono);
+        font-size: 10px;
+      }
+      .spec-list {
+        display: grid;
+        gap: 0;
+      }
+      .spec-row {
+        display: grid;
+        grid-template-columns: 140px minmax(0, 1fr);
+        gap: 20px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .spec-row:last-child {
+        border-bottom: 0;
+      }
+      .spec-row dt {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .principle {
+        display: grid;
+        gap: 8px;
+        padding: 20px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+      }
+      .principle b {
+        font-size: 14px;
+      }
+      .principle p {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.75;
+      }
+      .principle .idx {
+        color: var(--vermilion-text);
+        font-family: var(--font-mono);
+        font-size: 10px;
+      }
+      .page-card {
+        display: grid;
+        gap: 10px;
+        padding: 22px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        transition: border-color 0.16s var(--ease);
+      }
+      .page-card:hover {
+        border-color: var(--vermilion);
+      }
+      .page-card b {
+        font-size: 15px;
+      }
+      .page-card p {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.7;
+      }
+      .page-card .mono {
+        color: var(--faint);
+        font-size: 10px;
+      }
+      @media (max-width: 900px) {
+        .doc-grid,
+        .swatch-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 600px) {
+        .doc-grid,
+        .swatch-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body class="page-grid">
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="index.html">
+          <img src="assets/codeguys.png" alt="" />
+          <span>CodeGuys</span>
+        </a>
+        <span class="tag tag-brand" style="margin-left: 6px">REDESIGN 2026-11</span>
+        <div class="header-actions">
+          <button class="btn-icon" data-theme-toggle aria-label="切换主题">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="doc-head">
+        <div>
+          <p class="label">Design Direction / 设计方向</p>
+          <h1 class="display" style="font-size: clamp(40px, 4.6vw, 64px)">Terminal Ledger<br /><span class="h1-accent">终端账本</span></h1>
+          <p class="lead" style="margin-top: 24px">
+            保留朱红主色、电光青点缀与首页右上角的 Token 交换舞台；其余部分重构为一套统一的「精密仪器」语言：细线、网格、等宽数字、账本式表格。
+          </p>
+        </div>
+        <div class="doc-links">
+          <a class="btn btn-primary" href="home.html">打开首页原型 →</a>
+          <a class="btn btn-outline" href="console.html">控制台原型</a>
+        </div>
+      </section>
+
+      <!-- Principles -->
+      <section class="section">
+        <div class="section-head" style="margin-bottom: 32px">
+          <div>
+            <p class="label"><span class="section-index">A</span> 设计原则</p>
+            <h2 class="h2" style="font-size: clamp(28px, 2.6vw, 38px)">四个约束，决定所有页面。</h2>
+          </div>
+        </div>
+        <div class="doc-grid">
+          <div class="principle"><span class="idx">01</span><b>线优先于块</b><p>用 1px 细线与网格建立层级，不用投影和漂浮卡片。页面像一张排好的账页，而不是一堆卡片。</p></div>
+          <div class="principle"><span class="idx">02</span><b>数字用等宽</b><p>价格、token、耗时、ID 一律使用 tabular 等宽字体，右对齐；数字列天然对齐，扫读成本最低。</p></div>
+          <div class="principle"><span class="idx">03</span><b>朱红是印章，青色是信号</b><p>朱红只用于主操作、当前状态与品牌标记；青色只用于实时数据、链接与在线状态。其余保持中性。</p></div>
+          <div class="principle"><span class="idx">04</span><b>同一套语言，两种密度</b><p>公开页用大字号与留白建立节奏；控制台收紧到 12–13px 与 32px 行高，但字体、线条与标记完全一致。</p></div>
+        </div>
+      </section>
+
+      <!-- Colors -->
+      <section class="section-tight" style="border-top: 1px solid var(--line-strong)">
+        <div class="section-head" style="margin-bottom: 32px">
+          <div>
+            <p class="label"><span class="section-index">B</span> 色彩</p>
+            <h2 class="h2" style="font-size: clamp(28px, 2.6vw, 38px)">保留品牌色，收敛使用范围。</h2>
+          </div>
+          <p>在现有品牌色基础上增加暖纸色画布与更细的边界线；暗色模式沿用现有的黑曜石层级。</p>
+        </div>
+        <div class="swatch-grid">
+          <div class="swatch"><div class="chip-color" style="background: #d93a1e"></div><b>朱红 · Primary</b><span>#D93A1E</span></div>
+          <div class="swatch"><div class="chip-color" style="background: #0d8fa8"></div><b>电光青 · Signal</b><span>#0D8FA8</span></div>
+          <div class="swatch"><div class="chip-color" style="background: #f5f4ef"></div><b>暖纸 · Canvas</b><span>#F5F4EF</span></div>
+          <div class="swatch"><div class="chip-color" style="background: #16171a"></div><b>墨 · Ink</b><span>#16171A</span></div>
+          <div class="swatch"><div class="chip-color" style="background: #e1dfd4"></div><b>细线 · Hairline</b><span>#E1DFD4</span></div>
+          <div class="swatch"><div class="chip-color" style="background: #1c9660"></div><b>成功 · Success</b><span>#1C9660</span></div>
+          <div class="swatch"><div class="chip-color" style="background: #a97a0d"></div><b>警告 · Warning</b><span>#A97A0D</span></div>
+          <div class="swatch"><div class="chip-color" style="background: #c02a3e"></div><b>危险 · Danger</b><span>#C02A3E</span></div>
+        </div>
+      </section>
+
+      <!-- Type -->
+      <section class="section-tight" style="border-top: 1px solid var(--line-strong)">
+        <div class="section-head" style="margin-bottom: 24px">
+          <div>
+            <p class="label"><span class="section-index">C</span> 字体</p>
+            <h2 class="h2" style="font-size: clamp(28px, 2.6vw, 38px)">大标题用无衬线，数字用等宽。</h2>
+          </div>
+          <p>中文回落到系统黑体（PingFang / 微软雅黑）；拉丁字母使用 Public Sans，数据与代码使用 IBM Plex Mono。</p>
+        </div>
+        <div>
+          <div class="type-row"><span class="display" style="font-size: 44px">模型接入与交易平台</span><span class="meta">DISPLAY · 700 · -0.038em</span></div>
+          <div class="type-row"><span class="h2" style="font-size: 30px">充值一次，按量使用。</span><span class="meta">H2 · 700 · -0.032em</span></div>
+          <div class="type-row"><span class="h3">调用回执与用量账本</span><span class="meta">H3 · 650</span></div>
+          <div class="type-row"><span class="mono" style="font-size: 20px">¥1.50 / 1M · 24,000 tokens · 842ms</span><span class="meta">MONO · TABULAR NUMS</span></div>
+          <div class="type-row"><span class="label" style="margin: 0">SECTION LABEL / 小标签</span><span class="meta">LABEL · 11px · 0.15em</span></div>
+        </div>
+      </section>
+
+      <!-- Components -->
+      <section class="section-tight" style="border-top: 1px solid var(--line-strong)">
+        <div class="section-head" style="margin-bottom: 24px">
+          <div>
+            <p class="label"><span class="section-index">D</span> 组件</p>
+            <h2 class="h2" style="font-size: clamp(28px, 2.6vw, 38px)">账本式组件。</h2>
+          </div>
+          <p>按钮、输入框、标签与表格都采用 2px 圆角、1px 细线与等宽数字，在亮暗两种主题下保持一致。</p>
+        </div>
+        <div class="doc-grid">
+          <div class="cell">
+            <div class="cell-head"><span class="label">按钮</span></div>
+            <div class="cell-body" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+              <button class="btn btn-primary">主操作</button>
+              <button class="btn btn-outline">次操作</button>
+              <button class="btn btn-ghost">文字按钮 →</button>
+              <button class="btn btn-primary btn-sm">小按钮</button>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="cell-head"><span class="label">输入</span></div>
+            <div class="cell-body" style="display: grid; gap: 12px">
+              <label class="field">
+                <span class="field-label"><span class="field-index">01</span>模型名称</span>
+                <input class="input" placeholder="例如 claude-sonnet-4.5" />
+              </label>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="cell-head"><span class="label">标签</span></div>
+            <div class="cell-body" style="display: flex; flex-wrap: wrap; gap: 8px">
+              <span class="tag">默认</span>
+              <span class="tag tag-live"><span class="dot"></span>在线</span>
+              <span class="tag tag-verified"><span class="dot"></span>已认证</span>
+              <span class="tag tag-brand">演示</span>
+              <span class="tag tag-solid">精选</span>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="cell-head"><span class="label">统计格</span></div>
+            <div class="cell-body" style="padding: 0">
+              <dl class="stat-grid" style="border: 0; border-radius: 0; grid-template-columns: repeat(2, 1fr)">
+                <div class="stat-cell"><dt>余额</dt><dd>¥ 200.00</dd></div>
+                <div class="stat-cell"><dt>今日请求</dt><dd>1,284</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pages -->
+      <section class="section-tight" style="border-top: 1px solid var(--line-strong); padding-bottom: 96px">
+        <div class="section-head" style="margin-bottom: 24px">
+          <div>
+            <p class="label"><span class="section-index">E</span> 页面</p>
+            <h2 class="h2" style="font-size: clamp(28px, 2.6vw, 38px)">六个关键页面。</h2>
+          </div>
+          <p>先确认这六页的方向，再向其余页面铺开。所有页面共用同一份 styles.css。</p>
+        </div>
+        <div class="doc-grid">
+          <a class="page-card" href="home.html"><span class="mono">01 / HOME</span><b>首页</b><p>保留右上角 Token 交换舞台；下方区块改为编号账页结构。</p></a>
+          <a class="page-card" href="subscription.html"><span class="mono">02 / SUBSCRIPTION</span><b>订阅</b><p>拆分式 Hero、自适应方案卡与比较表；价格、额度、重置与限购同屏对齐。</p></a>
+          <a class="page-card" href="market.html"><span class="mono">03 / MARKET</span><b>Token 市场</b><p>筛选轨 + 网格/账本双视图；卖家、模型倍率、价格与有效期同屏对齐。</p></a>
+          <a class="page-card" href="pricing.html"><span class="mono">04 / PRICING</span><b>模型广场</b><p>报价板式表格：输入 / 输出 / 缓存价格等宽对齐，附近 7 天走势。</p></a>
+          <a class="page-card" href="console.html"><span class="mono">05 / CONSOLE</span><b>控制台 Overview</b><p>侧栏索引化、统计格共享细线、图表与调用日志同一密度。</p></a>
+          <a class="page-card" href="sign-in.html"><span class="mono">06 / AUTH</span><b>登录</b><p>左侧品牌与系统状态，右侧编号字段表单，保持克制的仪式感。</p></a>
+          <div class="page-card" style="border-style: dashed; background: transparent">
+            <span class="mono">NEXT</span><b>其余页面</b><p>确认方向后，按同一语言铺开：文档、排行榜、钱包、Key 管理、用量日志与系统设置。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="proto-ribbon"><b>PROTOTYPE</b> Terminal Ledger · 2026-11</div>
+    <nav class="proto-nav" aria-label="原型页面">
+      <a href="index.html" class="active">总览</a>
+      <a href="home.html">首页</a>
+      <a href="subscription.html">订阅</a>
+      <a href="market.html">市场</a>
+      <a href="pricing.html">模型</a>
+      <a href="console.html">控制台</a>
+      <a href="sign-in.html">登录</a>
+    </nav>
+
+    <script src="app.js"></script>
+  </body>
+</html>

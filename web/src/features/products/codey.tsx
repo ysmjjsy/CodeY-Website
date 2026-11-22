@@ -21,7 +21,7 @@ import { ArrowRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { PublicLayout } from '@/components/layout'
+import { PublicAmbientGlow, PublicLayout } from '@/components/layout'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMediaQuery } from '@/hooks/use-media-query'
 
@@ -194,7 +194,8 @@ export function CodeyProduct() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <article className='relative overflow-hidden px-6 pt-24 pb-16 md:pt-28 md:pb-20'>
+      <article className='relative overflow-hidden px-6 pt-24 pb-20 md:pt-28 md:pb-24'>
+        <PublicAmbientGlow />
         <div
           aria-hidden='true'
           className='hero-grid pointer-events-none absolute inset-0'
@@ -221,7 +222,7 @@ export function CodeyProduct() {
         <div className='relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8'>
           <div className='flex flex-col items-start text-left lg:col-span-6'>
             <div className='mb-5 flex items-center gap-2.5'>
-              <span className='text-brand-accent text-xs font-medium tracking-widest uppercase'>
+              <span className='text-brand-accent-strong font-mono text-xs font-semibold tracking-[0.08em] uppercase'>
                 CodeY
               </span>
               {/* The body follows the text color, so it stays readable in both
@@ -229,7 +230,7 @@ export function CodeyProduct() {
               <img src='/codey-mark.svg' alt='' className='h-6 w-auto' />
             </div>
 
-            <h1 className='text-[clamp(2.25rem,4.5vw,3.25rem)] leading-[1.12] font-bold tracking-tight'>
+            <h1 className='text-[clamp(2.25rem,4.5vw,3.25rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-balance'>
               {t('An AI work partner that finishes the task')}
             </h1>
             <p className='text-muted-foreground mt-5 max-w-xl text-base leading-relaxed'>
@@ -238,12 +239,12 @@ export function CodeyProduct() {
               )}
             </p>
 
-            <div className='mt-8 flex flex-wrap items-center gap-6 text-sm font-medium'>
+            <div className='mt-8 flex flex-wrap items-center gap-4 text-sm font-medium'>
               <a
                 href='https://github.com/ysmjjsy/CodeY-Releases/releases/latest'
                 target='_blank'
                 rel='noopener noreferrer'
-                className='group inline-flex items-center gap-1.5'
+                className='bg-primary text-primary-foreground hover:bg-primary/90 group inline-flex h-9 items-center gap-1.5 rounded-md px-4 text-sm font-medium transition-colors'
               >
                 {t('Download')}
                 <ArrowRight className='size-3.5 transition-transform duration-150 group-hover:translate-x-0.5' />
@@ -251,7 +252,7 @@ export function CodeyProduct() {
               <Link
                 to='/docs/$section'
                 params={{ section: 'codey' }}
-                className='text-muted-foreground hover:text-foreground transition-colors duration-150'
+                className='border-border bg-card text-foreground hover:border-foreground/20 hover:bg-muted/50 inline-flex h-9 items-center rounded-md border px-4 text-sm transition-colors duration-150'
               >
                 {t('Read the CodeY docs')}
               </Link>
@@ -259,18 +260,18 @@ export function CodeyProduct() {
           </div>
 
           <div className='lg:col-span-6'>
-            <figure className='border-border bg-background/60 flex h-80 flex-col rounded-2xl border p-6 backdrop-blur-sm md:p-8'>
-              <figcaption className='flex shrink-0 items-baseline justify-between gap-4'>
+            <figure className='bg-card border-border flex h-80 flex-col rounded-lg border p-6 shadow-[var(--surface-shadow)] md:p-7'>
+              <figcaption className='border-border/70 flex shrink-0 items-baseline justify-between gap-4 border-b pb-3.5'>
                 <span className='text-sm font-semibold'>
                   {t('Repair the recovery path')}
                 </span>
-                <span className='text-muted-foreground font-mono text-xs'>
+                <span className='text-brand-accent-strong font-mono text-xs'>
                   {t('Running')}
                 </span>
               </figcaption>
               <ol
                 ref={taskScroll}
-                className='hover-scrollbar mt-5 min-h-0 flex-1 overflow-y-auto'
+                className='hover-scrollbar mt-4 min-h-0 flex-1 overflow-y-auto'
               >
                 {TASK.slice(0, shown).map((step, index) => {
                   const last = index === TASK.length - 1
@@ -301,7 +302,7 @@ export function CodeyProduct() {
                             {t(step.kind)}
                           </span>
                           {step.extra && (
-                            <span className='text-muted-foreground font-mono text-xs'>
+                            <span className='text-muted-foreground font-mono text-xs tabular-nums'>
                               {t(step.extra)}
                             </span>
                           )}
@@ -318,8 +319,10 @@ export function CodeyProduct() {
           </div>
         </div>
 
-        <div className='border-border relative mx-auto mt-16 max-w-6xl border-t pt-8'>
-          <h2 className='text-sm font-semibold'>{t('The workspace')}</h2>
+        <div className='border-border/80 relative mx-auto mt-16 max-w-6xl border-t pt-12'>
+          <h2 className='text-muted-foreground font-mono text-xs font-semibold tracking-[0.08em] uppercase'>
+            {t('The workspace')}
+          </h2>
           {/* One place is open at a time, the way the desktop app shows one
               workspace. The rest stay as a list you can move through. */}
           <Tabs
@@ -350,12 +353,14 @@ export function CodeyProduct() {
                 value={entry.title}
                 className='lg:col-start-2 lg:row-start-1 lg:h-full'
               >
-                <div className='border-border bg-background/60 flex h-full flex-col justify-center rounded-2xl border p-6 backdrop-blur-sm md:p-8'>
+                <div className='bg-card border-border flex h-full flex-col justify-center rounded-lg border p-6 shadow-[var(--surface-shadow)] md:p-8'>
                   <p className='flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs'>
                     {entry.preview.map((line) => (
                       <span
                         key={line.text}
-                        className={line.accent ? 'text-brand-accent' : ''}
+                        className={
+                          line.accent ? 'text-brand-accent-strong' : ''
+                        }
                       >
                         {line.text}
                       </span>
@@ -370,15 +375,15 @@ export function CodeyProduct() {
           </Tabs>
         </div>
 
-        <div className='border-border relative mx-auto mt-12 max-w-6xl border-t pt-2'>
+        <div className='border-border/80 relative mx-auto mt-14 max-w-6xl border-t pt-6'>
           <h2 className='sr-only'>{t('What it can do')}</h2>
-          <dl>
+          <dl className='divide-border/60 divide-y'>
             {CAPABILITIES.map((entry) => (
               <div
                 key={entry.title}
-                className='border-border/60 grid gap-x-8 gap-y-1 border-b py-5 sm:grid-cols-[4.5rem_16rem_1fr]'
+                className='grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[4.5rem_16rem_1fr]'
               >
-                <dt className='text-brand-accent font-mono text-xs sm:row-span-2 sm:self-center'>
+                <dt className='text-brand-accent-strong font-mono text-xs font-semibold tabular-nums sm:row-span-2 sm:self-center'>
                   {entry.index}
                 </dt>
                 <dt className='text-sm font-semibold sm:self-center'>
@@ -392,28 +397,28 @@ export function CodeyProduct() {
           </dl>
         </div>
 
-        <div className='border-border relative mx-auto mt-12 grid max-w-6xl gap-x-12 gap-y-8 border-t pt-8 sm:grid-cols-3'>
-          <div>
+        <div className='border-border/80 relative mx-auto mt-12 grid max-w-6xl gap-6 border-t pt-12 sm:grid-cols-3'>
+          <div className='bg-card border-border rounded-lg border p-5 shadow-[var(--surface-shadow)]'>
             <h2 className='text-sm font-semibold'>{t('Desktop workspace')}</h2>
-            <p className='text-muted-foreground mt-1.5 text-sm leading-relaxed'>
+            <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
               {t(
                 'Open a project, describe the outcome, and follow the task as it runs. The desktop app sends the work to a local daemon; it never does the work itself.'
               )}
             </p>
           </div>
-          <div>
+          <div className='bg-card border-border rounded-lg border p-5 shadow-[var(--surface-shadow)]'>
             <h2 className='text-sm font-semibold'>{t('Agent Runtime')}</h2>
-            <p className='text-muted-foreground mt-1.5 text-sm leading-relaxed'>
+            <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
               {t(
                 'Build your own application against the same daemon. The runtime speaks one local protocol, with clients for TypeScript, Python, and Rust.'
               )}
             </p>
           </div>
-          <div>
+          <div className='bg-card border-border rounded-lg border p-5 shadow-[var(--surface-shadow)]'>
             <h2 className='text-sm font-semibold'>
               {t('Permissions you set, and a sandbox')}
             </h2>
-            <p className='text-muted-foreground mt-1.5 text-sm leading-relaxed'>
+            <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
               {t(
                 'Choose how much CodeY may do on its own. A sandbox, a workspace boundary, and a network policy hold it to that choice.'
               )}

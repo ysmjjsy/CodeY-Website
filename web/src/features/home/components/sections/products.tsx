@@ -73,7 +73,7 @@ export function Products() {
                 aria-hidden='true'
                 className='bg-brand-accent size-1.5 rounded-full'
               />
-              <span className='text-brand-accent text-xs font-medium tracking-widest uppercase'>
+              <span className='text-brand-accent-strong text-xs font-medium tracking-widest uppercase'>
                 CodeY
               </span>
             </div>

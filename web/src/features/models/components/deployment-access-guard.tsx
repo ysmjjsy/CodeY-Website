@@ -141,8 +141,8 @@ export function DeploymentAccessGuard({
     return (
       <div className='mx-auto mt-8 max-w-md'>
         <div className='text-center'>
-          <div className='bg-warning/10 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl'>
-            <Server className='text-warning-strong h-8 w-8' />
+          <div className='bg-warning/10 border-warning/20 mx-auto mb-4 flex size-14 items-center justify-center rounded-lg border'>
+            <Server className='text-warning-strong size-7' />
           </div>
           <h3 className='mb-6 text-xl font-semibold'>
             {t('Model deployment service is disabled')}
@@ -172,8 +172,8 @@ export function DeploymentAccessGuard({
     return (
       <div className='mx-auto mt-8 max-w-md'>
         <div className='text-center'>
-          <div className='bg-destructive/10 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl'>
-            <WifiOff className='text-destructive h-8 w-8' />
+          <div className='bg-destructive/10 border-destructive/20 mx-auto mb-4 flex size-14 items-center justify-center rounded-lg border'>
+            <WifiOff className='text-destructive size-7' />
           </div>
           <h3 className='mb-6 text-xl font-semibold'>
             {t('Connection failed')}

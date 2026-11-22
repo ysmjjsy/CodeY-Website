@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>登录 — CodeGuys · Redesign 2026-11</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="auth">
+      <!-- Brand panel -->
+      <section class="auth-brand">
+        <a class="brand" href="home.html">
+          <img src="assets/codeguys-mark.png" alt="" />
+          <span>CodeGuys</span>
+        </a>
+
+        <div class="auth-quote">
+          <p class="label"><span class="live-dot"></span>MODEL ACCESS &amp; TRADING</p>
+          <h2>每一次调用，<br />都落在同一本账上。</h2>
+          <p>
+            模型接入、按量计费、用量记录与结算，在一个平台上完成。登录后即可管理 API Key、余额与调用日志。
+          </p>
+        </div>
+
+        <dl class="auth-status">
+          <div><dt>Gateway</dt><dd>● Operational</dd></div>
+          <div><dt>Models live</dt><dd>2</dd></div>
+          <div><dt>Ledger</dt><dd>Synced</dd></div>
+        </dl>
+      </section>
+
+      <!-- Form panel -->
+      <section class="auth-panel">
+        <div class="auth-form">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 34px">
+            <a class="brand" href="home.html" style="display: flex">
+              <img src="assets/codeguys.png" alt="" />
+              <span>CodeGuys</span>
+            </a>
+            <button class="btn-icon" data-theme-toggle aria-label="切换主题">
+              <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </button>
+          </div>
+
+          <h1>登录</h1>
+          <p class="sub">还没有账号？<a href="sign-in.html">注册</a></p>
+
+          <form class="auth-fields" onsubmit="return false">
+            <label class="field">
+              <span class="field-label"><span class="field-index">01</span>用户名或电子邮件</span>
+              <input class="input" type="text" autocomplete="username" placeholder="输入您的用户名或电子邮件" />
+            </label>
+            <label class="field">
+              <span class="field-label">
+                <span class="field-index">02</span>密码
+                <a href="sign-in.html" style="margin-left: auto; color: var(--muted); font-size: 11px; font-weight: 500">忘记密码？</a>
+              </span>
+              <input class="input" type="password" autocomplete="current-password" placeholder="输入密码" />
+            </label>
+            <div class="auth-row">
+              <label class="checkbox"><input type="checkbox" checked />在此设备上保持登录</label>
+            </div>
+            <button class="btn btn-primary btn-block btn-lg" type="submit">
+              登录
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>
+            </button>
+          </form>
+
+          <div class="auth-divider">或使用</div>
+          <div class="auth-alt">
+            <button class="btn btn-outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              Passkey
+            </button>
+            <button class="btn btn-outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              OAuth
+            </button>
+          </div>
+
+          <p class="auth-legal">
+            继续即表示你同意 <a href="sign-in.html">用户协议</a> 与 <a href="sign-in.html">隐私政策</a>。登录与敏感操作均有审计记录。
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <div class="proto-ribbon"><b>PROTOTYPE</b> Terminal Ledger · 2026-11</div>
+    <nav class="proto-nav" aria-label="原型页面">
+      <a href="index.html">总览</a>
+      <a href="home.html">首页</a>
+      <a href="subscription.html">订阅</a>
+      <a href="market.html">市场</a>
+      <a href="pricing.html">模型</a>
+      <a href="console.html">控制台</a>
+      <a href="sign-in.html" class="active">登录</a>
+    </nav>
+
+    <script src="app.js"></script>
+  </body>
+</html>

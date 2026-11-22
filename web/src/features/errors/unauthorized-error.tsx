@@ -26,15 +26,23 @@ export function UnauthorisedError() {
   const navigate = useNavigate()
   const { history } = useRouter()
   return (
-    <div className='h-svh'>
-      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
-        <h1 className='text-[7rem] leading-tight font-bold'>401</h1>
-        <span className='font-medium'>{t('Unauthorized Access')}</span>
-        <p className='text-muted-foreground text-center'>
+    <div className='bg-background text-foreground flex min-h-svh w-full items-center justify-center px-4 py-12'>
+      <div className='bg-card border-border flex w-full max-w-md flex-col items-center rounded-lg border px-6 py-10 text-center shadow-[var(--surface-shadow)] sm:px-8'>
+        <h1 className='text-foreground font-mono text-6xl leading-none font-semibold tracking-tight tabular-nums sm:text-7xl'>
+          401
+        </h1>
+        <span
+          aria-hidden='true'
+          className='bg-primary/80 my-5 h-0.5 w-8 rounded-full'
+        />
+        <span className='text-base font-semibold tracking-tight'>
+          {t('Unauthorized Access')}
+        </span>
+        <p className='text-muted-foreground mt-2 text-center text-sm leading-relaxed'>
           {t('Please log in with the appropriate credentials')} <br />{' '}
           {t('to access this resource.')}
         </p>
-        <div className='mt-6 flex gap-4'>
+        <div className='mt-6 flex flex-wrap justify-center gap-2.5'>
           <Button variant='outline' onClick={() => history.go(-1)}>
             {t('Go Back')}
           </Button>

@@ -53,7 +53,7 @@ function VersionSummary(props: { version: PackageVersion; label: string }) {
   const { t } = useTranslation()
   const offer = packageOffer(props.version)
   return (
-    <div className='bg-card rounded-xl border p-4'>
+    <div className='bg-card border-border rounded-lg border p-4 shadow-[var(--surface-shadow)]'>
       <div className='flex items-start justify-between gap-3'>
         <div>
           <p className='text-sm font-medium'>{props.label}</p>
@@ -237,7 +237,7 @@ export function PackageDetailsDrawer(props: {
           )}
 
           {!active && !latest && (
-            <div className='text-muted-foreground rounded-xl border border-dashed p-5 text-center text-sm'>
+            <div className='text-muted-foreground border-border rounded-lg border border-dashed p-5 text-center text-sm'>
               {t('No version submitted yet')}
             </div>
           )}
