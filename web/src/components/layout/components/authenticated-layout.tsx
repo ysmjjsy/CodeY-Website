@@ -48,7 +48,10 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   return (
     <LayoutProvider>
       <SearchProvider>
-        <SidebarProvider defaultOpen={defaultOpen} className='flex-col'>
+        <SidebarProvider
+          defaultOpen={defaultOpen}
+          className='codey-console flex-col'
+        >
           <SkipToMain />
           <AppHeader showSidebarTrigger={false} />
           <div className='flex min-h-0 w-full flex-1'>

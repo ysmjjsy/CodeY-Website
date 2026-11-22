@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useRouterState } from '@tanstack/react-router'
+
 import type { TopNavLink } from '../types'
 import { PublicHeader, type PublicHeaderProps } from './public-header'
 
@@ -33,8 +35,19 @@ type PublicLayoutProps = {
 }
 
 export function PublicLayout(props: PublicLayoutProps) {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+  const isHome = pathname === '/'
+
   return (
-    <div className='bg-background text-foreground relative min-h-svh overflow-x-clip'>
+    <div
+      className={
+        isHome
+          ? 'bg-background text-foreground relative min-h-svh overflow-x-clip'
+          : 'codey-public bg-background text-foreground relative min-h-svh overflow-x-clip'
+      }
+    >
       <PublicHeader
         navContent={props.navContent}
         navLinks={props.navLinks}
