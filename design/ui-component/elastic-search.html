@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弹性搜索 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 弹性搜索 elastic-search ────────────────────────────────
+   设计稿：圆形的放大镜按钮本身就是压缩到最窄的胶囊。
+   点击后胶囊从右端锚点向左「拉」开（scaleX，不动 width），
+   输入内容交叉淡入，光标落进去；放大镜原地旋成 ×。
+   用在顶栏/侧栏的搜索入口。Web 端沿袭桌面端几何：36px 圆形钮 ↔ 264px 胶囊。
+   结果面板不归本组件——生产里结果以浮层列在下方，输入框归本组件。
+
+   宽度变化不用 width 动画：胶囊容器本来就在，只是 scaleX 从压缩态展开，
+   配合图标位移 + 透明度交叉淡化。压缩态的胶囊圆角会被横向挤扁，
+   所以收起时它不可见——收起态的正圆由按钮自己的圆形底来当。 */
+
+.search-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: min(320px, 100%);
+}
+
+.search-box {
+  position: relative;
+  width: 264px;
+  max-width: 100%;
+  height: var(--h-l);
+}
+/* 触屏语境：高度抬到 44px，按钮同比例放大 */
+[data-touch] .search-box { height: var(--h-touch); width: min(300px, 100%); }
+
+.search-capsule {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-full);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-1);
+  transform-origin: right center;
+  transform: scaleX(0.1364);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.search-field {
+  position: absolute;
+  inset: 0 44px 0 14px;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-touch] .search-field { inset-right: 52px; }
+.search-box[data-open] .search-field { pointer-events: auto; }
+.search-field input {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: var(--type-body);
+  color: var(--text-1);
+  caret-color: var(--brand);
+}
+[data-touch] .search-field input { font: var(--type-message); }
+.search-field input:focus { outline: 0; box-shadow: none; }
+.search-field input::placeholder { color: var(--text-3); }
+/* 焦点环画在胶囊上，不画在透明输入框上 */
+.search-box:focus-within .search-capsule { box-shadow: var(--shadow-1), 0 0 0 2px var(--focus); }
+
+/* 按钮钉在胶囊右端：收起时它自己就是那枚正圆（fill-1 底），
+   展开后底变透明，让位给胶囊；放大镜同时旋成 × */
+.search-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--fill-1);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: color var(--dur-instant) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+[data-touch] .search-btn {
+  top: 2px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+}
+.search-btn:hover { background: var(--fill-2); color: var(--text-1); }
+.search-box[data-open] .search-btn,
+.search-box[data-open] .search-btn:hover { background: transparent; }
+.search-btn .icon { position: absolute; inset: 0; margin: auto; width: 17px; height: 17px; }
+.search-btn .ic-x { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>弹性搜索</h1><span class="bar-sub">elastic-search</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner">
+          <div class="search-wrap">
+            <div class="search-box" id="box">
+              <i class="search-capsule" aria-hidden="true"></i>
+              <div class="search-field">
+                <input id="input" type="text" placeholder="搜索日志、Key、模型" aria-label="搜索日志、Key、模型" tabindex="-1">
+              </div>
+              <button class="search-btn" id="btn" type="button" aria-expanded="false" aria-label="搜索"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>顶栏/侧栏放大镜原地展开成搜索框。圆形按钮本身就是压缩到最窄的胶囊：点击后胶囊从右端锚点向左「拉」开（<code>scaleX</code> 0.136 → 1，不动 width），输入内容延迟 80ms 交叉淡入，放大镜旋转 90° 淡出换成 ×。展开用 spring.toggle，收起快 150ms——离开干脆。光标自动落进输入框。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：公开站与控制台顶栏搜索入口；几何沿袭桌面端裁决：36px 圆钮 ↔ 264px 胶囊。</li>
+        <li>触屏语境高度抬到 44px、按钮 40px、胶囊放宽到 300px，演示里切手机档可见。</li>
+        <li>（prototypes 阶段实证教训：落地页曾用内联样式或页级覆盖把按钮压回 28/32px，覆盖顺序在触屏规则之后会打穿 40px 承诺——尺寸定制只能加类变体，不要用内联样式或后置覆盖。）</li>
+        <li>结果浮层不在本组件内：生产里输入过程向宿主发事件，结果列表以 <code>.menu</code> 语言浮在胶囊下方。</li>
+        <li>宽度动画不做——scaleX + origin right 是唯一正确姿势，文字层交叉淡化掩护形变。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>按钮 <code>aria-expanded</code> 同步状态，展开时 input 进 Tab 序，收起时撤出。</li>
+        <li>Esc 收起并把焦点还给按钮；焦点环画在胶囊上不在透明输入框上。</li>
+        <li>减少动态：胶囊与内容淡入淡出，不做拉伸形变。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { animate } = window.Motion
+  const M = window.CodeYMotion
+  const { $, reduced, spring, wait } = window.UIK
+  const { dur, ease } = M
+
+  const box = $('#box')
+  const capsule = $('.search-capsule', box)
+  const field = $('.search-field', box)
+  const input = $('#input')
+  const btn = $('#btn')
+
+  // 放大镜和 × 叠在同一个位置，靠旋转加淡入淡出互换：
+  // 两个图标的结构差太多，形变会糊，这里用旋转换
+  const icSearch = M.icon('search', 'ic-search')
+  const icX = M.icon('x', 'ic-x')
+  btn.append(icSearch, icX)
+
+  const COLLAPSED = 36 / 264 // 胶囊压成一个正圆的比例
+  let open = false
+  let animating = false
+
+  function swapIcons(toOpen, instant) {
+    const show = toOpen ? icX : icSearch
+    const hide = toOpen ? icSearch : icX
+    if (instant) {
+      show.style.opacity = '1'
+      show.style.transform = ''
+      hide.style.opacity = '0'
+      hide.style.transform = `rotate(${toOpen ? '90deg' : '-90deg'}) scale(0.6)`
+      return
+    }
+    animate(show, { opacity: [0, 1], rotate: [toOpen ? 90 : -90, 0], scale: [0.6, 1] }, { duration: dur.base, ease: ease.enter })
+    animate(hide, { opacity: [1, 0], rotate: [0, toOpen ? -90 : 90], scale: [1, 0.6] }, { duration: dur.fast, ease: ease.exit })
+  }
+
+  async function expand() {
+    animating = true
+    open = true
+    box.dataset.open = ''
+    btn.setAttribute('aria-expanded', 'true')
+    btn.setAttribute('aria-label', '收起搜索')
+    input.removeAttribute('tabindex')
+    if (reduced()) {
+      capsule.style.transform = 'scaleX(1)'
+      capsule.style.opacity = '1'
+      field.style.opacity = '1'
+      swapIcons(true, true)
+      input.focus()
+      animating = false
+      return
+    }
+    swapIcons(true, false)
+    // 弹簧 fire-and-forget：motion v14 里 spring 的 promise 要等物理静止才解决
+    // （visualDuration 0.25 实际要 1s+），拿它 await 会把 animating 锁卡住 Esc。
+    // 编排一律用视觉时长等待，弹簧播它的。
+    animate(
+      capsule,
+      { scaleX: [COLLAPSED, 1], opacity: [0, 1] },
+      { ...spring.toggle, opacity: { duration: dur.fast, ease: 'easeOut' } },
+    )
+    animate(field, { opacity: [0, 1], x: [6, 0] }, { duration: dur.base, ease: ease.enter, delay: 0.08 })
+    await wait(300)
+    animating = false
+    input.focus()
+  }
+
+  async function collapse() {
+    animating = true
+    open = false
+    delete box.dataset.open
+    btn.setAttribute('aria-expanded', 'false')
+    btn.setAttribute('aria-label', '搜索')
+    input.setAttribute('tabindex', '-1')
+    input.blur()
+    if (reduced()) {
+      capsule.style.transform = `scaleX(${COLLAPSED})`
+      capsule.style.opacity = '0'
+      field.style.opacity = '0'
+      swapIcons(false, true)
+      animating = false
+      return
+    }
+    swapIcons(false, false)
+    // 收起比展开快：离开干脆；胶囊快收成一点时淡出，交还给圆形按钮
+    animate(field, { opacity: 0, x: 6 }, { duration: dur.fast, ease: ease.exit })
+    await animate(
+      capsule,
+      { scaleX: COLLAPSED, opacity: 0 },
+      { duration: dur.fast, ease: ease.exit, opacity: { duration: dur.fast * 0.6, ease: 'easeIn' } },
+    )
+    animating = false
+  }
+
+  btn.addEventListener('click', () => {
+    if (animating) return
+    if (open) collapse()
+    else expand()
+  })
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !animating) {
+      e.stopPropagation()
+      collapse().then(() => btn.focus())
+    }
+  })
+})()
+</script>
+</body>
+</html>

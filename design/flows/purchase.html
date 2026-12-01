@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>购买流程线框 · CodeGuys UI flows</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 购买流程页自己的排版（线框局部件，不进系统） ─────────── */
+
+/* 市场卡（公开站密度） */
+.pkg-card {
+  background: var(--bg-group);
+  border-radius: var(--r-xl);
+  padding: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pkg-card .pk-seller {
+  display: flex; align-items: center; gap: 6px;
+  font: var(--type-caption); color: var(--text-3);
+}
+.pkg-card .pk-seller .avatar { width: 18px; height: 18px; font-size: 9px; }
+.pkg-card .pk-title { font: var(--type-headline); }
+.pkg-card .pk-models { display: flex; flex-wrap: wrap; gap: 4px; }
+.pkg-card .pk-foot {
+  display: flex; align-items: center; gap: 8px; margin-top: 2px;
+}
+.pkg-card .pk-price { font: var(--type-title-3); font-variant-numeric: tabular-nums; }
+.pkg-card .pk-price small { font: var(--type-caption); color: var(--text-3); font-weight: 400; }
+.pkg-card .pk-foot .spacer { flex: 1; }
+
+/* 桌面网格 */
+.pk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-3);
+}
+.vp-tablet .pk-grid { grid-template-columns: repeat(2, 1fr); }
+.vp-mobile .pk-grid { grid-template-columns: 1fr; }
+
+/* 交易弹窗（桌面居中 modal / 手机底部抽屉共用一套票券骨架） */
+.ticket {
+  background: var(--bg-content);
+  border-radius: var(--r-l);
+  padding: var(--s-3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ticket .tk-row {
+  display: flex; align-items: center; gap: 8px;
+  font: var(--type-body);
+}
+.ticket .tk-row .k { color: var(--text-3); font: var(--type-footnote); }
+.ticket .tk-row .v { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 500; }
+
+.sku-opt {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-m);
+  background: var(--fill-1);
+}
+.sku-opt + .sku-opt { margin-top: 6px; }
+.sku-opt .radio { pointer-events: none; }
+.sku-opt .so-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sku-opt .so-body b { font: var(--type-body-strong); font-weight: 600; }
+.sku-opt .so-body span { font: var(--type-caption); color: var(--text-3); }
+.sku-opt .so-price { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.sku-opt.on { box-shadow: 0 0 0 1.5px var(--brand); background: var(--brand-tint); }
+
+/* slide-confirm 静态近似：轨道 + 滑块 + 文案（线框态，非交互件） */
+.sc-static {
+  position: relative;
+  height: 36px;
+  border-radius: var(--r-full);
+  background: var(--fill-1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-1) 9%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex: none;
+}
+.sc-static .sc-hint {
+  font: var(--type-footnote);
+  color: var(--text-2);
+  padding-left: 30px;
+}
+.sc-static .sc-knob {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: grid; place-items: center;
+  box-shadow: var(--shadow-control);
+}
+.sc-static .sc-knob svg { width: 14px; height: 14px; }
+.vp-mobile .sc-static { height: 44px; }
+.vp-mobile .sc-static .sc-knob { width: 38px; height: 38px; }
+
+/* 权益卡（分组行式） */
+.ent-card {
+  background: var(--bg-content);
+  border-radius: var(--r-l);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ent-card + .ent-card { margin-top: 6px; }
+.ent-head { display: flex; align-items: center; gap: 8px; }
+.ent-head .eh-title { font: var(--type-body-strong); flex: 1; min-width: 0; }
+.ent-meta {
+  display: flex; flex-wrap: wrap; gap: 4px 14px;
+  font: var(--type-caption); color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 成交反馈 toast */
+.vp-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>流程目录</a>
+  <div class="bar-title"><h1>购买流程</h1><span class="bar-sub">purchase · Token 包市场</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h2>购买流程</h2>
+    <p>买家从公开市场选包到额度到账的完整链路：浏览筛选 → 交易票（选档 + 余额支付）→ 实名门槛 → 成交到账 → 权益持有与消耗。业务铁律（已定案）：包即供给域——不分组、平台参考价 × 模型倍率；平台余额支付、不可提现；抽成按订单快照、卖家份额按消耗释放后进冻结期；包绑 Key 永不回落钱包。</p>
+    <p class="facts">事实源：<code>web/src/features/market/</code> · <code>features/token-package/types.ts</code>（PackageSKU/PackageEntitlement/状态机） · <code>features/my-packages/</code> · <code>features/wallet/</code>；目标态裁决：<code>design-direction.md</code> §1/§6/§7。</p>
+  </div>
+
+  <!-- ══ 流转总图 ══════════════════════════════════════════ -->
+  <section class="screen">
+    <div class="screen-head"><h3>流程总图</h3><span class="zh">买家主线与卖家资金线</span></div>
+    <div class="flowmap">
+      <span class="fm-node">市场浏览<b>/market</b></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+      <span class="fm-node">交易票<b>选档</b></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">未实名</span></span>
+      <span class="fm-node st-warn">实名认证门槛<span class="sub">阻断可回补</span></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">余额不足</span></span>
+      <span class="fm-node st-info">去充值<span class="sub">/wallet</span></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">slide-confirm</span></span>
+      <span class="fm-node st-brand">支付成交<b>即时到账</b></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+      <span class="fm-node st-ok">权益生效<b>active</b></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+      <span class="fm-node st-mute">耗尽/过期/终止</span>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key">卖家线</span><span>成交后：卖家份额 <code>sale_pending</code> → 按买家消耗 <code>release</code> → 冻结期 <code>frozen</code> → <code>settled</code> 进卖家钱包；平台抽成按订单 <code>commission_bps</code> 快照当场扣下。</span></div>
+      <div class="a-row"><span class="a-key">护栏</span><span>包终止 → 未用部分退款 + 抽成按比例退；短时故障 → 按时间包顺延、按量包延有效期；自然过期余额不退、卖家份额照常释放。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 1：市场浏览 ════════════════════════════════════ -->
+  <section class="screen" id="s1">
+    <div class="screen-head"><h3>屏 1 · 市场浏览与筛选</h3><span class="route">/market</span><span class="zh">公开站密度</span></div>
+    <p class="screen-desc">未登录也可逛（转化漏斗顶端）。现状有网格/账册双视图，目标态收敛为单一卡片网格——容器查询管宽窄，账册视图由表格流程（控制台）承载。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 880</span>
+        <div class="vp vp-desktop" style="min-height:520px">
+          <div class="vp-scrollbox" style="padding-top:0">
+            <div class="pub-nav">
+              <span class="pn-logo"><i></i>CodeGuys</span>
+              <span class="pn-link">模型与价格</span>
+              <span class="pn-link on">Token 包市场</span>
+              <span class="pn-link">产品</span>
+              <span class="pn-link">文档</span>
+              <span style="width:6px"></span>
+              <button class="btn ghost s">登录</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;padding:14px 4px 2px">
+              <span class="sec-kicker">TOKEN MARKET</span>
+              <span class="t-title-1">Token 包市场</span>
+              <span class="t-body t-2">卖家自己的渠道，打包成按量额度。平台托管结算，消耗才释放。</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <div class="search-box" style="width:280px">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input placeholder="搜包名、卖家" aria-label="搜索市场">
+                <span class="ix">elastic-search</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <span class="t-caption t-3">按模型</span>
+                <button class="tag" aria-pressed="true">全部</button>
+                <button class="tag" aria-pressed="false">gpt-5.2</button>
+                <button class="tag" aria-pressed="false">claude-opus</button>
+                <button class="tag" aria-pressed="false">gemini-3-pro</button>
+                <button class="tag" aria-pressed="false">更多…</button>
+              </div>
+              <span style="flex:1"></span>
+              <span class="t-footnote t-3 t-num">12 个在售</span>
+            </div>
+            <div class="pk-grid">
+              <div class="pkg-card">
+                <div class="pk-seller"><span class="avatar">渠</span>渠道老王<span class="badge ok" style="margin-left:auto"><span class="dot"></span>认证卖家</span></div>
+                <span class="pk-title">文本畅享包</span>
+                <div class="pk-models"><span class="tag" style="cursor:default;pointer-events:none">gpt-5.2</span><span class="tag" style="cursor:default;pointer-events:none">claude-opus</span><span class="tag" style="cursor:default;pointer-events:none">+6</span></div>
+                <div class="pk-foot">
+                  <span class="pk-price">¥128<small> / 500 万 tokens</small></span>
+                  <span class="spacer"></span>
+                  <button class="btn accent s">选档购买</button>
+                </div>
+              </div>
+              <div class="pkg-card">
+                <div class="pk-seller"><span class="avatar">镜</span>镜像站小铺<span class="badge warn" style="margin-left:auto"><span class="dot"></span>部分模型不可用</span></div>
+                <span class="pk-title">图像创作包</span>
+                <div class="pk-models"><span class="tag" style="cursor:default;pointer-events:none">gpt-image-2</span><span class="tag" style="cursor:default;pointer-events:none">flux-pro</span></div>
+                <div class="pk-foot">
+                  <span class="pk-price">¥68<small> / 200 次出图</small></span>
+                  <span class="spacer"></span>
+                  <button class="btn accent s">选档购买</button>
+                </div>
+              </div>
+              <div class="pkg-card">
+                <div class="pk-seller"><span class="avatar">官</span>平台自营<span class="badge ok" style="margin-left:auto"><span class="dot"></span>认证卖家</span></div>
+                <span class="pk-title">长文本写作包</span>
+                <div class="pk-models"><span class="tag" style="cursor:default;pointer-events:none">claude-opus</span><span class="tag" style="cursor:default;pointer-events:none">gemini-3-pro</span></div>
+                <div class="pk-foot">
+                  <span class="pk-price">¥256<small> / 1200 万 tokens</small></span>
+                  <span class="spacer"></span>
+                  <button class="btn accent s">选档购买</button>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:center;padding-top:6px">
+              <div class="pagination">
+                <button class="page-item" aria-label="上一页" disabled>‹</button>
+                <button class="page-item" aria-current="page">1</button>
+                <button class="page-item">2</button>
+                <button class="page-item">3</button>
+                <button class="page-item" aria-label="下一页">›</button>
+              </div>
+              <span class="ix">swim-pagination</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 343 · 触屏语境</span>
+        <div class="vp vp-mobile" style="min-height:560px">
+          <div class="m-topbar">
+            <span class="pn-logo"><i></i></span>
+            <span class="mt-title">市场</span>
+            <button class="btn-icon" aria-label="搜索"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+            <button class="btn-icon" aria-label="菜单"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4);gap:var(--s-2)">
+            <div style="display:flex;gap:6px;overflow:hidden">
+              <button class="tag" style="height:44px" aria-pressed="true">全部</button>
+              <button class="tag" style="height:44px" aria-pressed="false">gpt-5.2</button>
+              <button class="tag" style="height:44px" aria-pressed="false">claude</button>
+              <button class="tag" style="height:44px" aria-pressed="false" aria-label="更多筛选">模型…</button>
+            </div>
+            <div class="pk-grid">
+              <div class="pkg-card">
+                <div class="pk-seller"><span class="avatar">渠</span>渠道老王<span class="badge ok" style="margin-left:auto"><span class="dot"></span>认证卖家</span></div>
+                <span class="pk-title">文本畅享包</span>
+                <div class="pk-models"><span class="tag" style="cursor:default;pointer-events:none">gpt-5.2</span><span class="tag" style="cursor:default;pointer-events:none">claude-opus</span><span class="tag" style="cursor:default;pointer-events:none">+6</span></div>
+                <div class="pk-foot">
+                  <span class="pk-price">¥128<small> / 500 万</small></span>
+                  <span class="spacer"></span>
+                  <button class="btn accent">选档购买</button>
+                </div>
+              </div>
+              <div class="pkg-card">
+                <div class="pk-seller"><span class="avatar">镜</span>镜像站小铺<span class="badge warn" style="margin-left:auto"><span class="dot"></span>降级</span></div>
+                <span class="pk-title">图像创作包</span>
+                <div class="pk-foot">
+                  <span class="pk-price">¥68<small> / 200 次</small></span>
+                  <span class="spacer"></span>
+                  <button class="btn accent">选档购买</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="m-bottombar">
+            <span class="bb-item"><span class="bb-ico"></span>首页</span>
+            <span class="bb-item on"><span class="bb-ico"></span>市场</span>
+            <span class="bb-item"><span class="bb-ico"></span>密钥</span>
+            <span class="bb-item"><span class="bb-ico"></span>我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>本屏无朱砂主按钮——列表页是货架不是收银台，「选档购买」用<b>结构强调色</b>。品牌红留给交易票里的滑动支付（一屏一个的额度在成交时刻才动用）。</span></div>
+      <div class="a-row"><span class="a-key dev">三端</span><span>桌面三列 → 平板两列 → 手机单列（容器查询）。手机端模型筛选收成横滚 tag 条 +「模型…」进底部面板多选；搜索在顶栏放大镜（elastic-search 原地展开）。</span></div>
+      <div class="a-row"><span class="a-key dev">平板</span><span>导航与桌面同为胶囊（公开站无侧栏），仅网格降为两列、Hero 字号按 clamp 收缩——无机制变化，故不单独画出。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>elastic-search</code> 顶栏搜索 · <code>swim-pagination</code> 分页 · <code>touch-ripple</code> 卡片按下（触屏）。模型筛选是内容标签不是导航分段，用 tag 不用 gooey-nav。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>现状有 grid/ledger 双视图切换与 risk 确认弹窗；目标态：单卡片网格 + 降级语义直接绣在卡片徽标上（橙=在等你处理之外的含义：此包部分模型不可用，进交易票可见明细）。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 2：交易票 ══════════════════════════════════════ -->
+  <section class="screen" id="s2">
+    <div class="screen-head"><h3>屏 2 · 交易票：选档与支付</h3><span class="route">/market（弹层）</span><span class="zh">成交时刻</span></div>
+    <p class="screen-desc">桌面居中弹窗、手机底部抽屉，同一套票券骨架。左栏供给明细（模型 × 倍率、降级警示），右栏票券（SKU 单选、合计、余额、滑动支付）。这是全站最重要的转化时刻：<b>slide-confirm 翻面朱砂是唯一的品牌红填充</b>。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 弹窗 520</span>
+        <div class="vp vp-desktop" style="min-height:460px;position:relative">
+          <div class="vp-scrollbox" style="opacity:0.55">
+            <div class="pk-grid">
+              <div class="pkg-card"><div class="pk-seller"><span class="avatar">渠</span>渠道老王</div><span class="pk-title">文本畅享包</span></div>
+            </div>
+          </div>
+          <div class="vp-scrim">
+            <div class="vp-modal" role="dialog" aria-label="购买文本畅享包">
+              <div>
+                <div class="t-caption t-3" style="font-weight:600;letter-spacing:0.02em">交易票 · TRADE TICKET</div>
+                <div class="t-title-3" style="margin-top:2px">文本畅享包</div>
+                <div class="t-footnote t-2" style="margin-top:2px">渠道老王 · 8 个模型 · 按量计费</div>
+              </div>
+              <div style="display:flex;gap:14px;min-height:0">
+                <div style="flex:1.1;min-width:0;display:flex;flex-direction:column;gap:6px">
+                  <span class="wf-label">支持模型 · multiplier</span>
+                  <div class="table-soft" style="font-size:12px">
+                    <table>
+                      <thead><tr><th>模型</th><th class="num">计费倍率</th></tr></thead>
+                      <tbody>
+                        <tr><td>gpt-5.2</td><td class="num">平台价 80%</td></tr>
+                        <tr><td>claude-opus</td><td class="num">平台价 90%</td></tr>
+                        <tr><td>gemini-3-pro</td><td class="num">平台价</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="t-caption t-3">倍率相对平台参考价，无用户组折扣</div>
+                </div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
+                  <span class="wf-label">选档 · SKU</span>
+                  <div>
+                    <div class="sku-opt on">
+                      <input class="radio" type="radio" checked aria-label="标准档" tabindex="-1">
+                      <span class="so-body"><b>标准档</b><span>500 万 tokens · 90 天</span></span>
+                      <span class="so-price">¥128</span>
+                    </div>
+                    <div class="sku-opt">
+                      <input class="radio" type="radio" aria-label="进阶档" tabindex="-1">
+                      <span class="so-body"><b>进阶档</b><span>1200 万 tokens · 90 天</span></span>
+                      <span class="so-price">¥268</span>
+                    </div>
+                  </div>
+                  <div class="ticket" style="background:var(--bg-group)">
+                    <div class="tk-row"><span class="k">钱包余额</span><span class="v">¥326.00</span></div>
+                    <div class="tk-row"><span class="k">合计</span><span class="v" style="color:var(--brand-text);font-size:15px">¥128.00</span></div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:5px">
+                    <label style="display:flex;gap:7px;align-items:flex-start;font:var(--type-caption);color:var(--text-2)">
+                      <input type="checkbox" class="checkbox" style="width:14px;height:14px;margin-top:1px">
+                      款项从钱包扣除，额度只用于此包、与余额分账
+                    </label>
+                    <label style="display:flex;gap:7px;align-items:flex-start;font:var(--type-caption);color:var(--text-2)">
+                      <input type="checkbox" class="checkbox" style="width:14px;height:14px;margin-top:1px">
+                      到期未用完不退；包被终止时未用部分按比例退
+                    </label>
+                  </div>
+                  <div class="sc-static" role="img" aria-label="滑动确认支付">
+                    <span class="sc-knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                    <span class="sc-hint">按住滑到右边支付 ¥128</span>
+                  </div>
+                  <div style="display:flex;justify-content:flex-end"><span class="cta-pin">CTA</span><span class="ix">slide-confirm</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 底部抽屉</span>
+        <div class="vp vp-mobile" style="min-height:560px;position:relative">
+          <div class="m-topbar">
+            <span class="pn-logo"><i></i></span>
+            <span class="mt-title">市场</span>
+            <button class="btn-icon" aria-label="搜索"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+          </div>
+          <div class="vp-scrollbox" style="opacity:0.55;padding:var(--s-3) var(--s-4)">
+            <div class="pkg-card"><div class="pk-seller"><span class="avatar">渠</span>渠道老王</div><span class="pk-title">文本畅享包</span></div>
+          </div>
+          <div class="vp-scrim sheet-pos">
+            <div class="vp-sheet" role="dialog" aria-label="购买文本畅享包">
+              <div class="sheet-grab"></div>
+              <div style="display:flex;align-items:baseline;gap:8px">
+                <span class="t-title-3" style="flex:1">文本畅享包</span>
+                <span class="t-caption t-3">渠道老王</span>
+              </div>
+              <div>
+                <div class="sku-opt on">
+                  <input class="radio" type="radio" checked aria-label="标准档" tabindex="-1">
+                  <span class="so-body"><b>标准档 · ¥128</b><span>500 万 tokens · 90 天</span></span>
+                </div>
+                <div class="sku-opt">
+                  <input class="radio" type="radio" aria-label="进阶档" tabindex="-1">
+                  <span class="so-body"><b>进阶档 · ¥268</b><span>1200 万 tokens · 90 天</span></span>
+                </div>
+              </div>
+              <div class="t-footnote t-2" style="display:flex;justify-content:space-between"><span>8 个模型 · 倍率明细</span><span style="color:var(--link)">展开</span></div>
+              <div class="ticket" style="background:var(--bg-group)">
+                <div class="tk-row"><span class="k">余额 ¥326 · 合计</span><span class="v" style="color:var(--brand-text)">¥128.00</span></div>
+              </div>
+              <label style="display:flex;gap:7px;align-items:flex-start;font:var(--type-caption);color:var(--text-2)">
+                <input type="checkbox" class="checkbox" style="width:14px;height:14px;margin-top:1px">
+                已知悉：分账扣减 · 到期不退 · 终止按比例退
+              </label>
+              <div class="sc-static" role="img" aria-label="滑动确认支付">
+                <span class="sc-knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                <span class="sc-hint">按住滑到右边支付</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>slide-confirm 完成态翻面朱砂——整个购买流程唯一的品牌红填充时刻。静止轨道是灰色，不占额度；成交语义=「成交翻朱砂」（组件页裁决）。</span></div>
+      <div class="a-row"><span class="a-key dev">三端</span><span>桌面双栏票券弹窗（左供给右票据）；手机底部抽屉单栏重排：SKU 档内联价格、模型倍率收成一行可展开、轨道 44px。平板同桌面弹窗（宽度足够）。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>slide-confirm</code> 支付确认：键盘等价（方向键/End/长按回车）必须随组件一并落地；抽屉 Grab 可拖收。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>现状是普通 Button「Continue」+ 独立的勾选确认弹窗（RiskAcknowledgementDialog，两步两段）；目标态合并：勾选清单收进交易票右栏、全部勾选才解锁滑动轨道——一次看完价格、规则与动作。降级包在左栏顶部加橙色警示条：「部分模型不可用，其余模型可正常调用」。另：现状余额不足靠服务端拒绝，目标态在票内前置拦截。</span></div>
+      <div class="a-row"><span class="a-key">余额不足</span><span>合计行下方出现「余额不足 · 去充值」链接行（跳 /wallet 携带回程），滑动轨道置灰禁用——不做半截支付。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 3：实名门槛与成交 ═══════════════════════════════ -->
+  <section class="screen" id="s3">
+    <div class="screen-head"><h3>屏 3 · 实名门槛 → 成交到账</h3><span class="route">/market（弹层链）</span><span class="zh">阻断可回补</span></div>
+    <p class="screen-desc">买家须先过实名认证（业务铁律）。门槛是交易票之前的插入弹层：已实名用户永远看不见它；未实名用户认证完成后回到原票、选档保留——阻断不丢上下文。成交后 toast + 权益即时到账。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>门槛弹层</b> 桌面</span>
+        <div class="vp vp-desktop" style="min-height:380px;position:relative">
+          <div class="vp-scrollbox" style="opacity:0.55">
+            <div class="pkg-card" style="max-width:300px"><div class="pk-seller"><span class="avatar">渠</span>渠道老王</div><span class="pk-title">文本畅享包</span></div>
+          </div>
+          <div class="vp-scrim">
+            <div class="vp-modal" style="width:min(380px,100%)" role="dialog" aria-label="实名认证">
+              <div style="display:flex;align-items:center;gap:8px">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warn-text)" stroke-width="1.75" stroke-linecap="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+                <span class="t-title-3">先完成实名认证</span>
+              </div>
+              <p class="t-body t-2" style="margin:0">购买 Token 包需要实名认证（监管要求，一次性）。认证信息仅用于交易合规，脱敏展示。</p>
+              <div class="tray" style="padding:10px 12px">
+                <div class="t-footnote t-2" style="display:flex;gap:6px;align-items:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>已阅读并同意《实名信息收集与使用授权》<span class="t-caption t-3">v2026-11-18.3</span></div>
+              </div>
+              <div style="display:flex;gap:8px;justify-content:flex-end">
+                <button class="btn ghost">稍后再说</button>
+                <button class="btn accent">去认证</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>成交反馈</b> toast + 权益到账</span>
+        <div class="vp vp-desktop" style="min-height:380px;position:relative">
+          <div class="vp-scrollbox">
+            <div class="tray">
+              <div class="tray-title">我的 Token 包</div>
+              <div class="ent-card" style="box-shadow:0 0 0 1.5px var(--ok)">
+                <div class="ent-head">
+                  <span class="eh-title">文本畅享包 · 标准档</span>
+                  <span class="badge ok"><span class="dot"></span>生效中</span>
+                </div>
+                <div class="ent-meta"><span>剩余 500 万 / 500 万 tokens</span><span>90 天有效 · 至 2027-03-01</span></div>
+                <div class="progress" aria-hidden="true"><i style="width:100%"></i></div>
+              </div>
+            </div>
+          </div>
+          <div class="vp-toast">
+            <span class="toast">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              支付成功 · 500 万 tokens 已到账
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>门槛弹层的主动作是「去认证」（结构强调色，非转化语境不用红）；成交屏没有按钮，toast 即闭环。</span></div>
+      <div class="a-row"><span class="a-key">状态机</span><span>认证 <code>unverified → pending → verified / rejected</code>；pending 期间买家只能等——重进市场看到的是「认证审核中」卡而不是表单。rejected 带审核批注可重提。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>同意版本号 <code>2026-11-18.3</code> 前后端共用（<code>realname.CurrentConsentVersion</code>）；权益字段以 <code>PackageEntitlement</code> 为准：<code>amount_total/used/remaining · end_time · extended_seconds</code>。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span>到账金额若进钱包流水用 <code>number-reel</code> 入场滚一次；toast 反色胶囊 4s 自消，可点进「我的 Token 包」。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 4：成交后绑定 Key ══════════════════════════════ -->
+  <section class="screen" id="s4">
+    <div class="screen-head"><h3>屏 4 · 成交闭环：为包创建 API 密钥</h3><span class="route">/account/keys（抽屉）</span><span class="zh">购买旅程的真正终点</span></div>
+    <p class="screen-desc">买到手的是额度，能调用的前提是有一枚绑了包的 Key。成交成功卡把用户直接送进创建抽屉，Usage mode 预选刚买的包——这是现状已有的接力（成功 Dialog → /account/keys），目标态把它做实：预选、锁定分组、命名建议。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>成交成功卡</b> 桌面弹窗</span>
+        <div class="vp vp-desktop" style="min-height:340px;position:relative">
+          <div class="vp-scrollbox" style="opacity:0.55">
+            <div class="tray"><div class="tray-title">我的 Token 包</div>
+              <div class="ent-card"><div class="ent-head"><span class="eh-title">文本畅享包 · 标准档</span><span class="badge ok"><span class="dot"></span>生效中</span></div></div>
+            </div>
+          </div>
+          <div class="vp-scrim">
+            <div class="vp-modal" style="width:min(400px,100%)" role="dialog" aria-label="购买成功">
+              <div style="display:flex;align-items:center;gap:9px">
+                <span style="width:30px;height:30px;border-radius:50%;background:var(--ok-tint);display:grid;place-items:center;flex:none">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ok-text)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </span>
+                <span class="t-title-3">已到账 500 万 tokens</span>
+              </div>
+              <p class="t-body t-2" style="margin:0">「文本畅享包」额度已生效。调用前需要为它创建一枚 API 密钥——包密钥只花包额度，<b>永不回落钱包余额</b>。</p>
+              <div style="display:flex;gap:8px;justify-content:flex-end">
+                <button class="btn ghost">稍后再说</button>
+                <button class="btn accent">创建 API 密钥</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>创建抽屉</b> Usage mode 预选包</span>
+        <div class="vp vp-desktop" style="min-height:340px;position:relative">
+          <div class="vp-scrollbox" style="opacity:0.5">
+            <span class="t-title-3">API 密钥</span>
+            <div class="tray"><div class="row-card"><div class="fake-line" style="width:40%"></div></div><div class="row-card"><div class="fake-line" style="width:55%"></div></div></div>
+          </div>
+          <div style="position:absolute;top:0;right:0;bottom:0;width:min(360px,88%);background:var(--bg-content);box-shadow:var(--shadow-3);border-radius:var(--r-l) 0 0 var(--r-l);padding:var(--s-4);display:flex;flex-direction:column;gap:var(--s-3);z-index:var(--z-modal)">
+            <span class="t-title-3">创建 API 密钥</span>
+            <div class="field"><label>名称</label><div class="input" style="display:flex;align-items:center;color:var(--text-1)">文本包-生产</div></div>
+            <div class="field">
+              <label>Usage mode <span class="ix" style="margin-left:4px">预选</span></label>
+              <div class="select" style="display:flex;align-items:center;justify-content:space-between;color:var(--text-1)">
+                <span>文本畅享包 · 剩 500 万 · 至 03-01</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <span class="hint">备选：Platform balance（平台余额）。已用尽/过期的包置灰保留。</span>
+            </div>
+            <div class="field">
+              <label>分组 Group</label>
+              <div class="input" style="display:flex;align-items:center;justify-content:space-between;color:var(--text-2);background:var(--fill-2)">
+                <span class="t-mono" style="font-size:12px">pkg:12 · Package #12</span>
+                <span class="badge" style="height:18px">锁定</span>
+              </div>
+              <span class="hint">包密钥分组由包决定（<b>pkg:&lt;id&gt;</b> 保留前缀），不可手改；模型范围被限在包内 8 个模型。</span>
+            </div>
+            <div class="field"><label>过期时间</label><div class="input" style="display:flex;align-items:center;color:var(--text-2)">永不过期</div></div>
+            <div style="flex:1"></div>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button class="btn ghost">取消</button>
+              <button class="btn accent">创建</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>两屏主按钮都是结构强调色：这是接续动作不是转化——钱已经在上一屏付出去了。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>包绑 Key 的 <code>group = "pkg:&lt;id&gt;"</code> 保留前缀（旧实例见到直接拒绝，fail-closed）；Key 表的分组列显示 <code>Package #id</code>；调用日志里同样溯源到包。现状创建后 key 完整值需二次请求才可见——目标态在「创建成功」给出一次性的完整 key 揭示卡（见接入流程屏 4 同一裁决）。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>抽屉变全屏底部抽屉（90% 高），字段同一顺序；Usage mode 选项行 44px。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 5：钱包充值（支线） ═════════════════════════════ -->
+  <section class="screen" id="s5">
+    <div class="screen-head"><h3>屏 5 · 支线：余额不足去充值</h3><span class="route">/account/wallet</span><span class="zh">控制台密度 · 购买流程的资金入口</span></div>
+    <p class="screen-desc">Token 包只吃钱包余额，充值是购买链路的供血支线。现状是金额网格 + 支付通道按钮阵 + AlertDialog 确认，目标态收拢：档位选择交给 tiered-button 语言、确认信息直接在卡片内联、支付跳转前的唯一确认即本屏朱砂点。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 880 · 控制台</span>
+        <div class="vp vp-desktop" style="min-height:420px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">常用</div>
+              <div class="cs-link"><span class="csq"></span>Playground</div>
+              <div class="cs-group">概览</div>
+              <div class="cs-link"><span class="csq"></span>总览</div>
+              <div class="cs-link"><span class="csq"></span>用量日志</div>
+              <div class="cs-group">账户</div>
+              <div class="cs-link on"><span class="csq"></span>钱包</div>
+              <div class="cs-link"><span class="csq"></span>API 密钥</div>
+            </div>
+            <div class="vp-stage" style="gap:var(--s-4)">
+              <div style="display:flex;gap:10px">
+                <div class="stat" style="flex:1"><span class="stat-label">当前余额</span><span class="stat-value t-num">¥198.00</span><span class="stat-foot">购买 Token 包与 API 调用共用</span></div>
+                <div class="stat" style="flex:1"><span class="stat-label">累计消耗</span><span class="stat-value t-num">¥1,204</span><span class="stat-foot">324 次请求</span></div>
+              </div>
+              <div class="card" style="padding:var(--s-4) var(--s-5)">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                  <span class="t-headline" style="flex:1">充值</span>
+                  <span class="t-footnote t-3">订单记录</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+                  <button class="tag" aria-pressed="false">¥50</button>
+                  <button class="tag" aria-pressed="true" style="background:var(--accent);color:var(--on-accent)">¥200 · 省 ¥6</button>
+                  <button class="tag" aria-pressed="false">¥500 · 省 ¥25</button>
+                  <button class="tag" aria-pressed="false">自定义</button>
+                  <span class="ix">tiered-button</span>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+                  <span class="t-caption t-3">支付方式</span>
+                  <button class="tag" aria-pressed="true">支付宝</button>
+                  <button class="tag" aria-pressed="false">微信</button>
+                  <button class="tag" aria-pressed="false">Stripe</button>
+                  <span style="flex:1"></span>
+                  <span class="t-footnote t-2">实付 <b class="t-num">¥194.00</b> · 到账 <b class="t-num">¥200 额度</b></span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px">
+                  <button class="btn brand">去支付 ¥194</button>
+                  <span class="cta-pin">CTA</span>
+                  <span class="t-caption t-3">跳转第三方支付页，回调后余额自动入账</span>
+                </div>
+              </div>
+              <div class="tray" style="display:flex;align-items:center;gap:10px;padding:10px 14px">
+                <span class="t-footnote t-2" style="flex:1">有兑换码？</span>
+                <div class="input" style="max-width:200px;min-height:32px;display:flex;align-items:center;color:var(--text-3);font-size:12.5px">输入兑换码</div>
+                <button class="btn s">兑换</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 343</span>
+        <div class="vp vp-mobile" style="min-height:480px">
+          <div class="m-topbar">
+            <button class="btn-icon" aria-label="返回"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span class="mt-title">钱包</span>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4)">
+            <div class="stat"><span class="stat-label">当前余额</span><span class="stat-value t-num">¥198.00</span></div>
+            <div class="card" style="padding:var(--s-4)">
+              <span class="t-headline">充值</span>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">
+                <button class="tag" style="justify-content:center;height:44px" aria-pressed="false">¥50</button>
+                <button class="tag" style="justify-content:center;height:44px;background:var(--accent);color:var(--on-accent)" aria-pressed="true">¥200 · 省 ¥6</button>
+                <button class="tag" style="justify-content:center;height:44px" aria-pressed="false">¥500 · 省 ¥25</button>
+                <button class="tag" style="justify-content:center;height:44px" aria-pressed="false">自定义</button>
+              </div>
+              <div class="t-footnote t-2" style="margin-bottom:10px">支付宝 · 实付 <b class="t-num">¥194.00</b></div>
+              <button class="btn brand" style="width:100%">去支付 ¥194</button>
+            </div>
+          </div>
+          <div class="m-bottombar">
+            <span class="bb-item"><span class="bb-ico"></span>总览</span>
+            <span class="bb-item"><span class="bb-ico"></span>市场</span>
+            <span class="bb-item"><span class="bb-ico"></span>密钥</span>
+            <span class="bb-item on"><span class="bb-ico"></span>我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>「去支付」是本屏唯一朱砂——design-direction 点名的充值转化点。第三方支付跳转发生在站外，不画。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>tiered-button</code> 组件页裁决的落点正是「充值档位」：台阶填档 + 金额竖向滚动；多档平铺时用其静态近似（tag 组），长按归最低档的语言保留给单钮形态。</span></div>
+      <div class="a-row"><span class="a-key dev">三端</span><span>桌面卡片内联确认（金额/折扣/通道同屏）；手机档位 2×2 网格 44px、支付钮通栏。平板同桌面，侧栏收 68px 窄轨（机制见控制台流程屏 1）。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>现状有 PaymentConfirmDialog 二次弹窗 + 支付通道品牌色按钮阵；目标态取消二次弹窗（确认信息已内联在卡片里）——注意：这与 Token 包的 slide-confirm 是两种确认强度，充值跳第三方、资金未离场，强度可以低一档。合规闸门（payment_compliance_confirmed）未开时整卡禁用并说明。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 6：持有与卖家视角 ═══════════════════════════════ -->
+  <section class="screen" id="s6">
+    <div class="screen-head"><h3>屏 6 · 持有：我的 Token 包</h3><span class="route">/my-packages</span><span class="zh">买家权益 × 卖家生命周期</span></div>
+    <p class="screen-desc">双 tab：「我购买的」是权益持有面（消耗进度、临期、顺延、退款痕迹），「我创建的」是卖家生命周期面（版本管线状态直达行动）。页面级 gooey-nav 切换，分段即路由状态。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 我购买的</span>
+        <div class="vp vp-desktop" style="min-height:430px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">概览</div>
+              <div class="cs-link"><span class="csq"></span>总览</div>
+              <div class="cs-link"><span class="csq"></span>用量日志</div>
+              <div class="cs-link on"><span class="csq"></span>我的 Token 包<span style="margin-left:auto;font:var(--type-caption);color:var(--text-3)">3</span></div>
+              <div class="cs-link"><span class="csq"></span>我的渠道</div>
+            </div>
+            <div class="vp-stage">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="t-title-3" style="flex:1">我的 Token 包</span>
+                <div class="seg" role="tablist" aria-label="视角">
+                  <button class="seg-item" role="tab" aria-selected="true">我购买的</button>
+                  <button class="seg-item" role="tab" aria-selected="false">我创建的</button>
+                </div>
+                <span class="ix">gooey-nav</span>
+                <button class="btn accent s">逛市场</button>
+              </div>
+              <div class="tray">
+                <div class="tray-title">生效中 · 2</div>
+                <div class="ent-card">
+                  <div class="ent-head">
+                    <span class="eh-title">文本畅享包 · 标准档</span>
+                    <span class="badge ok"><span class="dot"></span>生效中</span>
+                  </div>
+                  <div class="ent-meta"><span>剩余 <b>312 万</b> / 500 万 tokens</span><span>至 2027-03-01 · 82 天</span><span>gpt-5.2 · claude-opus +6</span></div>
+                  <div class="progress"><i style="width:62%"></i></div>
+                  <div class="ent-meta"><span>已用 38% · 调用只走绑定的包密钥</span><span style="margin-left:auto;color:var(--link)">用量明细 →</span></div>
+                </div>
+                <div class="ent-card">
+                  <div class="ent-head">
+                    <span class="eh-title">图像创作包</span>
+                    <span class="badge warn"><span class="dot"></span>6 天后到期</span>
+                  </div>
+                  <div class="ent-meta"><span>剩余 <b>141</b> / 200 次</span><span>故障顺延 +9 小时</span></div>
+                  <div class="progress"><i style="width:71%"></i></div>
+                </div>
+              </div>
+              <div class="tray">
+                <div class="tray-title">已结束 · 1</div>
+                <div class="ent-card" style="opacity:0.72">
+                  <div class="ent-head">
+                    <span class="eh-title">旧版体验包</span>
+                    <span class="badge">已过期</span>
+                  </div>
+                  <div class="ent-meta"><span>过期未退 · 剩余 8% 按规则不予退还</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 我创建的（卖家）</span>
+        <div class="vp vp-desktop" style="min-height:430px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">概览</div>
+              <div class="cs-link"><span class="csq"></span>总览</div>
+              <div class="cs-link on"><span class="csq"></span>我的 Token 包</div>
+              <div class="cs-link"><span class="csq"></span>我的渠道</div>
+            </div>
+            <div class="vp-stage">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="t-title-3" style="flex:1">我的 Token 包</span>
+                <div class="seg" role="tablist" aria-label="视角">
+                  <button class="seg-item" role="tab" aria-selected="false">我购买的</button>
+                  <button class="seg-item" role="tab" aria-selected="true">我创建的</button>
+                </div>
+                <button class="btn accent s">创建 Token 包</button>
+              </div>
+              <div class="tray">
+                <div class="ent-card">
+                  <div class="ent-head">
+                    <span class="eh-title">文本畅享包</span>
+                    <span class="badge ok"><span class="dot"></span>已上架</span>
+                  </div>
+                  <div class="ent-meta"><span>起价 ¥128 · 最高 1200 万</span><span>8 模型 · 2 档 · 90 天</span></div>
+                  <div class="ent-meta"><span>版本 v3 已上架</span><span style="margin-left:auto">调整包 →</span></div>
+                </div>
+                <div class="ent-card">
+                  <div class="ent-head">
+                    <span class="eh-title">图像创作包</span>
+                    <span class="badge warn"><span class="dot"></span>v4 待审核</span>
+                  </div>
+                  <div class="ent-meta"><span>连接检查已通过 · 排队审核中</span></div>
+                  <div class="progress" style="background:var(--fill-2)"><i style="width:66%;background:var(--warn)"></i></div>
+                  <div class="ent-meta"><span>提交于 2 小时前 · 审核期间在售版本不受影响</span><span style="margin-left:auto">查看状态 →</span></div>
+                </div>
+                <div class="ent-card">
+                  <div class="ent-head">
+                    <span class="eh-title">长文本写作包</span>
+                    <span class="badge danger"><span class="dot"></span>v2 被驳回</span>
+                  </div>
+                  <div class="ent-meta"><span>驳回原因：gpt-5.2 上游返回了不同模型</span><span style="margin-left:auto;color:var(--link)">修复问题 →</span></div>
+                </div>
+              </div>
+              <div class="card" style="padding:var(--s-3) var(--s-4);display:flex;align-items:center;gap:12px">
+                <span class="t-footnote t-2" style="flex:1">卖家收入在钱包结算：待确认 ¥384 · 冻结中 ¥512 · 已结算 ¥2,048</span>
+                <span class="t-footnote" style="color:var(--link)">钱包流水 →</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂。主按钮（逛市场 / 创建 Token 包 / 状态机按钮）全部结构强调色。</span></div>
+      <div class="a-row"><span class="a-key">状态机</span><span>权益 <code>active → exhausted / expired / terminated</code>；临期 ≤7 天升橙。卖家包 <code>draft → testing → pending_review → approved / rejected</code>，版本通知条直达动作（Relist / Fix issues / View status / Adjust package——现状同一套状态机按钮语言）。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>分组行式托盘（≤10 行裁决）；<code>extended_seconds</code> 顺延与 <code>refunded_quota</code> 退款痕迹都绣在卡上；版本化铁律：新版本只影响未来买家，已购不变。卖家卡片的主按钮随状态变化，是少数允许「一卡一主钮」的地方（它们是不同对象）。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>分段置顶通栏、权益卡单列；行内「用量明细/修复问题」收进点行后的底部抽屉（行尾不塞按钮）。平板两列卡网格。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>现状买家卡<b>无任何操作</b>（无续购、无明细入口）——目标态补「用量明细」（跳用量日志按 pkg 过滤）与到期卡的「再购一档」；空白点记录在案：无订单列表/退款申请入口，本期不发明。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 说明卡 ═══════════════════════════════════════════ -->
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>购买流程的主线是「货架 → 票 → 门槛 → 成交 → 绑 Key」。品牌红只出现在两个资金时刻：滑动支付翻面（成交）与充值去支付（供血）；货架、票券、持有全部用结构强调色。规则不外挂在弹窗链上——勾选清单、倍率、分账说明都长在交易票本体里，一次看完再滑。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>微交互落点：<code>slide-confirm</code> 支付 · <code>elastic-search</code> 市场搜索 · <code>swim-pagination</code> 分页 · <code>tiered-button</code> 充值档位 · <code>gooey-nav</code> 购买/创建分段 · <code>number-reel</code> 余额入账。</li>
+        <li>包绑 Key 的 <code>pkg:&lt;id&gt;</code> 分组是 fail-closed 保留前缀，线框里全程标注——它是市场与计费系统的接缝。</li>
+        <li>实名门槛是插入弹层不是页面跳转，上下文（选档）不丢；认证版本 <code>2026-11-18.3</code> 前后端同号。</li>
+        <li>现状差距最大的三处：交易票合并勾选清单、余额不足前置拦截、买家卡补操作入口——其余沿用现有信息架构。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>slide-confirm 键盘等价（方向键 / End / 长按回车）与 aria-live 完成播报随组件落地；勾选清单是真 checkbox 不是图标。</li>
+        <li>状态不靠颜色单独区分：每个 badge 都有文字（生效中/待审核/被驳回/已过期）。</li>
+        <li>手机端抽屉 Grab 可拖收、Esc/ scrim 点击关闭焦点回到触发卡；触控目标全部 ≥44px。</li>
+        <li>减少动态：进度条与翻面直接呈现终态。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="shared/base.js"></script>
+</body>
+</html>

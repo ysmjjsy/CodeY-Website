@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数字滚轮 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 数字滚轮 number-reel ───────────────────────────────────
+   设计稿：控制台里会变的数字不是一个文本替换，是一组机械滚轮。
+   每一位的数字带 0–9 转三圈，滚动永远在原地换行：增大时旧数字向上滚出、
+   新数字从下方进，减小时反向；进位像机械计数器一样传播——
+   个位先动，十位晚 60ms，依次类推。窗口上下边缘有遮罩，滚进滚出带景深。
+   移植自 CodeY 桌面端同名组件（Web 落点：钱包余额、用量统计、配额数字）。
+   Web 裁决：大盘统计数字入场只滚一次，不做常驻滚动——
+   之后的数值变化只在变化发生的位上滚。 */
+
+.reel-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  width: min(360px, 100%);
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-l);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-1);
+}
+
+.reel-info { flex: 1; min-width: 0; }
+.reel-label { font: var(--type-caption); color: var(--text-3); }
+.reel-value {
+  margin-top: 2px;
+  font: var(--type-title-2);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-1);
+  display: flex;
+  align-items: baseline;
+}
+.reel-unit {
+  font: var(--type-caption);
+  color: var(--text-3);
+  margin-left: 5px;
+}
+
+/* 每一位：窗口只露一行，数字带在里面上下滚 */
+.reel-digit {
+  display: inline-block;
+  height: 28px; /* 与 type-title-2 的行高一致 */
+  overflow: hidden;
+  vertical-align: top;
+  /* 上下边缘轻微遮罩，滚进滚出时有景深 */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
+}
+.reel-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+.reel-strip span {
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  display: block;
+  width: 0.62em;
+}
+
+.reel-actions { display: flex; gap: var(--s-2); flex: none; }
+.step-btn {
+  width: var(--h-m);
+  height: var(--h-m);
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--fill-1);
+  color: var(--text-1);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--dur-instant) var(--ease-standard), transform var(--spring-press);
+}
+.step-btn:hover { background: var(--fill-2); }
+.step-btn:active { background: var(--fill-3); transform: scale(var(--press-scale-s)); }
+.step-btn:disabled { color: var(--text-disabled); pointer-events: none; }
+/* 触屏语境：步进钮抬到 44px */
+[data-touch] .step-btn { width: var(--h-touch); height: var(--h-touch); }
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>数字滚轮</h1><span class="bar-sub">number-reel</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner">
+          <div class="reel-card" id="card">
+            <div class="reel-info">
+              <div class="reel-label">Token 余额</div>
+              <div class="reel-value" id="value" aria-live="polite">
+                <span class="reel-unit" style="order: 2">个</span>
+              </div>
+            </div>
+            <div class="reel-actions">
+              <button class="step-btn" id="minus" aria-label="减少 1 个">−</button>
+              <button class="step-btn" id="plus" aria-label="增加 1 个">＋</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <div class="demo-tools">
+    <button class="demo-btn" id="replay">重放入场滚动</button>
+    <button class="demo-btn" id="credit">模拟入账 +128</button>
+  </div>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>每一位是一个滚轮，数字带 0–9 转三圈，转到哪一格显示都一样。增大时沿正向滚、减小时反向，进位从个位往高位依次传播（级联 60ms/位）。滚进视口时从 0 入场滚到当前值——只滚这一次。连点步进钮时滚轮从当前真实位置接着滚，不跳回上一段动画的终点（每一位一个 motionValue）。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：钱包 Token 余额、用量页周总量、配额与限额数字。</li>
+        <li>Web 裁决：<strong>大盘统计数字入场只滚一次</strong>，不做常驻滚动；之后的数值变化只在变化发生的位上滚，没变的高位不动。</li>
+        <li>行高必须与字体行高一致（28px 对 type-title-2），否则滚带露半行。</li>
+        <li>位数按位数上限预留（本组件 4 位到 9999）；更长数值用千分位时分隔符不进滚轮。</li>
+        <li>（prototypes 阶段移植注：原型共享运行时 <code>PROTO.makeReel</code> 在建滚轮前清空宿主已有的静态数字文本——支持渐进增强写法（宿主先放可读数字，JS 就位后换成滚轮）；参考实现假定宿主为空容器。行高同样锁定 28px。）</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>滚轮本体 aria-hidden，完整数字由视觉隐藏行承载并 aria-live 播报——每次逻辑变化只报一次，不逐帧播报。</li>
+        <li>触屏语境步进钮抬到 44px，切手机档可见。</li>
+        <li>减少动态：数字直接换新值，无滚动无级联。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { animate, motionValue } = window.Motion
+  const { $, reduced, spring } = window.UIK
+
+  const card = $('#card')
+  const valueEl = $('#value')
+  const minusBtn = $('#minus')
+  const plusBtn = $('#plus')
+
+  const DIGITS = 4
+  const ROW = 28 // 与 .reel-strip span 的高度一致
+  const INITIAL = 1098
+  let balance = 0 // 入场滚到 INITIAL；之后 ±1 / +128 增减
+  // 每一位的连续位置：10–19 是中间一圈，向上滚加位置，向下滚减位置
+  const pos = []
+  const strips = []
+
+  // 数字带：0–9 转三圈，转到哪一格显示的都一样
+  function makeStrip() {
+    const strip = document.createElement('span')
+    strip.className = 'reel-strip'
+    strip.setAttribute('aria-hidden', 'true') // 数字由容器的隐藏行读
+    for (let r = 0; r < 3; r++) {
+      for (let d = 0; d < 10; d++) {
+        const cell = document.createElement('span')
+        cell.textContent = String(d)
+        strip.append(cell)
+      }
+    }
+    return strip
+  }
+
+  function digitAt(n, i) {
+    // i 从右往左数：0 是个位
+    return Math.floor(n / 10 ** i) % 10
+  }
+
+  // 建滚轮：strips[0] 是最高位（最左），strips[DIGITS-1] 是个位。
+  // 每次都插到最前面，所以最后建的一位落在最左——先建个位再建高位。
+  // 初始全部停在 0，等滚进视口再入场滚到真实值。
+  for (let fromRight = 0; fromRight < DIGITS; fromRight++) {
+    const box = document.createElement('span')
+    box.className = 'reel-digit'
+    const strip = makeStrip()
+    box.append(strip)
+    valueEl.insertBefore(box, valueEl.firstChild)
+    strips.unshift(strip)
+    pos.unshift(10) // 中间一圈的 0
+  }
+  // 读屏只读这一行完整数字，滚轮本身 aria-hidden
+  const srText = document.createElement('span')
+  srText.className = 'vh'
+  valueEl.append(srText)
+
+  function aria() {
+    srText.textContent = `${balance} 个`
+    minusBtn.disabled = balance <= 0
+    plusBtn.disabled = balance >= 9999
+  }
+
+  // 每一位一个 motionValue（单位是格，不是像素），滚轮被连点打断时
+  // 从当前真实位置接着滚，不会跳回上一段动画的终点
+  const mvs = []
+  const anims = []
+  for (let s = 0; s < DIGITS; s++) {
+    const mv = motionValue(pos[s])
+    mv.on('change', (v) => {
+      strips[s].style.transform = `translateY(${(-v * ROW).toFixed(2)}px)`
+    })
+    mvs.push(mv)
+    anims.push(null)
+    // motionValue 建的时候不触发 change，初始位置手动就位一次
+    strips[s].style.transform = `translateY(${-pos[s] * ROW}px)`
+  }
+
+  /** 把位置收编回中间一圈，下一次滚动方向才正确。 */
+  function normalize(s) {
+    if (pos[s] >= 20) pos[s] -= 10
+    else if (pos[s] < 10) pos[s] += 10
+    mvs[s].set(pos[s])
+  }
+
+  function render(target, dir) {
+    aria()
+    for (let s = 0; s < DIGITS; s++) {
+      const fromRight = DIGITS - 1 - s
+      const now = ((pos[s] % 10) + 10) % 10
+      const want = digitAt(target, fromRight)
+      if (now === want) continue
+      if (reduced()) {
+        if (anims[s]) anims[s].stop()
+        pos[s] = 10 + want
+        mvs[s].set(pos[s])
+        continue
+      }
+      // 沿总体方向滚到目标格，可能要跨圈
+      const steps = (want - now + 10) % 10
+      const dist = dir > 0 ? steps : steps - 10
+      const to = pos[s] + dist
+      pos[s] = to
+      // 级联：个位（最右）先动，越靠高位越晚
+      const delay = fromRight * 0.06
+      if (anims[s]) anims[s].stop() // 打断上一段，从当前位置接着滚
+      anims[s] = animate(mvs[s], to, { ...spring.toggle, delay })
+      anims[s].then(() => {
+        // 只在这一位最新的动画落地后收编，免得顶掉连点的新动画
+        if (pos[s] === to) normalize(s)
+      })
+    }
+  }
+
+  function step(d) {
+    const target = Math.max(0, Math.min(9999, balance + d))
+    if (target === balance) return
+    balance = target
+    render(target, d > 0 ? 1 : -1)
+  }
+
+  plusBtn.addEventListener('click', () => step(1))
+  minusBtn.addEventListener('click', () => step(-1))
+  $('#credit').addEventListener('click', () => step(128))
+
+  /** 入场滚动：从全 0 级联滚到当前余额。
+   *  Web 裁决大盘统计入场只滚一次——按钮重放仅作演示验证。 */
+  function entranceRoll() {
+    balance = INITIAL
+    // 全位收编回 0，再向目标滚
+    for (let s = 0; s < DIGITS; s++) {
+      if (anims[s]) anims[s].stop()
+      pos[s] = 10
+      mvs[s].set(pos[s])
+    }
+    render(INITIAL, 1)
+  }
+  $('#replay').addEventListener('click', entranceRoll)
+
+  // 滚进视口才滚入场（本页卡片居中，加载即触发；IntersectionObserver 不可用时下一帧补滚）
+  let entered = false
+  function enterOnce() {
+    if (entered) return
+    entered = true
+    entranceRoll()
+  }
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((en) => en.isIntersecting)) {
+          io.disconnect()
+          enterOnce()
+        }
+      },
+      { threshold: 0.4 },
+    )
+    io.observe(card)
+    // file:// 或隐藏页签里 IO 可能不发车，1s 兜底：永远隐形比少看动画更糟
+    setTimeout(enterOnce, 1000)
+  } else {
+    setTimeout(enterOnce, 60)
+  }
+
+  aria()
+})()
+</script>
+</body>
+</html>

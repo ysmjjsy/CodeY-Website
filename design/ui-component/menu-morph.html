@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>菜单变形 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 菜单变形 menu-morph ────────────────────────────────────
+   设计稿：窄屏导航收进一枚按钮。汉堡的三条线不是替换成 ×，是变成 ×：
+   上下两条各自旋转 45° 滑向中线，中间一条缩没；同一时刻菜单从按钮下面
+   长出来，菜单项依次落位。形变和生长的节奏是同步的。
+   移植自 CodeY 桌面端同名组件（那里是窄窗口的 Bot 列表抽屉钮）；
+   Web 落点：手机端导航胶囊的展开菜单（公开站导航 / 控制台分区）。 */
+
+.mm-wrap { position: relative; }
+
+.mm-btn {
+  display: grid;
+  place-items: center;
+  width: var(--h-m);
+  height: var(--h-m);
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--fill-1);
+  color: var(--text-1);
+  cursor: pointer;
+  transition: background-color var(--dur-instant) var(--ease-standard), transform var(--spring-press);
+}
+.mm-btn:hover { background: var(--fill-2); }
+.mm-btn:active { transform: scale(var(--press-scale-s)); }
+/* 触屏语境：按钮抬到 44px */
+[data-touch] .mm-btn { width: var(--h-touch); height: var(--h-touch); }
+
+.mm-icon { width: 18px; height: 18px; overflow: visible; }
+.mm-line {
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--spring-toggle), opacity var(--dur-fast) var(--ease-standard);
+}
+/* 上、下两条旋转滑向中线拼成 ×，中间一条缩没 */
+.mm-btn[aria-expanded="true"] .mm-line.top { transform: translateY(5px) rotate(45deg); }
+.mm-btn[aria-expanded="true"] .mm-line.mid { transform: scaleX(0); opacity: 0; }
+.mm-btn[aria-expanded="true"] .mm-line.bot { transform: translateY(-5px) rotate(-45deg); }
+
+/* 减少动态效果：线直接换位置 */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .mm-line { transition: none; }
+}
+[data-motion="reduce"] .mm-line { transition: none; }
+
+.mm-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0; /* 独立于 transform，不和进入动画抢 */
+  width: 208px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--glass-thick);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+  box-shadow: var(--shadow-2), var(--glass-edge);
+  transform-origin: top center;
+  z-index: var(--z-dropdown);
+}
+
+.mm-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: var(--h-m);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  font: var(--type-body);
+  color: var(--text-1);
+  cursor: pointer;
+  transition: background-color var(--dur-instant) var(--ease-standard);
+}
+.mm-item:hover { background: var(--fill-hover); }
+.mm-item:active { background: var(--fill-press); }
+/* 触屏语境：菜单项抬到 44px */
+[data-touch] .mm-item { height: var(--h-touch); }
+.mm-item .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+}
+.mm-item[aria-current="page"] .dot { background: var(--accent); }
+.mm-item .meta { margin-left: auto; font: var(--type-footnote); color: var(--text-2); }
+.mm-item .go { margin-left: auto; width: 13px; height: 13px; color: var(--text-3); }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>菜单变形</h1><span class="bar-sub">menu-morph</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner" style="min-height: 300px; justify-content: flex-start; padding-top: 40px">
+          <div class="mm-wrap">
+            <button class="mm-btn" id="mmBtn" type="button" aria-expanded="false" aria-controls="mmMenu" aria-label="展开导航菜单">
+              <svg class="mm-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="mm-line top" d="M5 7h14"></path>
+                <path class="mm-line mid" d="M5 12h14"></path>
+                <path class="mm-line bot" d="M5 17h14"></path>
+              </svg>
+            </button>
+            <div class="mm-menu" id="mmMenu" role="menu" aria-label="站点导航" hidden>
+              <button class="mm-item" type="button" role="menuitem" aria-current="page">
+                <i class="dot" aria-hidden="true"></i>产品<span class="go" aria-hidden="true"></span>
+              </button>
+              <button class="mm-item" type="button" role="menuitem">
+                <i class="dot" aria-hidden="true"></i>定价<span class="go" aria-hidden="true"></span>
+              </button>
+              <button class="mm-item" type="button" role="menuitem">
+                <i class="dot" aria-hidden="true"></i>文档<span class="go" aria-hidden="true"></span>
+              </button>
+              <button class="mm-item" type="button" role="menuitem">
+                <i class="dot" aria-hidden="true"></i>控制台<span class="go" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>窄屏的导航入口。汉堡变成 × 的三步——上线转 45° 滑向中线、中线缩没、下线转 −45° 滑向中线——与菜单从按钮下方长出来（M.enter 'menu'：y −4 / scale 0.96 弹回）严格同时发生；菜单项错开 30ms 依次落位。收起更快，菜单项不再逐个送行，整体退。桌面端原型这枚钮管窄窗口 Bot 列表，Web 端管手机导航。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：手机端公开站导航胶囊的展开菜单、控制台窄屏分区菜单。</li>
+        <li>当前分区用结构强调色小圆点标记（aria-current 同步），当前项不靠颜色单独区分——文字本身可读。</li>
+        <li>触屏语境按钮与菜单项都抬到 44px（切手机档可见），这正是它存在的原因。</li>
+        <li>菜单用 --glass-thick 浮层料（浮层件可用玻璃，落地玻璃只归浮层）。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>按钮 aria-expanded + aria-controls 挂菜单；菜单 role=menu，项 role=menuitem。</li>
+        <li>Esc 收起且焦点还回按钮；方向键在项间循环移动；点外面收起。</li>
+        <li>减少动态：三条线直接换位，菜单只淡入淡出，项不错落。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { animate, stagger } = window.Motion
+  const { $, $$, reduced, icon } = window.UIK
+  const M = window.CodeYMotion
+
+  const btn = $('#mmBtn')
+  const menu = $('#mmMenu')
+  const items = $$('.mm-item', menu)
+  let open = false
+  let animating = false
+
+  // 行尾的箭头提示（控制台项语义外的导向提示）
+  items.forEach((it) => {
+    const go = it.querySelector('.go')
+    if (go) go.replaceWith(icon('chevron-right', 'go'))
+  })
+
+  async function show() {
+    open = true
+    btn.setAttribute('aria-expanded', 'true')
+    btn.setAttribute('aria-label', '收起导航菜单')
+    menu.hidden = false
+    if (reduced()) {
+      await M.enter(menu, 'fade')
+      return
+    }
+    // 菜单生长和图标形变同步；菜单项错开 30ms 依次落位
+    M.enter(menu, 'menu')
+    animate(
+      items,
+      { opacity: [0, 1], y: [6, 0] },
+      { duration: 0.22, ease: M.ease.enter, delay: stagger(0.03, { startDelay: 0.04 }) },
+    )
+  }
+
+  async function hide() {
+    open = false
+    btn.setAttribute('aria-expanded', 'false')
+    btn.setAttribute('aria-label', '展开导航菜单')
+    if (reduced()) {
+      await M.exit(menu, 'fade')
+    } else {
+      // 收起更快；菜单项不再逐个送行，整体退
+      animate(items, { opacity: [1, 0] }, { duration: 0.1, ease: 'easeOut' })
+      await M.exit(menu, 'menu')
+    }
+    menu.hidden = true
+    items.forEach((it) => (it.style.opacity = ''))
+  }
+
+  async function toggle() {
+    if (animating) return
+    animating = true
+    if (open) await hide()
+    else await show()
+    animating = false
+  }
+
+  btn.addEventListener('click', toggle)
+
+  // Esc 收起并把焦点还给按钮；菜单里方向键上下移动
+  document.addEventListener('keydown', (e) => {
+    if (!open) return
+    if (e.key === 'Escape') {
+      toggle()
+      btn.focus()
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const at = items.indexOf(document.activeElement)
+      if (at === -1) return
+      e.preventDefault()
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      items[(at + step + items.length) % items.length].focus()
+    }
+  })
+
+  // 点菜单外面收起
+  document.addEventListener('pointerdown', (e) => {
+    if (!open || animating) return
+    if (!menu.contains(e.target) && !btn.contains(e.target)) toggle()
+  })
+
+  // 选中一项：收起菜单（demo 里把当前标记移过去，演示 aria-current 跟随）
+  items.forEach((it) =>
+    it.addEventListener('click', () => {
+      items.forEach((k) => k.removeAttribute('aria-current'))
+      it.setAttribute('aria-current', 'page')
+      toggle()
+    }),
+  )
+})()
+</script>
+</body>
+</html>

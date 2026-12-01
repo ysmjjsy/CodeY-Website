@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>粘性导航 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 粘性导航 gooey-nav ─────────────────────────────────────
+   设计稿：全站页签/分段切换。选中块不是滑过去，是淌过去——
+   出发时身后拖出一条粘性尾迹，到位时尾迹追上来，缩回一颗胶囊。
+   goo 滤镜只罩住指示块这一层，页签文字在滤镜外面，保持清晰。
+   移植自 CodeY 桌面端同名组件；Web 端裁决：所有导航与 Tab 切换一律用它，
+   唯一例外是 chart-tabs 内部分段（与图表数据变形编排耦合，见该组件页）。
+   市场筛选等转化语境可用 .gn-brand 变体：选中块翻成母品牌朱砂红。 */
+
+/* 浅色槽；选中块白底浮起 */
+.gn {
+  position: relative;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--r-full);
+  background: var(--fill-2);
+  max-width: 100%;
+}
+
+/* 液体层：只有这一层吃 goo 滤镜，文字绝不进来 */
+.gn-goo {
+  position: absolute;
+  inset: 0;
+  filter: url(#goo-gn);
+  pointer-events: none;
+}
+
+.gn-blob {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 26px;
+  border-radius: var(--r-full);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-control);
+  will-change: transform;
+}
+[data-theme="dark"] .gn-blob { background: var(--fill-3); box-shadow: none; }
+
+.gn-tabs {
+  position: relative;
+  display: flex;
+}
+.gn-tab {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  height: 26px;
+  padding: 0 14px;
+  border-radius: var(--r-full);
+  font: var(--type-footnote);
+  color: var(--text-2);
+  white-space: nowrap;
+  transition: color var(--dur-instant) var(--ease-standard);
+}
+.gn-tab:hover { color: var(--text-1); }
+/* 选中态两种模式都要染色：tablist 用 aria-selected，按钮组用 aria-pressed。
+   漏掉 aria-pressed 时选中文字沉在选中块底下（深色文字叠红/墨块，不可读）。 */
+.gn-tab[aria-selected="true"],
+.gn-tab[aria-pressed="true"] { color: var(--text-1); font-weight: 500; }
+
+/* 触屏语境：行高抬到 40px、字号上一档 */
+[data-touch] .gn-tab { height: 38px; font: var(--type-body-strong); }
+[data-touch] .gn-blob { height: 38px; }
+
+/* 品牌变体：市场/购买等转化语境的筛选分段，选中块翻朱砂。
+   一屏至多一处品牌填充——用它时页面不再有第二个红色主按钮。 */
+.gn-brand .gn-blob { background: var(--brand); box-shadow: none; }
+.gn-brand .gn-tab[aria-selected="true"],
+.gn-brand .gn-tab[aria-pressed="true"] { color: var(--on-brand); }
+
+/* 小号变体：辅助控制（图表维度切换等），不与标题争层级 */
+.gn.s { padding: 2px; }
+.gn.s .gn-tab { height: 22px; padding: 0 10px; font: var(--type-caption); font-weight: 500; }
+.gn.s .gn-blob { height: 22px; top: 2px; }
+
+/* 演示排版 */
+.gn-demo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-5);
+  width: 100%;
+}
+.gn-panel {
+  width: min(300px, 100%);
+  font: var(--type-footnote);
+  color: var(--text-2);
+  text-align: center;
+}
+.gn-variants {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+}
+.gn-variants .vl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gn-variants .vl > span {
+  font: var(--type-caption);
+  color: var(--text-3);
+  width: 4.5em;
+  text-align: right;
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>粘性导航</h1><span class="bar-sub">gooey-nav</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner">
+          <div class="gn-demo">
+            <div class="gn" data-gn id="gn-main">
+              <div class="gn-goo" aria-hidden="true">
+                <span class="gn-blob" data-role="main"></span>
+                <span class="gn-blob" data-role="tail"></span>
+              </div>
+              <div class="gn-tabs" role="tablist" aria-label="控制台用量视图">
+                <button class="gn-tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" tabindex="0">概览</button>
+                <button class="gn-tab" role="tab" id="tab-model" aria-controls="panel-model" aria-selected="false" tabindex="-1">按模型</button>
+                <button class="gn-tab" role="tab" id="tab-key" aria-controls="panel-key" aria-selected="false" tabindex="-1">按 Key</button>
+              </div>
+            </div>
+            <div class="gn-panels">
+              <div class="gn-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">近 7 天共用 128.4 万 tokens，环比上周下降 12%。</div>
+              <div class="gn-panel" role="tabpanel" id="panel-model" aria-labelledby="tab-model" hidden>claude-sonnet 占 58%，gpt-5 占 31%，其余 11%。</div>
+              <div class="gn-panel" role="tabpanel" id="panel-key" aria-labelledby="tab-key" hidden>生产 Key 消耗 96 万，测试 Key 消耗 32 万。</div>
+            </div>
+            <div class="gn-variants">
+              <div class="vl">
+                <span>小号 · 辅助</span>
+                <div class="gn s" data-gn>
+                  <div class="gn-goo" aria-hidden="true">
+                    <span class="gn-blob" data-role="main"></span>
+                    <span class="gn-blob" data-role="tail"></span>
+                  </div>
+                  <div class="gn-tabs" role="group" aria-label="时间范围">
+                    <button class="gn-tab" type="button" aria-pressed="false">近 7 天</button>
+                    <button class="gn-tab" type="button" aria-pressed="true">近 30 天</button>
+                  </div>
+                </div>
+              </div>
+              <div class="vl">
+                <span>品牌 · 市场</span>
+                <div class="gn gn-brand" data-gn>
+                  <div class="gn-goo" aria-hidden="true">
+                    <span class="gn-blob" data-role="main"></span>
+                    <span class="gn-blob" data-role="tail"></span>
+                  </div>
+                  <div class="gn-tabs" role="group" aria-label="Token 包筛选">
+                    <button class="gn-tab" type="button" aria-pressed="true">全部</button>
+                    <button class="gn-tab" type="button" aria-pressed="false">文本</button>
+                    <button class="gn-tab" type="button" aria-pressed="false">图像</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>全站页签与分段切换的唯一形态。选中块是两颗胶囊：主块用 <code>spring.toggle</code> 走得快，尾迹用 jelly 拖在后面，goo 滤镜（blur + alpha 阈值）在它们之间拉出粘连的颈；到位后轻轻压扁再回圆，像液体落定。文字层在滤镜之外，永远清晰。飞行途中改主意，液体半路改道——不打断式互斥。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：所有导航/Tab 切换（控制台页签、市场筛选、设置分段）。唯一例外：chart-tabs 内部分段（与图表变形编排耦合，裁决例外）。</li>
+        <li>变体：<code>.gn.s</code> 小号辅助控制靠右站；<code>.gn-brand</code> 只给转化语境筛选，与「一屏一个品牌红」规则互斥使用。</li>
+        <li>触屏语境行高 38px + 字号上一档；整体可横向滚动收纳时仍保持 44px 触达——触点落在整颗页签上。</li>
+        <li>（prototypes 阶段移植注：共享运行时给触屏档的 <code>.gn.s</code> 小号页签抬到 36px（验收先例：小号辅助件 ≥36px）——参考实现未规定 .gn.s 的触屏尺寸，22px 在手机上过小。）</li>
+        <li>goo 滤镜的 SVG defs 每页只挂一次；alpha 阈值会吃掉细线条，所以文字层必须在滤镜外。</li>
+        <li>（prototypes 阶段移植注：原型共享运行时 <code>PROTO.initGooeyNav</code> 的 tablist 探测放宽为「根元素或后代携带 <code>role="tablist"</code>」皆可——参考实现只查后代，若把 role 直接写在组件根上会走错分支导致面板不切换。）</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>真切换内容用 <code>role="tablist"</code> 模式（tab/tabpanel、方向键移动、roving tabindex）；纯筛选用 <code>aria-pressed</code> 按钮组。</li>
+        <li>减少动态：普通滑动，两颗一起走，快而不变形，无压扁回弹。</li>
+        <li>选中态有字重与颜色双重提示，不靠底色单独区分。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<!-- goo 滤镜定义：blur 提高 alpha 对比，两个靠近的圆角块之间长出粘连的颈 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="goo-gn">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"></feGaussianBlur>
+      <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 30 -14" result="goo"></feColorMatrix>
+      <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
+    </filter>
+  </defs>
+</svg>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { animate } = window.Motion
+  const { $$, reduced, spring, jelly } = window.UIK
+
+  // 每个 data-gn 轨道独立运转一份液体逻辑
+  $$('[data-gn]').forEach((gn) => {
+    const main = gn.querySelector('[data-role="main"]')
+    const tail = gn.querySelector('[data-role="tail"]')
+    const tabs = $$('.gn-tab', gn)
+
+    // 量出每个页签的位置和宽度（相对轨道左缘）
+    function measure() {
+      const base = gn.getBoundingClientRect()
+      return tabs.map((t) => {
+        const r = t.getBoundingClientRect()
+        return { x: r.left - base.left, w: r.width }
+      })
+    }
+    let geo = measure()
+
+    // 两颗胶囊各自的真值：位移、形变、动画。
+    // 主块用 toggle 弹簧走得快，尾迹用 jelly 弹簧拖在后面——
+    // 两者一分一合，goo 滤镜就在它们之间拉出粘连的颈。
+    const beads = [
+      { el: main, x: geo[0].x, sx: 1, sy: 1, anim: null },
+      { el: tail, x: geo[0].x, sx: 1, sy: 1, anim: null },
+    ]
+
+    function paint(b) {
+      b.el.style.transform = `translateX(${b.x}px) scale(${b.sx}, ${b.sy})`
+    }
+
+    function stopAnim(b) {
+      if (b.anim) {
+        b.anim.stop()
+        b.anim = null
+      }
+    }
+
+    /** 一颗胶囊淌向 tx。soft 用 jelly（尾迹），否则 toggle（主块）。 */
+    function slide(b, tx, soft, instant) {
+      stopAnim(b)
+      if (instant || reduced()) {
+        if (reduced() && !instant) {
+          // reduced 的普通滑动：两颗一起走，快而不变形
+          const x0 = b.x
+          b.anim = animate(x0, tx, {
+            duration: 0.15,
+            ease: [0.32, 0.72, 0, 1],
+            onUpdate: (v) => {
+              b.x = v
+              paint(b)
+            },
+          })
+        } else {
+          b.x = tx
+          paint(b)
+        }
+        return
+      }
+      const x0 = b.x
+      b.anim = animate(x0, tx, {
+        ...(soft ? jelly : spring.toggle),
+        onUpdate: (v) => {
+          b.x = v
+          paint(b)
+        },
+      })
+      return b.anim
+    }
+
+    /** 到位后的沉淀：轻轻压扁再回圆，像液体落定。 */
+    function settle(b) {
+      if (reduced()) return
+      animate(0, 1, {
+        duration: 0.3,
+        ease: 'easeOut',
+        onUpdate: (v) => {
+          // 先鼓后收：0→0.4 压扁，0.4→1 弹回
+          const k = v < 0.4 ? v / 0.4 : 1 - (v - 0.4) / 0.6
+          b.sx = 1 + 0.08 * k
+          b.sy = 1 - 0.1 * k
+          paint(b)
+        },
+      }).then(() => {
+        b.sx = 1
+        b.sy = 1
+        paint(b)
+      })
+    }
+
+    // 当前选中项：tablist 模式看 aria-selected，按钮组看 aria-pressed
+    function currentIndex() {
+      const i = tabs.findIndex((t) =>
+        t.getAttribute('aria-selected') === 'true' || t.getAttribute('aria-pressed') === 'true')
+      return Math.max(0, i)
+    }
+    let current = currentIndex()
+
+    // tablist 模式下每枚页签控制自己的 tabpanel
+    const isTablist = gn.querySelector('[role="tablist"]') !== null
+    const panels = isTablist
+      ? tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')))
+      : []
+
+    function setTab(i, instant) {
+      if (i === current && !instant) return
+      current = i
+      geo = measure() // 主题/字宽/触屏档可能变过，每次重新量
+      tabs.forEach((t, j) => {
+        if (t.hasAttribute('aria-selected')) {
+          t.setAttribute('aria-selected', String(j === i))
+          t.tabIndex = j === i ? 0 : -1
+        }
+        if (t.hasAttribute('aria-pressed')) {
+          t.setAttribute('aria-pressed', String(j === i))
+        }
+      })
+      panels.forEach((p, j) => {
+        if (p) p.hidden = j !== i
+      })
+      const tx = geo[i].x
+      const w = geo[i].w
+      main.style.width = `${w}px`
+      tail.style.width = `${w}px`
+      // 不打断式互斥：飞行途中改主意，slide 从当前真值接走，液体半路改道
+      const flight = slide(beads[0], tx, false, instant)
+      slide(beads[1], tx, true, instant)
+      if (flight && flight.then) flight.then(() => settle(beads[0]))
+    }
+
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => setTab(i))
+    })
+
+    // 键盘：方向键在页签之间移动
+    gn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault()
+        const dir = e.key === 'ArrowRight' ? 1 : -1
+        const next = Math.min(tabs.length - 1, Math.max(0, current + dir))
+        setTab(next)
+        tabs[next].focus()
+      }
+    })
+
+    // 触屏模拟切换会改变行高与字号：重排选中块，直接到位
+    window.addEventListener('uik-device', () => setTab(current, true))
+
+    // 初始：两颗胶囊落在选中页签上（第一帧直接到位）
+    main.style.width = `${geo[current].w}px`
+    tail.style.width = `${geo[current].w}px`
+    beads.forEach((b) => {
+      b.x = geo[current].x
+      paint(b)
+    })
+  })
+})()
+</script>
+</body>
+</html>

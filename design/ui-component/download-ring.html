@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下载圆环 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 下载圆环 download-ring ─────────────────────────────────
+   设计稿：下载与批量进度不是一根条，是一枚会收口成对勾的圆环。
+   下载中环从顶部顺时针生长（品牌朱砂），暂停时末端圆头轻轻呼吸；
+   完成瞬间圆环弹一下，中心滚动的百分比换成画出来的对勾；中断翻绯红错误态。
+   移植自 CodeY 桌面端同名组件。
+   品牌红在这里是「进度与选区」语义（design-direction §1 层 1 明确包含），
+   不是转化按钮，不与一屏一红冲突。 */
+
+.dl-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: min(360px, 100%);
+  padding: 12px 14px;
+  border-radius: var(--r-l);
+  background: var(--bg-group);
+}
+
+.file-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-m);
+  background: var(--fill-1);
+  color: var(--text-2);
+}
+.file-tile .icon { width: var(--icon-l); height: var(--icon-l); }
+
+.meta { flex: 1; min-width: 0; }
+.meta .name {
+  font: var(--type-body-strong);
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.meta .sub { font: var(--type-caption); color: var(--text-3); margin-top: 2px; }
+.meta .sub.err { color: var(--danger-text); }
+
+/* 圆环本体 */
+.ring-wrap {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  will-change: transform;
+}
+/* 触屏语境：环形按钮是可点的（暂停/继续），抬到 56px 并在卡片里放大间距 */
+[data-touch] .ring-wrap { width: 56px; height: 56px; }
+.ring-wrap svg { display: block; width: 100%; height: 100%; }
+
+.ring-track { stroke: var(--fill-2); }
+.ring-prog { stroke: var(--brand); transition: stroke var(--dur-fast) var(--ease-standard); }
+.ring-wrap.error .ring-prog { stroke: var(--danger); }
+
+.cap { fill: var(--brand); opacity: 0; transform-box: fill-box; transform-origin: center; }
+
+.check-path {
+  stroke: var(--ok);
+  stroke-width: 2.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+/* 中心内容：下载图标 / 百分比 / 警报，三层叠着交叉淡换 */
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.layer {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+.layer.pct {
+  font: var(--type-caption);
+  font-weight: 600;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.layer.dl { color: var(--text-3); }
+.layer.err { color: var(--danger); }
+.layer .icon { width: 17px; height: 17px; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>下载圆环</h1><span class="bar-sub">download-ring</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner">
+          <div class="dl-card">
+            <span class="file-tile"><i data-i="file-text"></i></span>
+            <div class="meta">
+              <div class="name">用量日志导出.csv</div>
+              <div class="sub" id="sub">24.8 MB</div>
+            </div>
+            <div class="ring-wrap" id="ring" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="ring-track" cx="32" cy="32" r="27" fill="none" stroke-width="5"></circle>
+                <circle class="ring-prog" id="prog" cx="32" cy="32" r="27" fill="none" stroke-width="5"
+                  stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="169.65"
+                  transform="rotate(-90 32 32)"></circle>
+                <circle class="cap" id="cap" cx="32" cy="5" r="4"></circle>
+                <path class="check-path" id="check" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"
+                  d="M22 33.5 28.5 40 43 24.5"></path>
+              </svg>
+              <span class="center">
+                <span class="layer dl"><i data-i="download"></i></span>
+                <span class="layer pct" id="pct">0%</span>
+                <span class="layer err"><i data-i="triangle-alert"></i></span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <div class="demo-tools">
+    <button class="demo-btn" id="action">下载</button>
+    <button class="demo-btn" id="fail" disabled>模拟中断</button>
+  </div>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>下载与批量进度。SVG circle stroke-dasharray 从顶部顺时针生长，中心百分比实时滚动；暂停时末端圆头呼吸（透明度 1↔0.35、scale 1↔1.45 mirror）；完成瞬间圆环 spring.pop 弹一下，对勾用 pathLength 画出来；中断翻绯红 + 警报图标，可从断点重试。速度带两条正弦抖动，像真实网络的起伏。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：日志导出下载、批量任务进度、桌面端下载页（用量导出、账单 PDF）。</li>
+        <li>品牌红是「进度与选区」语义——design-direction §1 明确包含，不与一屏一红冲突。</li>
+        <li>错误态绯红 + 警报图标 + 文字说明三重提示，不单靠红色。</li>
+        <li>用户中途重开时用代数守卫：画对勾的动画别再写——演示里完成瞬间重开可验证。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li><code>role="progressbar"</code> + aria-valuenow 实时同步；meta 行文字读进度。</li>
+        <li>减少动态：进度直接跳、无呼吸、无弹出；完成态对勾直接显形。</li>
+        <li>圆环是展示不是按钮——暂停/继续走旁边的文字按钮，不考核 44px。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { animate } = window.Motion
+  const { $, $$, reduced, spring, wait, hydrateIcons } = window.UIK
+
+  // <i data-i> 换成图标
+  hydrateIcons()
+
+  const wrap = $('#ring')
+  const prog = $('#prog')
+  const cap = $('#cap')
+  const check = $('#check')
+  const sub = $('#sub')
+  const actionBtn = $('#action')
+  const failBtn = $('#fail')
+  const layerDl = $('.layer.dl')
+  const layerPct = $('.layer.pct')
+  const layerErr = $('.layer.err')
+  const layers = [layerDl, layerPct, layerErr]
+
+  const R = 27
+  const CIRC = 169.65 // 2πr，r = 27
+  const TOTAL_MB = 24.8
+
+  let state = 'idle' // idle | run | pause | done | error
+  let p = 0
+  let raf = 0
+  let lastT = 0
+  let breatheCtrl = null
+
+  /** 中心三层交叉淡换：传入要显示的那层，其余退场。 */
+  function showLayer(el) {
+    for (const k of layers) {
+      const on = k === el
+      if (reduced()) {
+        k.style.opacity = on ? '1' : '0'
+      } else {
+        animate(k, { opacity: on ? 1 : 0, scale: on ? [0.7, 1] : 0.7 }, { duration: 0.16, ease: 'easeOut' })
+      }
+    }
+  }
+
+  function render() {
+    prog.setAttribute('stroke-dashoffset', String(CIRC * (1 - p)))
+    layerPct.textContent = `${Math.round(p * 100)}%`
+    wrap.setAttribute('aria-valuenow', String(Math.round(p * 100)))
+    if (state === 'run') sub.textContent = `已下载 ${(TOTAL_MB * p).toFixed(1)} MB`
+  }
+
+  /** 末端圆头的位置：从顶部（-90°）顺时针转过 p 圈。 */
+  function placeCap() {
+    const a = ((-90 + 360 * p) * Math.PI) / 180
+    cap.setAttribute('cx', String(32 + R * Math.cos(a)))
+    cap.setAttribute('cy', String(32 + R * Math.sin(a)))
+  }
+
+  function stopBreathe() {
+    if (breatheCtrl) {
+      breatheCtrl.stop()
+      breatheCtrl = null
+    }
+    cap.style.opacity = '0'
+  }
+
+  function startBreathe() {
+    placeCap()
+    if (reduced()) {
+      cap.style.opacity = '0.85'
+      return
+    }
+    cap.style.opacity = '1'
+    breatheCtrl = animate(
+      cap,
+      { opacity: [1, 0.35], scale: [1, 1.45] },
+      { duration: 0.9, ease: 'easeInOut', repeat: Infinity, repeatType: 'mirror' },
+    )
+  }
+
+  function tick(t) {
+    const dt = Math.min(0.05, (t - lastT) / 1000)
+    lastT = t
+    // 速度带两条正弦的抖动，像真实网络的起伏；满速约 6 秒下完
+    const sec = t / 1000
+    const mult = Math.max(0.35, 0.72 + 0.34 * Math.sin(sec * 2.3) + 0.18 * Math.sin(sec * 5.1 + 1.7))
+    p = Math.min(1, p + dt * 0.165 * mult)
+    render()
+    if (p >= 1) {
+      raf = 0
+      finish()
+      return
+    }
+    raf = requestAnimationFrame(tick)
+  }
+
+  function startLoop() {
+    if (raf) return
+    lastT = performance.now()
+    raf = requestAnimationFrame(tick)
+  }
+
+  function stopLoop() {
+    if (raf) cancelAnimationFrame(raf)
+    raf = 0
+  }
+
+  function setState(next) {
+    state = next
+    wrap.classList.toggle('error', next === 'error')
+    sub.classList.toggle('err', next === 'error')
+    failBtn.disabled = !(next === 'run' || next === 'pause')
+    actionBtn.textContent =
+      next === 'idle' ? '下载'
+      : next === 'run' ? '暂停'
+      : next === 'pause' ? '继续'
+      : next === 'done' ? '重新下载'
+      : '重试'
+  }
+
+  async function finish() {
+    stopLoop()
+    stopBreathe()
+    setState('done')
+    render()
+    sub.textContent = `已完成 · ${TOTAL_MB.toFixed(1)} MB`
+    if (reduced()) {
+      showLayer(null)
+      check.style.opacity = '1'
+      check.setAttribute('stroke-dashoffset', '0')
+      return
+    }
+    // 圆环弹一下，百分比退场，对勾画出来
+    animate(wrap, { scale: [1, 1.1, 1] }, spring.pop)
+    check.style.opacity = '1'
+    animate(1, 0, {
+      duration: 0.38,
+      delay: 0.14,
+      ease: [0.32, 0.72, 0, 1],
+      // 用户可能在画对勾的中途重新开始，那时别再写
+      onUpdate: (v) => {
+        if (state === 'done') check.setAttribute('stroke-dashoffset', String(v))
+      },
+    })
+    await wait(100)
+    // 对勾画在环心的 svg 里，百分比退掉就行；期间用户重新开始就别动
+    if (state === 'done') showLayer(null)
+  }
+
+  function reset() {
+    stopLoop()
+    stopBreathe()
+    p = 0
+    check.style.opacity = '0'
+    check.setAttribute('stroke-dashoffset', '1')
+    sub.textContent = `${TOTAL_MB.toFixed(1)} MB`
+    sub.classList.remove('err')
+    render()
+    setState('idle')
+    showLayer(layerDl)
+  }
+
+  actionBtn.addEventListener('click', () => {
+    if (state === 'idle') {
+      setState('run')
+      showLayer(layerPct)
+      startLoop()
+    } else if (state === 'run') {
+      stopLoop()
+      setState('pause')
+      sub.textContent = `已暂停 · ${(TOTAL_MB * p).toFixed(1)} / ${TOTAL_MB.toFixed(1)} MB`
+      startBreathe()
+    } else if (state === 'pause') {
+      stopBreathe()
+      setState('run')
+      startLoop()
+    } else if (state === 'done') {
+      reset()
+      setState('run')
+      showLayer(layerPct)
+      startLoop()
+    } else if (state === 'error') {
+      // 重试：从断点继续
+      setState('run')
+      showLayer(layerPct)
+      startLoop()
+    }
+  })
+
+  failBtn.addEventListener('click', () => {
+    if (state !== 'run' && state !== 'pause') return
+    stopLoop()
+    stopBreathe()
+    setState('error')
+    sub.textContent = '连接中断，下载失败'
+    showLayer(layerErr)
+  })
+
+  // 初始：中心显示下载图标
+  layerDl.style.opacity = '1'
+  render()
+})()
+</script>
+</body>
+</html>

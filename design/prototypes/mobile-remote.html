@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>移动端遥控 · CodeY 原型</title>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/proto.css">
+<style>
+/* mobile-remote 页私有：手机优先的产品使用面（青蓝作用域） */
+#shell-remote .stage-inner { max-width: 720px; }
+@media (min-width: 768px) {
+  #shell-remote .bottombar { display: none; }
+}
+.mr-nav { display: none; }
+@media (min-width: 768px) {
+  .mr-nav { display: flex; gap: 6px; align-items: center; }
+}
+.mr-nav .pn-link {
+  display: inline-flex; align-items: center;
+  height: 32px; padding: 0 12px;
+  border-radius: var(--r-full);
+  color: var(--text-2);
+  font: var(--type-body-strong);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  border: none; background: none;
+}
+.mr-nav .pn-link[aria-current="page"] { color: var(--text-1); background: var(--fill-1); }
+
+/* 设备与连接态 */
+.device-card { display: flex; align-items: center; gap: 10px; }
+.device-card .dc-icon {
+  width: 38px; height: 38px; border-radius: 11px;
+  background: var(--accent); color: var(--on-accent);
+  display: grid; place-items: center; flex: none;
+}
+.conn-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; display: inline-block; }
+.conn-dot.on { background: var(--ok-text, #2e9e5b); }
+.conn-dot.off { background: var(--warn); }
+.trust-note {
+  display: flex; gap: 7px; align-items: flex-start;
+  font: var(--type-caption); color: var(--text-3);
+  padding: 8px 10px;
+  border-radius: var(--r-m);
+  background: var(--bg-group);
+}
+.trust-note .icon { width: 13px; height: 13px; flex: none; margin-top: 1px; }
+
+/* 会话行 */
+.sess-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; background: none; padding: 10px 12px; border-radius: var(--r-m); cursor: pointer; color: var(--text-1); }
+.sess-row:hover { background: var(--fill-hover); }
+.sess-row .sr-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sess-row .sr-title { font: var(--type-body-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sess-row .sr-sub { font: var(--type-caption); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 时间线 */
+.tl-stage { display: flex; flex-direction: column; min-height: min(68vh, 620px); gap: 10px; }
+.tl-thread { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.msg .echo { display: flex; justify-content: flex-end; margin-top: 3px; font: var(--type-caption); font-size: 10px; }
+.msg .echo.ok { color: var(--ok-text, #2e9e5b); }
+.msg .echo.pending { color: var(--warn-text); }
+.qa-card {
+  border-radius: var(--r-l);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-control);
+  padding: 12px;
+  display: flex; flex-direction: column; gap: 8px;
+  max-width: 92%;
+}
+.qa-title { font: var(--type-body-strong); }
+.qa-body { font: var(--type-footnote); color: var(--text-2); }
+.qa-opts { display: flex; flex-direction: column; gap: 6px; }
+.qa-opt {
+  display: flex; flex-direction: column; gap: 1px;
+  border: none; border-radius: var(--r-m);
+  background: var(--fill-1);
+  padding: 8px 10px;
+  text-align: left; cursor: pointer;
+  color: var(--text-1);
+  font: var(--type-footnote);
+  transition: background var(--dur-instant);
+}
+.qa-opt:hover { background: var(--fill-2); }
+.qa-opt .qo-desc { font: var(--type-caption); color: var(--text-3); }
+.qa-opt.picked { background: color-mix(in srgb, var(--product) 16%, var(--fill-1)); outline: 1.5px solid var(--product); }
+.qa-answered-note { font: var(--type-caption); color: var(--text-3); }
+
+/* 输入舱 */
+.rc-input-row {
+  display: flex; align-items: center; gap: 8px;
+  border-radius: var(--r-full);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-control);
+  padding: 5px 5px 5px 14px;
+}
+.rc-input-row input { flex: 1; border: none; background: none; outline: none; color: var(--text-1); font: var(--type-body); min-height: 34px; }
+.rc-input-row input:focus { box-shadow: none; }
+.px-send {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: none; cursor: pointer;
+  background: var(--product); color: #fff;
+  display: grid; place-items: center; flex: none;
+  transition: transform var(--spring-press), filter var(--dur-instant);
+}
+.px-send:hover { filter: brightness(1.06); }
+.px-send:active { transform: scale(0.9); }
+.px-send .icon { width: 16px; height: 16px; }
+
+/* 审批卡 */
+.ap-card {
+  border-radius: var(--r-l);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-control);
+  padding: 12px;
+  display: flex; flex-direction: column; gap: 9px;
+}
+.ap-head { display: flex; align-items: center; gap: 8px; }
+.ap-tier { font: var(--type-caption); color: var(--warn-text); font-weight: 600; }
+.ap-tier.high { color: var(--danger-text); }
+.ap-title { font: var(--type-body-strong); flex: 1; min-width: 0; }
+.ap-body { font: var(--type-footnote); color: var(--text-2); }
+.ap-facts { display: flex; flex-direction: column; gap: 3px; border-radius: var(--r-m); background: var(--bg-group); padding: 8px 10px; }
+.ap-facts .af { display: flex; gap: 8px; font: var(--type-caption); }
+.ap-facts .af .k { color: var(--text-3); width: 60px; flex: none; }
+.ap-facts .af .v { color: var(--text-1); font-variant-numeric: tabular-nums; word-break: break-all; }
+.ap-actions { display: flex; gap: 8px; }
+.ap-actions .btn { flex: 1; }
+.ap-offline-note { font: var(--type-caption); color: var(--warn-text); display: flex; align-items: center; gap: 5px; }
+.ap-decided { font: var(--type-caption); font-weight: 600; }
+.ap-decided.ok { color: var(--ok-text, #2e9e5b); }
+.ap-decided.no { color: var(--danger-text); }
+.ap-decided.later { color: var(--text-3); font-weight: 400; }
+
+/* 发件箱 */
+.ob-row {
+  display: flex; align-items: center; gap: 8px;
+  font: var(--type-footnote); color: var(--text-2);
+  padding: 8px 10px; border-radius: var(--r-m);
+  background: var(--warn-tint);
+}
+.ob-item { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; }
+.ob-item .ob-text { flex: 1; min-width: 0; font: var(--type-footnote); color: var(--text-1); }
+.ob-item .ob-meta { font: var(--type-caption); color: var(--text-3); display: block; margin-top: 2px; }
+.ob-item .ob-ops { display: flex; gap: 4px; flex: none; }
+.ob-empty { padding: var(--s-5); text-align: center; color: var(--text-3); font: var(--type-body); }
+
+/* 配对 */
+.pair-qr {
+  width: 172px; height: 172px;
+  border-radius: var(--r-l);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-control);
+  margin: 0 auto;
+  display: grid; place-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.pair-qr svg { width: 140px; height: 140px; }
+.pair-steps { display: flex; flex-direction: column; gap: 10px; }
+.pair-step { display: flex; gap: 10px; align-items: flex-start; }
+.pair-step .ps-n {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--fill-2); color: var(--text-2);
+  font: var(--type-caption); font-weight: 600;
+  display: grid; place-items: center; flex: none;
+}
+.pair-step .ps-body { flex: 1; min-width: 0; font: var(--type-footnote); color: var(--text-1); }
+.pair-step .ps-body .ps-sub { font: var(--type-caption); color: var(--text-3); display: block; margin-top: 2px; }
+
+/* 青蓝产品按钮补充（与 proto.css [data-product] 契约一致） */
+[data-product="codey"] .btn.product { background: var(--product); color: #fff; }
+[data-product="codey"] .btn.product:hover { filter: brightness(1.06); }
+
+/* 演示离线开关位 */
+.demo-offline { display: flex; align-items: center; gap: 6px; font: var(--type-caption); color: var(--text-3); }
+
+/* 设备事实行 + 导航计数徽标（本页私有，console 页的同名件不共享） */
+.detail-rows { display: flex; flex-direction: column; }
+.detail-rows .dr { display: flex; gap: 10px; padding: 7px 0; font: var(--type-footnote); }
+.detail-rows .dr + .dr { box-shadow: 0 -0.5px 0 var(--border-1); }
+.detail-rows .dr .k { color: var(--text-3); width: 92px; flex: none; }
+.detail-rows .dr .v { flex: 1; min-width: 0; color: var(--text-1); }
+#ap-count-nav {
+  display: inline-grid; place-items: center;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: var(--r-full);
+  background: var(--warn-tint); color: var(--warn-text);
+  font-size: 10px; font-weight: 600;
+  vertical-align: 1px;
+}
+#ap-count-nav:empty { display: none; }
+</style>
+</head>
+<body>
+
+<div class="app" id="shell-remote" data-product="codey">
+  <header class="topbar">
+    <span class="crumb"><b>CodeY 遥控</b><span id="con-crumb">会话</span></span>
+    <span class="conn-dot on" id="conn-dot" role="img" aria-label="桌面在线"></span>
+    <nav class="mr-nav" aria-label="遥控导航">
+      <button class="pn-link" data-nav="sessions">会话</button>
+      <button class="pn-link" data-nav="approvals">审批<span class="count warn" id="ap-count-nav" style="margin-left:4px"></span></button>
+      <button class="pn-link" data-nav="outbox">发件箱</button>
+      <button class="pn-link" data-nav="device">设备</button>
+    </nav>
+    <span class="spacer"></span>
+    <span class="demo-offline" id="demo-offline" title="演示开关：模拟桌面离线">
+      <span>桌面离线</span>
+      <button class="el-sw" role="switch" aria-checked="false" id="offline-sw" aria-label="模拟桌面离线"><span class="thumb"></span></button>
+    </span>
+  </header>
+  <main class="stage" style="padding-left:var(--s-3);padding-right:var(--s-3)">
+    <div class="stage-inner">
+
+      <!-- ── 配对 ── -->
+      <section id="screen-pair" hidden>
+        <div style="display:flex;flex-direction:column;gap:14px;padding-top:10px">
+          <div style="text-align:center;display:flex;flex-direction:column;gap:6px">
+            <span class="t-title-2">把手机配对你的桌面</span>
+            <span class="t-footnote" style="color:var(--text-2)">配对必须当面完成——这是整个遥控体系的安全根基。</span>
+          </div>
+          <div class="pair-qr" role="img" aria-label="配对二维码示意（codey-pair: 前缀，5 分钟一次性）">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <rect width="100" height="100" fill="var(--bg-raised)"/>
+              <g fill="var(--text-1)">
+                <rect x="8" y="8" width="24" height="24" rx="2"/><rect x="14" y="14" width="12" height="12" fill="var(--bg-raised)"/>
+                <rect x="68" y="8" width="24" height="24" rx="2"/><rect x="74" y="14" width="12" height="12" fill="var(--bg-raised)"/>
+                <rect x="8" y="68" width="24" height="24" rx="2"/><rect x="14" y="74" width="12" height="12" fill="var(--bg-raised)"/>
+                <rect x="42" y="10" width="6" height="6"/><rect x="54" y="16" width="6" height="6"/><rect x="44" y="28" width="6" height="6"/>
+                <rect x="58" y="34" width="6" height="6"/><rect x="40" y="44" width="6" height="6"/><rect x="10" y="42" width="6" height="6"/>
+                <rect x="24" y="48" width="6" height="6"/><rect x="52" y="52" width="6" height="6"/><rect x="66" y="46" width="6" height="6"/>
+                <rect x="80" y="40" width="6" height="6"/><rect x="88" y="54" width="6" height="6"/><rect x="70" y="62" width="6" height="6"/>
+                <rect x="44" y="64" width="6" height="6"/><rect x="56" y="72" width="6" height="6"/><rect x="40" y="82" width="6" height="6"/>
+                <rect x="66" y="78" width="6" height="6"/><rect x="82" y="70" width="6" height="6"/><rect x="86" y="86" width="6" height="6"/>
+                <rect x="52" y="88" width="6" height="6"/><rect x="70" y="90" width="4" height="4"/>
+              </g>
+            </svg>
+          </div>
+          <div class="pair-steps">
+            <div class="pair-step" id="ps-scan">
+              <span class="ps-n">1</span>
+              <span class="ps-body">用<b>系统相机</b>扫桌面端「遥控配对」里的二维码<span class="ps-sub">配对码以 codey-pair: 开头，5 分钟内一次性有效。浏览器扫码能力参差，系统相机是最可靠路径。</span></span>
+            </div>
+            <div class="pair-step" id="ps-account">
+              <span class="ps-n">2</span>
+              <span class="ps-body">登录本站账号（已登录则自动跳过）<span class="ps-sub">登录只是门面——用来找到你的桌面。授权依据是设备私钥签名，不是账号会话。</span></span>
+            </div>
+            <div class="pair-step" id="ps-name">
+              <span class="ps-n">3</span>
+              <span class="ps-body">给这台设备起个名字
+                <span class="ps-sub" style="margin-top:6px">
+                  <input type="text" id="pair-name" placeholder="比如：我的 iPhone" autocomplete="off" style="width:100%;max-width:260px;min-height:40px;padding:0 11px;border:none;border-radius:var(--r-s);background:var(--fill-1)">
+                </span>
+              </span>
+            </div>
+          </div>
+          <button class="btn product" id="pair-confirm" style="width:100%">确认配对</button>
+          <div class="trust-note">
+            <i data-i="info"></i>
+            <span>设备私钥只存在这台手机的浏览器里，不出本机；丢失即重新配对，旧设备钥匙可从桌面端吊销。配对设备可以读时间线、发指令、答问、处理审批；<b>不能</b>动保险库、设置与权限规则——遥控面里根本没有这些入口。</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 会话列表 ── -->
+      <section id="screen-sessions" hidden>
+        <div class="card device-card" style="padding:12px 14px" id="device-line">
+          <span class="dc-icon"><i data-i="laptop"></i></span>
+          <div style="flex:1;min-width:0">
+            <div class="t-body-strong" id="dc-name">goya 的 MacBook Pro</div>
+            <div class="t-caption" style="color:var(--text-3)" id="dc-status">在线 · CodeY 0.9.4 · macOS 26.1</div>
+          </div>
+          <button class="btn s" data-go="device">设备</button>
+        </div>
+        <div class="trust-note">
+          <i data-i="info"></i>
+          <span id="snap-note">会话列表不是平台数据——是桌面在线时投影上来的快照。桌面在线 = 实时；离线 = 本地缓存 + 发件箱。中继只转发不存储，消息不端到端加密。</span>
+        </div>
+        <div class="tray" style="padding:6px" id="sess-list"></div>
+      </section>
+
+      <!-- ── 时间线 ── -->
+      <section id="screen-timeline" hidden>
+        <div class="tl-stage">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="btn-icon" data-go="sessions" aria-label="返回会话列表"><i data-i="arrow-left"></i></button>
+            <div style="flex:1;min-width:0">
+              <div class="t-body-strong" id="tl-title">修 payment 回调的验签</div>
+              <div class="t-caption" id="tl-status" style="color:var(--ok-text,#2e9e5b);font-size:10px">● 运行中 · 实时</div>
+            </div>
+            <span class="badge" style="font-size:10px">快照同频</span>
+          </div>
+          <div class="tl-thread" id="tl-thread"></div>
+          <div class="rc-input-row">
+            <input type="text" id="rc-text" placeholder="继续补充指令…" aria-label="指令输入">
+            <button class="px-send" id="rc-send" aria-label="发送"><i data-i="send"></i></button>
+          </div>
+          <div class="t-caption" style="color:var(--text-3);text-align:center;font-size:10px">一个 Bot 一条线程 · 指令排队到任务结束 · 每条指令带计数器签名，重放即拒</div>
+        </div>
+      </section>
+
+      <!-- ── 审批 ── -->
+      <section id="screen-approvals" hidden>
+        <div class="trust-note">
+          <i data-i="info"></i>
+          <span>审批卡从结构化事实渲染——模型输出不能供卡。远程决定发/付/控三类效应必须二次确认（step-up）。推送通知不携带内容，只会说「有审批待处理」。离线时审批不可决定：决定必须实时到达。</span>
+        </div>
+        <div id="ap-list" style="display:flex;flex-direction:column;gap:10px"></div>
+      </section>
+
+      <!-- ── 发件箱 ── -->
+      <section id="screen-outbox" hidden>
+        <div class="ob-row" id="ob-banner">
+          <i data-i="clock" style="width:14px;height:14px;flex:none"></i>
+          <span style="flex:1" id="ob-banner-text">桌面在线 · 指令即时送达，发件箱为空</span>
+        </div>
+        <div class="tray" style="padding:4px" id="ob-list"></div>
+        <div class="trust-note">
+          <i data-i="info"></i>
+          <span>排队内容本地可见、可撤回。<b>审批决定不进发件箱</b>——决定必须实时生效，混排会误导你以为已经生效。</span>
+        </div>
+      </section>
+
+      <!-- ── 设备 ── -->
+      <section id="screen-device" hidden>
+        <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+          <div class="device-card">
+            <span class="dc-icon"><i data-i="laptop"></i></span>
+            <div style="flex:1;min-width:0">
+              <div class="t-body-strong">goya 的 MacBook Pro</div>
+              <div class="t-caption" style="color:var(--text-3)">配对于 3 天前 · CodeY 0.9.4 · macOS 26.1</div>
+            </div>
+          </div>
+          <div class="detail-rows" id="device-facts"></div>
+        </div>
+        <div class="trust-note">
+          <i data-i="info"></i>
+          <span>中继只转发不存储；消息不端到端加密——中继运营者理论上可读内容，签名保的是「指挥权不可伪造」不是「内容不可见」。所以这里没有挂锁图标，也不写「加密」。</span>
+        </div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+          <span class="t-body-strong">本机钥匙</span>
+          <span class="t-footnote" style="color:var(--text-2)" id="dev-key-name">这台手机的设备私钥只存在浏览器里，不出本机。</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn s" id="dev-repair" style="flex:1">重新配对</button>
+            <button class="btn s" id="dev-revoke" style="flex:1;color:var(--danger-text)">吊销本机钥匙</button>
+          </div>
+          <span class="t-caption" style="color:var(--text-3)">吊销后这台手机立即失去指挥权；桌面端也可以随时吊销任何已配对设备。</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+  <nav class="bottombar" aria-label="遥控导航（底部）">
+    <button class="bb-item" data-nav="sessions"><i data-i="message-square"></i>会话</button>
+    <button class="bb-item" data-nav="approvals"><i data-i="shield-check"></i>审批<span class="bb-badge" id="ap-count-bb" hidden></span></button>
+    <button class="bb-item" data-nav="outbox"><i data-i="send"></i>发件箱</button>
+    <button class="bb-item" data-nav="device"><i data-i="smartphone"></i>设备</button>
+  </nav>
+</div>
+
+<!-- ══ 浮层：step-up 二次确认（底部抽屉）══════════════════ -->
+<div class="scrim morph" id="stepup-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="二次确认" style="width:min(400px,100%)">
+    <div class="morph-grab"></div>
+    <div class="modal-title" style="font-size:16px">付款类决定需要你在场</div>
+    <p class="modal-desc">私钥签名证明「是那台配对的手机」，passkey 证明「是你本人在按」——双因子各保一段。生产环境这里拉起系统 passkey；演示环境用按钮代替。</p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn product" id="stepup-passkey" style="width:100%">
+        <span style="display:inline-flex;align-items:center;gap:7px"><i data-i="scan-face" style="width:16px;height:16px"></i>用 passkey 确认</span>
+      </button>
+      <button class="btn" id="stepup-desktop" style="width:100%">回桌面再决定</button>
+      <button class="btn ghost" id="stepup-cancel" style="width:100%">取消</button>
+    </div>
+  </div>
+</div>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/proto.js"></script>
+<script src="shared/demo-data.js"></script>
+<script>
+(() => {
+  const P = window.PROTO
+  const D = window.DEMO
+  const { $, $$, wait, toast, reduced } = P
+
+  /* ══ 路由 ═════════════════════════════════════════════ */
+  const ROUTES = ['pair', 'sessions', 'timeline', 'approvals', 'outbox', 'device']
+  const CRUMBS = { pair: '配对', sessions: '会话', timeline: '时间线', approvals: '审批', outbox: '发件箱', device: '设备' }
+  function currentRoute() {
+    const h = window.location.hash.replace(/^#\/?/, '')
+    return ROUTES.includes(h) ? h : null
+  }
+  function go(name) { window.location.hash = `/${name}` }
+  function routeApply() {
+    const s = D.load()
+    let cur = currentRoute()
+    if (!cur) cur = s.paired ? 'sessions' : 'pair'
+    // 未配对只许看配对屏
+    if (!s.paired && cur !== 'pair') {
+      cur = 'pair'
+      history.replaceState(null, '', '#/pair')
+    }
+    if (s.paired && cur === 'pair') {
+      cur = 'sessions'
+      history.replaceState(null, '', '#/sessions')
+    }
+    $('#con-crumb').textContent = CRUMBS[cur]
+    P.syncNav('data-nav', cur)
+    ROUTES.forEach((r) => { $(`#screen-${r}`).hidden = r !== cur })
+    if (cur === 'sessions') renderSessions()
+    if (cur === 'timeline') renderTimeline()
+    if (cur === 'approvals') renderApprovals()
+    if (cur === 'outbox') renderOutbox()
+    if (cur === 'device') renderDevice()
+    const stage = $('.stage')
+    if (stage) stage.scrollTop = 0
+  }
+  window.addEventListener('hashchange', routeApply)
+  document.addEventListener('click', (e) => {
+    const nav = e.target.closest('[data-nav]')
+    if (nav) { go(nav.dataset.nav); return }
+    const g = e.target.closest('[data-go]')
+    if (g) go(g.dataset.go)
+  })
+
+  /* ══ 演示离线开关 ═════════════════════════════════════ */
+  const offSw = P.initElasticSwitch($('#offline-sw'), {
+    onChange(on) {
+      D.update((s) => { s.offline = on })
+      syncConn()
+      routeApply()
+      toast(on ? '演示：桌面已离线（快照只读，指令进排队）' : '演示：桌面重新上线', { icon: on ? 'wifi-off' : 'check' })
+    },
+  })
+  function syncConn() {
+    const off = D.load().offline
+    const dot = $('#conn-dot')
+    dot.classList.toggle('on', !off)
+    dot.classList.toggle('off', off)
+    dot.setAttribute('aria-label', off ? '桌面离线' : '桌面在线')
+    const st = $('#dc-status')
+    if (st) st.textContent = off ? '离线 · 展示本地缓存快照' : '在线 · CodeY 0.9.4 · macOS 26.1'
+    const tl = $('#tl-status')
+    if (tl) {
+      tl.textContent = off ? '○ 离线 · 只读快照' : '● 运行中 · 实时'
+      tl.style.color = off ? 'var(--warn-text)' : 'var(--ok-text,#2e9e5b)'
+    }
+  }
+
+  /* ══ 配对 ═════════════════════════════════════════════ */
+  $('#pair-confirm').addEventListener('click', async () => {
+    const name = $('#pair-name').value.trim() || '我的手机'
+    const btn = $('#pair-confirm')
+    btn.disabled = true
+    btn.textContent = '写入设备私钥…'
+    await wait(800)
+    D.update((s) => { s.paired = true; s.deviceName = name })
+    btn.disabled = false
+    btn.textContent = '确认配对'
+    toast(`已配对「${name}」——桌面端同步弹出「新设备已配对」`, { icon: 'monitor-smartphone' })
+    go('sessions')
+  })
+
+  /* ══ 会话列表 ═════════════════════════════════════════ */
+  const SESSIONS = [
+    { id: 's1', title: '修 payment 回调的验签', status: 'run', sub: '运行中 · 最后事件 21:05', live: true },
+    { id: 's2', title: '日志面板虚拟滚动改造', status: 'wait', sub: '等待你回答 1 个问题', question: true },
+    { id: 's3', title: '文档站的 getting-started 重写', status: 'done', sub: '已完成 · 昨天 23:41' },
+  ]
+  function renderSessions() {
+    const list = $('#sess-list')
+    list.textContent = ''
+    const off = D.load().offline
+    SESSIONS.forEach((sess) => {
+      const row = document.createElement('button')
+      row.className = 'sess-row'
+      row.type = 'button'
+      const badge = sess.status === 'run'
+        ? '<span class="badge ok"><span class="dot"></span>运行中</span>'
+        : sess.question
+          ? '<span class="badge warn"><span class="dot"></span>待答问</span>'
+          : '<span class="badge">已完成</span>'
+      row.innerHTML = `
+        <span class="sr-body">
+          <span class="sr-title">${sess.title}</span>
+          <span class="sr-sub">${off ? '快照 · 桌面离线前' : sess.sub}</span>
+        </span>${badge}`
+      row.addEventListener('click', () => go('timeline'))
+      P.rippleRow(row)
+      list.append(row)
+    })
+    syncConn()
+  }
+
+  /* ══ 时间线 ═══════════════════════════════════════════ */
+  let liveTimer = null
+  let liveAdded = 0
+  function renderTimeline() {
+    const thread = $('#tl-thread')
+    thread.textContent = ''
+    const state = D.load()
+    D.REMOTE.timeline.forEach((ev) => thread.append(renderEvent(ev, state)))
+    syncConn()
+    scrollBottom()
+    // 在线时模拟新事件到达（演示：最多 3 条）
+    if (liveTimer) { clearInterval(liveTimer); liveTimer = null }
+    liveAdded = 0
+    if (!state.offline) {
+      liveTimer = setInterval(() => {
+        if (currentRoute() !== 'timeline' || D.load().offline || liveAdded >= 3) {
+          clearInterval(liveTimer); liveTimer = null
+          return
+        }
+        liveAdded += 1
+        const extra = [
+          { kind: 'msg', who: 'bot', text: '验签修复完成，测试过了。现在改重试逻辑——你说写操作除外，所以只给读路径加指数退避。', time: '现在' },
+          { kind: 'msg', who: 'bot', text: '退避上限按你说的 30 秒封顶，base 500ms 翻倍。', time: '现在' },
+          { kind: 'msg', who: 'bot', text: '全部改完。跑了一遍完整测试：240 个过，0 个失败。可以回桌面看 diff。', time: '现在' },
+        ][liveAdded - 1]
+        if (!extra) return
+        const el = renderEvent(extra, D.load())
+        thread.append(el)
+        if (!reduced()) P.M.enter(el, 'message')
+        scrollFollow(el)
+      }, 6500)
+    }
+  }
+  function scrollBottom() {
+    const stage = $('.stage')
+    if (stage) stage.scrollTop = stage.scrollHeight
+  }
+  function scrollFollow(el) {
+    // 贴底才跟随（滚动契约收窄版）
+    const stage = $('.stage')
+    if (!stage) return
+    const nearBottom = stage.scrollHeight - stage.scrollTop - stage.clientHeight < 120
+    if (nearBottom) stage.scrollTop = stage.scrollHeight
+  }
+  function renderEvent(ev, state) {
+    if (ev.kind === 'msg') {
+      const m = document.createElement('div')
+      m.className = `msg ${ev.who}`
+      m.textContent = ev.text
+      return m
+    }
+    if (ev.kind === 'question') {
+      const card = document.createElement('div')
+      card.className = 'qa-card'
+      const answered = state.qa['q1']
+      card.innerHTML = `
+        <span class="qa-title">${ev.title}</span>
+        <span class="qa-body">${ev.body}</span>
+        <div class="qa-opts"></div>
+        ${answered ? '<span class="qa-answered-note">已回答——可以改主意，会按新答案续传</span>' : ''}`
+      const opts = $('.qa-opts', card)
+      ev.options.forEach((opt) => {
+        const b = document.createElement('button')
+        b.className = 'qa-opt' + (answered === opt.id ? ' picked' : '')
+        b.type = 'button'
+        b.innerHTML = `<b style="font-weight:500">${opt.label}</b><span class="qo-desc">${opt.desc}</span>`
+        b.addEventListener('click', () => answerQuestion(opt))
+        P.rippleRow(b)
+        opts.append(b)
+      })
+      return card
+    }
+    if (ev.kind === 'approval') {
+      const div = document.createElement('div')
+      div.className = 't-caption'
+      div.style.cssText = 'color:var(--text-3);text-align:center;padding:4px 0'
+      div.textContent = `${ev.time} · 新审批到达：${ev.title}（在「审批」页处理）`
+      return div
+    }
+    return document.createElement('div')
+  }
+  function answerQuestion(opt) {
+    const off = D.load().offline
+    D.update((s) => { s.qa.q1 = opt.id })
+    if (off) {
+      D.update((s) => { s.outbox.push({ id: `ob-${Date.now()}`, kind: '答问', text: `断线重连：${opt.label}`, time: D.fmt.nowTime() }) })
+      toast('已排队——桌面上线后按序送出', { icon: 'clock' })
+    } else {
+      toast(`已答：${opt.label}`, { icon: 'check' })
+    }
+    renderTimeline()
+    renderBadge()
+  }
+
+  // 输入：在线即时送达回声，离线进发件箱
+  async function sendInput() {
+    const v = $('#rc-text').value.trim()
+    if (!v) return
+    $('#rc-text').value = ''
+    const thread = $('#tl-thread')
+    const m = document.createElement('div')
+    m.className = 'msg user'
+    m.textContent = v
+    const echo = document.createElement('span')
+    echo.className = 'echo'
+    m.append(echo)
+    thread.append(m)
+    if (!reduced()) P.M.enter(m, 'message')
+    scrollBottom()
+    if (D.load().offline) {
+      echo.textContent = '◷ 排队中 · 入队'
+      echo.classList.add('pending')
+      D.update((s) => { s.outbox.push({ id: `ob-${Date.now()}`, kind: '指令', text: v, time: D.fmt.nowTime() }) })
+      toast('桌面离线——指令已进发件箱', { icon: 'clock' })
+    } else {
+      await wait(700)
+      echo.textContent = '✓ 已送达桌面'
+      echo.classList.add('ok')
+    }
+  }
+  $('#rc-send').addEventListener('click', sendInput)
+  $('#rc-text').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendInput()
+  })
+
+  /* ══ 审批 ═════════════════════════════════════════════ */
+  function pendingCount() {
+    const s = D.load()
+    return D.REMOTE.timeline.filter((e) => e.kind === 'approval' && !s.decisions[e.title]).length
+  }
+  function renderBadge() {
+    const n = pendingCount()
+    const bb = $('#ap-count-bb')
+    const nv = $('#ap-count-nav')
+    bb.hidden = n === 0
+    bb.textContent = String(n)
+    nv.textContent = n ? String(n) : ''
+  }
+  function renderApprovals() {
+    const list = $('#ap-list')
+    list.textContent = ''
+    const state = D.load()
+    const approvals = D.REMOTE.timeline.filter((e) => e.kind === 'approval')
+    if (!approvals.length) {
+      list.innerHTML = '<div class="ob-empty">没有待处理的审批。</div>'
+    }
+    approvals.forEach((ap) => {
+      const decided = state.decisions[ap.title]
+      const card = document.createElement('div')
+      card.className = 'ap-card'
+      const tierLabel = ap.tier === 'pay' ? '付款类 · 跨出本机' : '本机内效应'
+      const tierCls = ap.tier === 'pay' ? 'high' : ''
+      card.innerHTML = `
+        <div class="ap-head">
+          <span class="ap-tier ${tierCls}">${tierLabel}</span>
+          <span class="ap-title">${ap.title}</span>
+        </div>
+        <span class="ap-body">${ap.body}</span>
+        <div class="ap-facts">${ap.facts.map(([k, v]) => `<div class="af"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}</div>
+        <div class="ap-slot"></div>`
+      const slot = $('.ap-slot', card)
+      if (decided) {
+        const label = decided === 'allowed' ? '✓ 已允许（一次）' : decided === 'rejected' ? '✕ 已拒绝' : '◦ 回桌面再决定——手机端不再提醒'
+        slot.innerHTML = `<span class="ap-decided ${decided === 'allowed' ? 'ok' : decided === 'rejected' ? 'no' : 'later'}">${label}</span>`
+      } else if (state.offline) {
+        slot.innerHTML = `<span class="ap-offline-note"><i data-i="wifi-off" style="width:12px;height:12px"></i>桌面离线——审批不可决定（决定必须实时到达），快照只读</span>`
+      } else {
+        const row = document.createElement('div')
+        row.className = 'ap-actions'
+        const allow = document.createElement('button')
+        allow.className = 'btn product s'
+        allow.type = 'button'
+        allow.textContent = '允许一次'
+        allow.addEventListener('click', () => decide(ap, 'allow'))
+        const reject = document.createElement('button')
+        reject.className = 'btn s'
+        reject.type = 'button'
+        reject.style.color = 'var(--danger-text)'
+        reject.textContent = '拒绝'
+        reject.addEventListener('click', () => decide(ap, 'reject'))
+        row.append(allow, reject)
+        slot.append(row)
+        const later = document.createElement('button')
+        later.className = 'btn ghost s'
+        later.type = 'button'
+        later.style.width = '100%'
+        later.textContent = '回桌面再决定'
+        later.addEventListener('click', () => decide(ap, 'desktop'))
+        slot.append(later)
+      }
+      list.append(card)
+    })
+    P.hydrateIcons(list)
+    renderBadge()
+  }
+  let pendingDecision = null
+  function decide(ap, how) {
+    if (how === 'allow' && ap.tier === 'pay') {
+      // 付款类必须 step-up
+      pendingDecision = ap
+      P.openOverlay($('#stepup-scrim'))
+      return
+    }
+    applyDecision(ap, how)
+  }
+  function applyDecision(ap, how) {
+    D.update((s) => {
+      s.decisions[ap.title] = how === 'allow' ? 'allowed' : how === 'reject' ? 'rejected' : 'desktop'
+    })
+    if (how === 'allow') toast('已允许一次——决定实时送达桌面', { icon: 'shield-check' })
+    else if (how === 'reject') toast('已拒绝', { icon: 'octagon-x' })
+    else toast('好——这条审批在桌面端等你', { icon: 'monitor' })
+    renderApprovals()
+  }
+  $('#stepup-passkey').addEventListener('click', async () => {
+    const btn = $('#stepup-passkey')
+    btn.disabled = true
+    await wait(900) // 模拟 passkey 拉起
+    btn.disabled = false
+    P.closeTopOverlay()
+    if (pendingDecision) {
+      applyDecision(pendingDecision, 'allow')
+      pendingDecision = null
+    }
+  })
+  $('#stepup-desktop').addEventListener('click', () => {
+    P.closeTopOverlay()
+    if (pendingDecision) {
+      applyDecision(pendingDecision, 'desktop')
+      pendingDecision = null
+    }
+  })
+  $('#stepup-cancel').addEventListener('click', () => {
+    P.closeTopOverlay()
+    pendingDecision = null
+  })
+
+  /* ══ 发件箱 ═══════════════════════════════════════════ */
+  function renderOutbox() {
+    const state = D.load()
+    const off = state.offline
+    $('#ob-banner-text').textContent = off
+      ? '桌面离线 · 上线后按序送出'
+      : state.outbox.length ? '桌面在线——队列里的指令会逐条送达' : '桌面在线 · 指令即时送达，发件箱为空'
+    const list = $('#ob-list')
+    list.textContent = ''
+    if (!state.outbox.length) {
+      list.innerHTML = '<div class="ob-empty">发件箱是空的。<br>离线时发的指令与答问会排在这里。</div>'
+      return
+    }
+    state.outbox.forEach((item) => {
+      const row = document.createElement('div')
+      row.className = 'ob-item tr-row'
+      row.innerHTML = `
+        <span class="ob-text">${item.text}<span class="ob-meta">${item.kind} · ${item.time} · 计数器已签名</span></span>
+        <span class="ob-ops">
+          <button class="btn xs" data-op="retry">立即重试</button>
+          <button class="btn xs" data-op="recall" style="color:var(--danger-text)">撤回</button>
+        </span>`
+      row.querySelector('[data-op="retry"]').addEventListener('click', () => {
+        if (D.load().offline) {
+          toast('桌面还离线——上线后自动按序送出', { icon: 'wifi-off' })
+          return
+        }
+        D.update((s) => { s.outbox = s.outbox.filter((o) => o.id !== item.id) })
+        toast('已送达桌面', { icon: 'check' })
+        renderOutbox()
+      })
+      row.querySelector('[data-op="recall"]').addEventListener('click', () => {
+        D.update((s) => { s.outbox = s.outbox.filter((o) => o.id !== item.id) })
+        toast('已撤回——这条指令不会到达桌面', { icon: 'undo-2' })
+        renderOutbox()
+      })
+      list.append(row)
+    })
+  }
+
+  /* ══ 设备 ═════════════════════════════════════════════ */
+  function renderDevice() {
+    const s = D.load()
+    $('#dev-key-name').textContent = `「${s.deviceName || '我的手机'}」的设备私钥只存在浏览器里，不出本机。丢失即重新配对。`
+    $('#device-facts').innerHTML = [
+      ['链路', '手机 ⇄ 中继 ⇄ 桌面'],
+      ['中继职责', '只转发不存储'],
+      ['指令保护', '设备私钥签名 + 计数器（重放即拒）'],
+      ['内容可见性', '不端到端加密——中继运营者理论上可读'],
+      ['能做', '读时间线 · 发指令 · 答问 · 处理审批'],
+      ['不能做', '保险库 · 设置 · 权限规则（入口不存在）'],
+    ].map(([k, v]) => `<div class="dr"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')
+  }
+  $('#dev-repair').addEventListener('click', () => {
+    D.update((s) => { s.paired = false })
+    toast('已退出配对态——重新走一遍当面配对', { icon: 'qr-code' })
+    go('pair')
+  })
+  $('#dev-revoke').addEventListener('click', () => {
+    D.update((s) => { s.paired = false; s.deviceName = '' })
+    toast('本机钥匙已吊销——这台手机立即失去指挥权', { icon: 'shield-ban' })
+    go('pair')
+  })
+
+  /* ══ 启动 ═════════════════════════════════════════════ */
+  routeApply()
+  renderBadge()
+  syncConn()
+  P.mountDemoPill()
+  P.hydrateIcons()
+
+  window.__proto = { go, state: () => D.load(), renderTimeline }
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeGuys UI 系统 v1 · 标本</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+  /* ── 标本页自己的排版，不属于系统 ────────────────────────── */
+  @font-face {
+    font-family: "Public Sans Variable";
+    src: url("media/public-sans-latin-wght-normal.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  .spec-page { background: var(--bg-content); min-height: 100vh; }
+
+  /* 标本页顶栏 */
+  .spec-top {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; gap: 14px;
+    height: 56px; padding: 0 20px;
+    background: var(--glass-thick);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow: 0 0.5px 0 var(--border-1);
+  }
+  .spec-top .spec-brand { display: flex; align-items: center; gap: 9px; font: var(--type-headline); }
+  .spec-top .spec-brand img { width: 22px; height: 22px; border-radius: 6px; }
+  .spec-top nav { display: flex; gap: 2px; margin-left: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .spec-top nav::-webkit-scrollbar { display: none; }
+  .spec-top nav a {
+    flex: none;
+    font: var(--type-body-strong); color: var(--text-3);
+    padding: 5px 11px; border-radius: var(--r-full);
+  }
+  .spec-top nav a:hover { color: var(--text-1); background: var(--fill-hover); text-decoration: none; }
+  .spec-top nav a.on { color: var(--text-1); background: var(--fill-1); }
+
+  /* 主题三段滑杆（theme-slider 静态近似标本） */
+  .theme-slider {
+    display: flex; align-items: center; gap: 2px;
+    padding: 3px; border-radius: var(--r-full);
+    background: var(--fill-1);
+  }
+  .theme-slider button {
+    display: flex; align-items: center; justify-content: center;
+    width: 34px; height: 26px;
+    border: none; border-radius: var(--r-full);
+    background: transparent; color: var(--text-3);
+    cursor: pointer;
+    transition: background var(--spring-toggle), color var(--dur-instant), box-shadow var(--spring-toggle);
+  }
+  .theme-slider button svg { width: 15px; height: 15px; }
+  .theme-slider button[aria-pressed="true"] {
+    background: var(--bg-raised); color: var(--text-1);
+    box-shadow: var(--shadow-control);
+  }
+
+  /* 章节 */
+  .spec-sec { max-width: 1160px; margin: 0 auto; padding: 64px 24px 8px; }
+  .spec-sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+  .spec-sec-head h2 { font: var(--type-title-1); letter-spacing: -0.01em; margin: 0; }
+  .spec-sec-head .zh { font: var(--type-body); color: var(--text-3); }
+  .spec-sec > p { font: var(--type-body); color: var(--text-2); max-width: 680px; margin: 0 0 24px; }
+
+  /* 标本格子 */
+  .spec-block { margin-bottom: 32px; }
+  .spec-block > .spec-label {
+    font: var(--type-caption); font-weight: 500; color: var(--text-3);
+    margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .spec-label .tagline { color: var(--text-disabled); font-weight: 400; }
+  .spec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .spec-col { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+
+  /* 演示框：模拟真实容器 */
+  .demo {
+    border-radius: var(--r-xl);
+    background: var(--bg-window);
+    padding: 24px;
+    width: 100%;
+  }
+  .demo.dark-stage { background: var(--fill-1); }
+  .demo-center { display: flex; align-items: center; justify-content: center; }
+
+  /* 视口模拟框 */
+  .viewport {
+    border-radius: var(--r-l);
+    overflow: hidden;
+    background: var(--bg-content);
+    box-shadow: 0 0 0 0.5px var(--border-2);
+    position: relative;
+  }
+  .viewport .vp-note {
+    position: absolute; top: 8px; right: 10px; z-index: 5;
+    font: var(--type-caption); color: var(--text-3);
+    background: var(--glass-thick); padding: 2px 8px; border-radius: var(--r-full);
+  }
+  .vp-desktop { width: 100%; }
+  .vp-tablet { width: 768px; max-width: 100%; }
+  .vp-mobile { width: 375px; max-width: 100%; }
+  .vp-scroll { overflow-x: auto; scrollbar-width: thin; }
+
+  /* token 色板 */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; width: 100%; }
+  .swatch { display: flex; flex-direction: column; gap: 5px; }
+  .swatch .chip { height: 44px; border-radius: var(--r-m); box-shadow: inset 0 0 0 0.5px var(--border-1); }
+  .swatch .sw-name { font: var(--type-caption); color: var(--text-2); font-weight: 500; }
+  .swatch .sw-val { font: var(--type-caption); color: var(--text-3); font-family: var(--font-mono); font-size: 10px; }
+
+  /* 字号标本 */
+  .type-row { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 0.5px solid var(--border-1); width: 100%; }
+  .type-row:first-child { border-top: none; }
+  .type-row .type-meta { flex: none; width: 150px; font: var(--type-caption); color: var(--text-3); }
+
+  /* 移动端底部导航演示里的假内容 */
+  .fake-content { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .fake-line { height: 12px; border-radius: 6px; background: var(--fill-1); }
+
+  /* 页脚 */
+  .spec-foot { max-width: 1160px; margin: 0 auto; padding: 40px 24px 64px; font: var(--type-footnote); color: var(--text-3); }
+
+  /* 目录 anchor offset */
+  section[id] { scroll-margin-top: 72px; }
+
+  /* 表格演示容器宽度控制 */
+  .table-wide-frame { container-type: normal; }
+
+  /* 移动端菜单浮层演示 */
+  .mobile-menu-demo {
+    margin: 12px;
+    border-radius: var(--r-xl);
+    padding: 8px;
+    background: var(--glass-thick);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow: var(--shadow-2), var(--glass-edge);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .mobile-menu-demo .mm-link {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-radius: var(--r-l);
+    font: var(--type-headline); font-weight: 500; color: var(--text-1);
+    cursor: pointer;
+  }
+  .mobile-menu-demo .mm-link:hover { background: var(--fill-hover); }
+  .mobile-menu-demo .mm-link .t-caption { color: var(--text-3); }
+</style>
+</head>
+<body class="spec-page">
+
+<!-- ══ 标本页顶栏 ══════════════════════════════════════════ -->
+<header class="spec-top">
+  <div class="spec-brand">
+    <img src="media/codeguys.png" alt="CodeGuys">
+    <span>UI 系统 <span class="t-3" style="font-weight:400">v1</span></span>
+  </div>
+  <nav id="specNav">
+    <a href="#tokens">色彩与文字</a>
+    <a href="#buttons">按钮</a>
+    <a href="#forms">表单</a>
+    <a href="#cards">卡片与托盘</a>
+    <a href="#navs">导航三端</a>
+    <a href="#tables">数据表</a>
+    <a href="#overlays">浮层反馈</a>
+    <a href="#dataviz">数据呈现</a>
+    <a href="#marketing">公开站</a>
+    <a href="#product">CodeY 产品域</a>
+  </nav>
+  <div class="theme-slider" role="group" aria-label="主题" id="themeSlider">
+    <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    </button>
+    <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ══ 1. 色彩与文字 ═══════════════════════════════════════ -->
+<section class="spec-sec" id="tokens">
+  <div class="spec-sec-head"><h2>色彩与文字</h2><span class="zh">Tokens</span></div>
+  <p>色彩三层分工：朱砂红是 CodeGuys 母品牌色，只给首要转化；墨黑/暖白是结构强调色，承载控制台日常主操作；青蓝只属于链接、焦点与 CodeY 产品域。底盘与 CodeY 桌面端同源的石英中性灰——黑底留暖，白底去黄。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">品牌与强调 <span class="tagline">brand / accent / product</span></div>
+    <div class="swatches" id="swBrand"></div>
+  </div>
+  <div class="spec-block">
+    <div class="spec-label">石英中性底盘 <span class="tagline">bg / fill / text</span></div>
+    <div class="swatches" id="swNeutral"></div>
+  </div>
+  <div class="spec-block">
+    <div class="spec-label">状态色 <span class="tagline">危险是偏冷绯红，与品牌朱砂拉开色相</span></div>
+    <div class="swatches" id="swState"></div>
+  </div>
+
+  <div class="spec-block" style="margin-top:36px">
+    <div class="spec-label">字阶 <span class="tagline">display 系列属公开站，body 系属控制台</span></div>
+    <div class="demo">
+      <div class="type-row"><span class="type-meta">display-1 · 48/54</span><span class="t-display-1">统一接入 40+ 模型</span></div>
+      <div class="type-row"><span class="type-meta">display-2 · 36/42</span><span class="t-display-2">为开发者计量的每一 Token</span></div>
+      <div class="type-row"><span class="type-meta">title-1 · 28/34</span><span class="t-title-1">控制台概览</span></div>
+      <div class="type-row"><span class="type-meta">title-2 · 22/28</span><span class="t-title-2">本周用量</span></div>
+      <div class="type-row"><span class="type-meta">title-3 · 17/22</span><span class="t-title-3">Token 包详情</span></div>
+      <div class="type-row"><span class="type-meta">body-l · 16/26 公开站正文</span><span class="t-body-l">一个密钥接入全部主流模型，按真实用量计费。</span></div>
+      <div class="type-row"><span class="type-meta">body · 13/19 控制台正文</span><span class="t-body">sk-live-…密钥在创建时只完整展示一次，请妥善保存。</span></div>
+      <div class="type-row"><span class="type-meta">footnote · 12/16</span><span class="t-footnote t-2">2026-12-01 14:32 · 通过 claude-sonnet-5-5 消耗 1,204 tokens</span></div>
+      <div class="type-row"><span class="type-meta">caption · 11/14</span><span class="t-caption t-3">表头 · 角标 · 时间戳</span></div>
+      <div class="type-row"><span class="type-meta">数字 tabular-nums</span><span class="t-num" style="font-size:15px">¥3,260.00 · 18,442,104 tokens · 99.97%</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 2. 按钮 ═══════════════════════════════════════════ -->
+<section class="spec-sec" id="buttons">
+  <div class="spec-sec-head"><h2>按钮</h2><span class="zh">Buttons</span></div>
+  <p>胶囊形态，四种语义：品牌朱砂只给首要转化（一屏最多一个）；结构强调（墨黑/暖白）给控制台常规主操作；灰按钮与幽灵按钮给次级；危险绯红必须搭配明确动词。按下时弹簧微缩。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">语义层级 <span class="tagline">一个界面区域的视觉权重从上往下递减</span></div>
+    <div class="demo"><div class="spec-row">
+      <button class="btn brand">购买 Token 包</button>
+      <button class="btn accent">保存设置</button>
+      <button class="btn">导出记录</button>
+      <button class="btn ghost">取消</button>
+      <button class="btn danger">注销设备</button>
+      <button class="btn danger-solid">确认删除</button>
+    </div></div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">尺寸与状态</div>
+    <div class="demo"><div class="spec-col">
+      <div class="spec-row">
+        <button class="btn brand l">开始使用 CodeGuys</button>
+        <button class="btn brand">创建 API 密钥</button>
+        <button class="btn brand s">立即充值</button>
+        <button class="btn accent xs">标记已读</button>
+      </div>
+      <div class="spec-row">
+        <button class="btn brand" disabled>购买 Token 包</button>
+        <button class="btn" disabled>导出记录</button>
+        <button class="btn accent">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          新建密钥
+        </button>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">圆形图标按钮 <span class="tagline">hover 出填充，按下多缩一点</span></div>
+    <div class="demo"><div class="spec-row">
+      <button class="btn-icon" aria-label="搜索"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <button class="btn-icon" aria-label="通知"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M10.3 21a2 2 0 0 0 3.4 0"/></svg></button>
+      <button class="btn-icon" aria-label="复制"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+      <button class="btn-icon s" aria-label="更多"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+    </div></div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">真实语境：市场商品卡动作区 <span class="tagline">一屏一个品牌红</span></div>
+    <div class="demo"><div class="spec-row" style="align-items:stretch">
+      <div class="card" style="width:300px">
+        <div class="t-headline">Claude 全家桶 · 10M</div>
+        <div class="t-footnote t-3" style="margin-top:4px">由「蓝海算力」提供 · 30 天有效</div>
+        <div style="margin:14px 0 16px"><span class="price" style="font-size:24px">¥68.00<span class="unit"> / 10M tokens</span></span></div>
+        <div class="spec-row" style="gap:8px">
+          <button class="btn brand" style="flex:1">购买</button>
+          <button class="btn">详情</button>
+        </div>
+      </div>
+      <div class="card" style="width:300px">
+        <div class="t-headline">GPT 镜像 · 按量包</div>
+        <div class="t-footnote t-3" style="margin-top:4px">由「北极星」提供 · 90 天有效</div>
+        <div style="margin:14px 0 16px"><span class="price" style="font-size:24px">¥45.00<span class="unit"> / 5M tokens</span></span></div>
+        <div class="spec-row" style="gap:8px">
+          <button class="btn accent" style="flex:1">查看权益</button>
+          <button class="btn">对比</button>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ══ 3. 表单 ═══════════════════════════════════════════ -->
+<section class="spec-sec" id="forms">
+  <div class="spec-sec-head"><h2>表单与选择</h2><span class="zh">Forms</span></div>
+  <p>无描边填充式输入，聚焦时浮出水面并带青蓝焦点环；错误用文字说明且紧邻字段。开关轨道用品牌朱砂，分段选择是胶囊槽加白色滑块（gooey-nav 粘性指示块的静态近似）。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">输入框家族</div>
+    <div class="demo"><div class="spec-row" style="align-items:flex-start">
+      <div class="field" style="width:280px">
+        <label for="f1">密钥名称</label>
+        <input class="input" id="f1" placeholder="例如：生产环境主密钥">
+        <span class="hint">创建后可在列表中随时修改</span>
+      </div>
+      <div class="field" style="width:280px">
+        <label for="f2">充值金额</label>
+        <input class="input" id="f2" value="-50" aria-invalid="true">
+        <span class="error-text">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+          充值金额必须大于 0 元
+        </span>
+      </div>
+      <div class="field" style="width:280px">
+        <label>搜索模型</label>
+        <div class="search-box">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input placeholder="claude、gpt、gemini…">
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">开关 / 复选 / 单选 <span class="tagline">elastic-switch 的可拖拽弹簧版在 ui-component 移植后替换</span></div>
+    <div class="demo"><div class="spec-row" style="gap:28px">
+      <div class="spec-row" style="gap:10px">
+        <button class="switch" role="switch" aria-checked="true" aria-label="启用密钥"></button>
+        <span class="t-body">已启用</span>
+      </div>
+      <div class="spec-row" style="gap:10px">
+        <button class="switch" role="switch" aria-checked="false" aria-label="启用密钥"></button>
+        <span class="t-body t-3">已停用</span>
+      </div>
+      <div class="spec-row" style="gap:10px">
+        <input type="checkbox" class="checkbox" checked id="cb1"><label for="cb1" class="t-body">缓存命中计费</label>
+      </div>
+      <div class="spec-row" style="gap:10px">
+        <input type="radio" class="radio" name="r1" checked id="ra1"><label for="ra1" class="t-body">按量</label>
+        <input type="radio" class="radio" name="r1" id="ra2"><label for="ra2" class="t-body">按时间</label>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">分段选择 <span class="tagline">中性激活 / 品牌激活 / 小号辅助档</span></div>
+    <div class="demo"><div class="spec-col">
+      <div class="spec-row" style="gap:16px">
+        <div class="seg" role="tablist">
+          <button class="seg-item" role="tab" aria-selected="true">全部</button>
+          <button class="seg-item" role="tab" aria-selected="false">按量</button>
+          <button class="seg-item" role="tab" aria-selected="false">按时间</button>
+        </div>
+        <div class="seg brand" role="tablist">
+          <button class="seg-item" role="tab" aria-selected="true">卖家在售</button>
+          <button class="seg-item" role="tab" aria-selected="false">平台自营</button>
+        </div>
+      </div>
+      <div class="seg s" role="tablist">
+        <button class="seg-item" role="tab" aria-selected="false">近 7 天</button>
+        <button class="seg-item" role="tab" aria-selected="true">近 30 天</button>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ══ 4. 卡片与托盘 ═══════════════════════════════════════ -->
+<section class="spec-sec" id="cards">
+  <div class="spec-sec-head"><h2>卡片与托盘</h2><span class="zh">Cards &amp; Trays</span></div>
+  <p>无描边、无阴影的内容容器靠石英浅灰底色分层——这是与旧 Terminal Ledger 方向最大的形态差异。只有浮起来的东西（悬浮导航、菜单、弹窗、待办确认卡）才带阴影。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">分组托盘与行卡 <span class="tagline">设置页、Key 列表的标准容器</span></div>
+    <div class="demo">
+      <div class="tray" style="max-width:560px">
+        <div class="tray-title">API 密钥</div>
+        <div class="row-card interactive">
+          <div style="flex:1;min-width:0">
+            <div class="t-body-strong">生产环境主密钥</div>
+            <div class="t-footnote t-3 t-mono" style="margin-top:2px">sk-live-7f3a…e9c2 · 绑定「Claude 全家桶 · 10M」</div>
+          </div>
+          <span class="badge ok"><span class="dot"></span>使用中</span>
+          <button class="btn-icon s" aria-label="复制"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+        </div>
+        <div class="row-card interactive">
+          <div style="flex:1;min-width:0">
+            <div class="t-body-strong">测试密钥</div>
+            <div class="t-footnote t-3 t-mono" style="margin-top:2px">sk-test-2b8d…41aa · 钱包余额计费</div>
+          </div>
+          <span class="badge"><span class="dot" style="color:var(--text-disabled)"></span>已停用</span>
+          <button class="btn-icon s" aria-label="更多"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">设置分组行 <span class="tagline">行内只有 0.5px 呼吸线</span></div>
+    <div class="demo">
+      <div class="tray" style="max-width:560px;padding:4px">
+        <div class="card" style="background:var(--bg-content);border-radius:var(--r-l);padding:4px 6px">
+          <div class="set-row">
+            <div><div class="set-label">实名认证</div><div class="set-desc">购买 Token 包前需完成实名核验</div></div>
+            <span class="badge ok"><span class="dot"></span>已认证</span>
+          </div>
+          <div class="set-row">
+            <div><div class="set-label">两步验证</div><div class="set-desc">登录与敏感操作时额外验证</div></div>
+            <button class="switch" role="switch" aria-checked="true" aria-label="两步验证"></button>
+          </div>
+          <div class="set-row">
+            <div><div class="set-label">登录通知</div><div class="set-desc">新设备登录时邮件提醒</div></div>
+            <button class="switch" role="switch" aria-checked="false" aria-label="登录通知"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">徽标与状态 <span class="tagline">状态必须带文字或图标，橙色专属于「等你处理」</span></div>
+    <div class="demo"><div class="spec-row">
+      <span class="badge ok"><span class="dot"></span>运行中</span>
+      <span class="badge warn"><span class="dot"></span>待审核</span>
+      <span class="badge danger"><span class="dot"></span>已拒绝</span>
+      <span class="badge info"><span class="dot"></span>测试中</span>
+      <span class="badge brand">平台自营</span>
+      <span class="badge solid-brand">热销</span>
+      <span class="badge">已过期</span>
+    </div></div>
+  </div>
+</section>
+
+<!-- ══ 5. 导航三端 ═════════════════════════════════════════ -->
+<section class="spec-sec" id="navs">
+  <div class="spec-sec-head"><h2>导航三端</h2><span class="zh">Navigation</span></div>
+  <p>桌面端公开站是居中毛玻璃胶囊，控制台是安静侧栏配白滑块选中态；平板收成 68px 图标窄轨；手机端顶栏压缩、核心导航落到毛玻璃底部栏并留出安全区。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">桌面 · 公开站胶囊导航 <span class="tagline">玻璃只属于悬浮层</span></div>
+    <div class="demo">
+      <div class="viewport vp-desktop">
+        <div class="vp-scroll" style="background:var(--bg-window)"><div style="display:flex;justify-content:center;padding:14px 16px;min-width:880px">
+          <div class="nav-capsule">
+            <span class="nav-logo"><img src="media/codeguys.png" width="22" height="22" style="border-radius:6px" alt="">CodeGuys</span>
+            <a class="nav-link" aria-current="page">模型与价格</a>
+            <a class="nav-link">Token 包市场</a>
+            <a class="nav-link">产品</a>
+            <a class="nav-link">文档</a>
+            <span style="width:8px"></span>
+            <button class="btn ghost s">登录</button>
+            <button class="btn brand s">开始使用</button>
+          </div>
+        </div></div>
+        <div class="fake-content" style="background:var(--bg-content)">
+          <div class="fake-line" style="width:42%"></div>
+          <div class="fake-line" style="width:88%"></div>
+          <div class="fake-line" style="width:76%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">桌面 · 控制台侧栏 <span class="tagline">选中是浮起的白色滑块，不是左边条</span></div>
+    <div class="demo">
+      <div class="viewport vp-desktop" style="display:flex;min-height:340px">
+        <div class="side">
+          <div class="side-group-title">常用</div>
+          <div class="side-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3 4 7v14l5-4 6 4 5-4V3l-5 4-6-4ZM9 3v14M15 7v14"/></svg>Playground</div>
+          <div class="side-group-title">概览</div>
+          <div class="side-item" aria-current="page"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>总览</div>
+          <div class="side-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>模型看板</div>
+          <div class="side-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6"/></svg>用量日志</div>
+          <div class="side-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>我的 Token 包<span class="count">3</span></div>
+          <div class="side-group-title">账户</div>
+          <div class="side-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>钱包</div>
+          <div class="side-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 2 5 5-9 9H6v-5l9-9Z"/><path d="m13 4 5 5"/></svg>API 密钥</div>
+        </div>
+        <div style="flex:1;background:var(--bg-content);padding:22px">
+          <div class="fake-line" style="width:30%;height:16px"></div>
+          <div class="fake-line" style="width:90%;margin-top:12px"></div>
+          <div class="fake-line" style="width:82%"></div>
+          <div class="fake-line" style="width:64%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">平板 · 图标窄轨（768–1023px） <span class="tagline">点击可浮层展开完整导航</span></div>
+    <div class="demo">
+      <div class="vp-scroll">
+      <div class="viewport vp-tablet" style="display:flex;min-height:300px">
+        <div class="rail">
+          <button class="btn-icon" aria-current="page" aria-label="总览"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></button>
+          <button class="btn-icon" aria-label="模型看板"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></button>
+          <button class="btn-icon" aria-label="用量日志"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6"/></svg></button>
+          <button class="btn-icon" aria-label="钱包"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></button>
+          <button class="btn-icon" aria-label="设置"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
+        </div>
+        <div style="flex:1;background:var(--bg-content);padding:20px">
+          <div class="fake-line" style="width:34%;height:15px"></div>
+          <div class="spec-row" style="margin-top:14px;align-items:stretch">
+            <div class="stat" style="flex:1"><span class="stat-label">本周消耗</span><span class="stat-value t-num">2.4M</span><span class="stat-foot">tokens</span></div>
+            <div class="stat" style="flex:1"><span class="stat-label">余额</span><span class="stat-value t-num">¥326</span><span class="stat-foot"><span class="up">▲ 12%</span> 较上周</span></div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">手机 · 顶栏压缩 + 底部导航 + 菜单浮层 <span class="tagline">触控目标 ≥44px，安全区兜底</span></div>
+    <div class="demo">
+      <div class="vp-scroll">
+      <div style="display:flex;gap:32px;flex-wrap:wrap">
+        <div class="viewport vp-mobile" style="flex:none;width:375px">
+          <div style="display:flex;align-items:center;gap:8px;height:56px;padding:0 14px;background:var(--glass-thin);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter)">
+            <img src="media/codeguys.png" width="24" height="24" style="border-radius:7px" alt="">
+            <span class="t-headline" style="flex:1">CodeGuys</span>
+            <button class="btn-icon" aria-label="搜索"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+            <button class="btn-icon" aria-label="菜单"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+          </div>
+          <div class="fake-content" style="min-height:180px">
+            <div class="fake-line" style="width:52%;height:15px"></div>
+            <div class="fake-line" style="width:92%"></div>
+            <div class="fake-line" style="width:78%"></div>
+          </div>
+          <div class="bottombar">
+            <button class="bottombar-item" aria-current="page"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>总览</button>
+            <button class="bottombar-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>市场</button>
+            <button class="bottombar-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 2 5 5-9 9H6v-5l9-9Z"/><path d="m13 4 5 5"/></svg>密钥</button>
+            <button class="bottombar-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>我的</button>
+          </div>
+        </div>
+        <div class="viewport vp-mobile" style="flex:none;width:375px;background:var(--bg-window)">
+          <div class="vp-note">菜单浮层（毛玻璃）</div>
+          <div style="height:56px"></div>
+          <div class="mobile-menu-demo">
+            <div class="mm-link">模型与价格 <span class="t-caption">40+ 模型</span></div>
+            <div class="mm-link">Token 包市场 <span class="badge brand" style="height:18px">新</span></div>
+            <div class="mm-link">产品 <span class="t-caption">CodeY</span></div>
+            <div class="mm-link">文档</div>
+            <hr class="hairline" style="margin:6px 10px">
+            <div style="display:flex;gap:8px;padding:8px 10px 10px">
+              <button class="btn ghost" style="flex:1">登录</button>
+              <button class="btn brand" style="flex:1.4">开始使用</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 6. 数据表 ═══════════════════════════════════════════ -->
+<section class="spec-sec" id="tables">
+  <div class="spec-sec-head"><h2>数据表</h2><span class="zh">Soft-Tray Tables</span></div>
+  <p>软托盘式：容器是圆润托盘，表头无重底色、无竖线，行间只有 0.5px 呼吸线，数值列等宽数字右对齐。容器窄于 560px 时（容器查询）行自动转为结构化卡片，不做整表横滚。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">连续表式 · 桌面 <span class="tagline">日志、用户、审核队列</span></div>
+    <div class="demo">
+      <div class="vp-scroll">
+      <div class="tray" style="padding:6px;min-width:940px">
+        <div class="table-adaptive">
+        <div class="table-soft">
+          <table>
+            <thead><tr>
+              <th>时间</th><th>模型</th><th>密钥</th><th class="num">输入</th><th class="num">输出</th><th class="num">缓存命中</th><th class="num">费用</th><th>状态</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td data-th="时间" class="t-footnote t-2">12-01 14:32</td>
+                <td data-th="模型">claude-sonnet-5-5</td>
+                <td data-th="密钥" class="t-footnote t-3">生产主密钥</td>
+                <td data-th="输入" class="num t-num">1,204</td>
+                <td data-th="输出" class="num t-num">3,891</td>
+                <td data-th="缓存命中" class="num t-num t-3">8,412</td>
+                <td data-th="费用" class="num t-num">¥0.042</td>
+                <td data-th="状态"><span class="badge ok"><span class="dot"></span>成功</span></td>
+              </tr>
+              <tr>
+                <td data-th="时间" class="t-footnote t-2">12-01 14:28</td>
+                <td data-th="模型">gpt-5.2</td>
+                <td data-th="密钥" class="t-footnote t-3">生产主密钥</td>
+                <td data-th="输入" class="num t-num">2,310</td>
+                <td data-th="输出" class="num t-num">1,024</td>
+                <td data-th="缓存命中" class="num t-num t-3">—</td>
+                <td data-th="费用" class="num t-num">¥0.058</td>
+                <td data-th="状态"><span class="badge ok"><span class="dot"></span>成功</span></td>
+              </tr>
+              <tr>
+                <td data-th="时间" class="t-footnote t-2">12-01 14:11</td>
+                <td data-th="模型">claude-opus-5-5</td>
+                <td data-th="密钥" class="t-footnote t-3">测试密钥</td>
+                <td data-th="输入" class="num t-num">856</td>
+                <td data-th="输出" class="num t-num">—</td>
+                <td data-th="缓存命中" class="num t-num t-3">—</td>
+                <td data-th="费用" class="num t-num">¥0.000</td>
+                <td data-th="状态"><span class="badge danger"><span class="dot"></span>额度不足</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">同一表格 · 窄容器自动转卡片行 <span class="tagline">拖动浏览器或查看右侧 375px 模拟</span></div>
+    <div class="demo">
+      <div class="vp-scroll">
+      <div style="width:375px" class="viewport">
+        <div class="tray" style="padding:6px;border-radius:var(--r-l)">
+          <div class="table-adaptive">
+          <div class="table-soft">
+            <table>
+              <thead><tr><th>模型</th><th class="num">输入</th><th class="num">输出</th><th class="num">费用</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td data-th="模型">claude-sonnet-5-5</td>
+                  <td data-th="输入" class="num t-num">1,204</td>
+                  <td data-th="输出" class="num t-num">3,891</td>
+                  <td data-th="费用" class="num t-num">¥0.042</td>
+                </tr>
+                <tr>
+                  <td data-th="模型">gpt-5.2</td>
+                  <td data-th="输入" class="num t-num">2,310</td>
+                  <td data-th="输出" class="num t-num">1,024</td>
+                  <td data-th="费用" class="num t-num">¥0.058</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">分页 <span class="tagline">swim-pagination 游动版在 ui-component 移植后替换</span></div>
+    <div class="demo"><div class="spec-row">
+      <div class="pagination">
+        <button class="page-item" aria-label="上一页">‹</button>
+        <button class="page-item" aria-current="page">1</button>
+        <button class="page-item">2</button>
+        <button class="page-item">3</button>
+        <span class="t-caption t-3" style="padding:0 4px">…</span>
+        <button class="page-item">18</button>
+        <button class="page-item" aria-label="下一页">›</button>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ══ 7. 浮层反馈 ═════════════════════════════════════════ -->
+<section class="spec-sec" id="overlays">
+  <div class="spec-sec-head"><h2>浮层与反馈</h2><span class="zh">Overlays</span></div>
+  <p>弹窗实色大圆角，菜单与移动导航浮层用毛玻璃厚料，提示条是反色胶囊。底部抽屉是手机端详情与操作的归宿——所有桌面端 hover 才能看到的操作，在手机上都必须能在这里找到。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">确认弹窗 / 菜单 / 提示条 / 底部抽屉</div>
+    <div class="demo">
+      <div class="vp-scroll">
+      <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start">
+        <div class="modal" style="width:340px">
+          <div class="modal-title">撤销此密钥？</div>
+          <div class="modal-desc">「测试密钥」绑定的 Token 包权益将立即停止计费，已在进行的调用不受影响。此操作无法撤销。</div>
+          <div class="modal-actions">
+            <button class="btn ghost">取消</button>
+            <button class="btn danger-solid">确认撤销</button>
+          </div>
+        </div>
+        <div class="menu" style="width:220px">
+          <button class="menu-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制密钥</button>
+          <button class="menu-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 2 5 5-9 9H6v-5l9-9Z"/><path d="m13 4 5 5"/></svg>重命名</button>
+          <button class="menu-item"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>查看用量</button>
+          <hr class="hairline" style="margin:5px 8px">
+          <button class="menu-item danger"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>撤销密钥</button>
+        </div>
+        <div class="spec-col">
+          <span class="toast">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            密钥已复制到剪贴板
+          </span>
+          <span class="tooltip">每百万输入 tokens 的价格</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="skeleton" style="width:120px;height:14px"></div>
+            <div class="skeleton" style="width:64px;height:14px;border-radius:var(--r-full)"></div>
+          </div>
+        </div>
+        <div style="width:300px;background:var(--bg-window);border-radius:var(--r-l);padding:14px 14px 0">
+          <div class="sheet">
+            <div class="sheet-grab"></div>
+            <div class="t-headline">claude-sonnet-5-5</div>
+            <div class="t-footnote t-3" style="margin-top:2px">12-01 14:32 · 生产主密钥</div>
+            <div style="display:flex;justify-content:space-between;margin-top:14px" class="t-body">
+              <span class="t-2">输入 / 输出</span><span class="t-num">1,204 / 3,891</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:8px" class="t-body">
+              <span class="t-2">缓存命中</span><span class="t-num">8,412</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:8px" class="t-body">
+              <span class="t-2">费用</span><span class="price">¥0.042</span>
+            </div>
+            <button class="btn accent" style="width:100%;margin-top:16px">查看完整调用详情</button>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">空状态与加载 <span class="tagline">骨架结构匹配内容，空态给一个可行动的下一步</span></div>
+    <div class="demo">
+      <div class="tray" style="max-width:480px">
+        <div class="empty">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-disabled)" stroke-width="1.6" stroke-linecap="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+          <div class="empty-title">还没有 Token 包</div>
+          <div class="empty-desc">在市场挑选一个适合你的模型包，购买后绑定密钥即可按包计费。</div>
+          <button class="btn brand" style="margin-top:8px">去市场看看</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 8. 数据呈现 ═════════════════════════════════════════ -->
+<section class="spec-sec" id="dataviz">
+  <div class="spec-sec-head"><h2>数据呈现</h2><span class="zh">Data Visualization</span></div>
+  <p>统计格、热力图与图表继承 CodeY 已验证的规范：热力图是四分位等级而非线性比例（用量分布集中在中高段，线性标尺会糊成一片）；图表双序列固定朱砂 + 青蓝；数字不做常驻滚动特效。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">统计格 <span class="tagline">控制台概览的标准砖</span></div>
+    <div class="demo"><div class="spec-row" style="align-items:stretch">
+      <div class="stat" style="flex:1;min-width:160px">
+        <span class="stat-label">本周消耗</span>
+        <span class="stat-value">2.41M</span>
+        <span class="stat-foot">tokens · <span class="up">▲ 12.4%</span></span>
+      </div>
+      <div class="stat" style="flex:1;min-width:160px">
+        <span class="stat-label">缓存节省</span>
+        <span class="stat-value">812K</span>
+        <span class="stat-foot">缓存命中率 33.7%</span>
+      </div>
+      <div class="stat" style="flex:1;min-width:160px">
+        <span class="stat-label">钱包余额</span>
+        <span class="stat-value">¥326.00</span>
+        <span class="stat-foot">按当前节奏约可用 23 天</span>
+      </div>
+      <div class="stat" style="flex:1;min-width:160px">
+        <span class="stat-label">Token 包余量</span>
+        <span class="stat-value">6.8M</span>
+        <span class="stat-foot"><span class="down">▼ 到期剩 12 天</span></span>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">用量热力图（usage-heat 移植件） <span class="tagline">等级是四分位，lv0 只留给近零日</span></div>
+    <div class="demo">
+      <div class="chart-card" style="max-width:640px">
+        <div class="chart-head">
+          <span class="t-headline">近 16 周调用强度</span>
+          <span class="heat-legend">少 <i class="heat-cell" style="width:9px;height:9px"></i><i class="heat-cell" data-lv="1" style="width:9px;height:9px"></i><i class="heat-cell" data-lv="2" style="width:9px;height:9px"></i><i class="heat-cell" data-lv="3" style="width:9px;height:9px"></i><i class="heat-cell" data-lv="4" style="width:9px;height:9px"></i> 多</span>
+        </div>
+        <div class="heat" id="heatDemo"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">图表卡 <span class="tagline">柱状 / 趋势 / 转置表格三视图，小号 gooey 切换</span></div>
+    <div class="demo"><div class="spec-row" style="align-items:flex-start">
+      <div class="chart-card" style="flex:1;min-width:280px">
+        <div class="chart-head">
+          <span class="t-headline">每日消耗</span>
+          <div class="seg s">
+            <button class="seg-item" aria-selected="true">柱状</button>
+            <button class="seg-item" aria-selected="false">趋势</button>
+            <button class="seg-item" aria-selected="false">表格</button>
+          </div>
+        </div>
+        <div class="chart-bars">
+          <i class="bar" style="height:42%"></i><i class="bar" style="height:66%"></i><i class="bar" style="height:51%"></i><i class="bar cyan" style="height:78%"></i><i class="bar" style="height:60%"></i><i class="bar" style="height:88%"></i><i class="bar dim" style="height:30%"></i>
+        </div>
+        <div class="t-caption t-3" style="display:flex;justify-content:space-between;margin-top:8px"><span>周一</span><span>今天</span></div>
+      </div>
+      <div class="chart-card" style="flex:1;min-width:280px">
+        <div class="chart-head"><span class="t-headline">模型分布</span><span class="t-caption t-3">近 30 天</span></div>
+        <div class="spec-col" style="gap:10px;width:100%">
+          <div><div style="display:flex;justify-content:space-between;gap:10px" class="t-footnote"><span>claude-sonnet-5-5</span><span class="t-num">58%</span></div><div class="progress" style="margin-top:4px"><i style="width:58%"></i></div></div>
+          <div><div style="display:flex;justify-content:space-between;gap:10px" class="t-footnote"><span>gpt-5.2</span><span class="t-num">31%</span></div><div class="progress" style="margin-top:4px"><i style="width:31%;background:var(--product)"></i></div></div>
+          <div><div style="display:flex;justify-content:space-between;gap:10px" class="t-footnote"><span>gemini-3-pro</span><span class="t-num">11%</span></div><div class="progress" style="margin-top:4px"><i style="width:11%;background:var(--fill-3)"></i></div></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ══ 9. 公开站版面 ═══════════════════════════════════════ -->
+<section class="spec-sec" id="marketing">
+  <div class="spec-sec-head"><h2>公开站版面</h2><span class="zh">Marketing Surface</span></div>
+  <p>公开站密度：正文 16px、展示标题 clamp 响应式、区块留白 64–96px。朱砂红只出现在 Logo、章节眉批与唯一的首要转化按钮上，其余交给中性底盘的排版与留白。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">首屏 Hero <span class="tagline">干净画布，不用装饰网格与渐变</span></div>
+    <div class="demo" style="padding:56px 32px">
+      <div style="max-width:640px;display:flex;flex-direction:column;gap:18px;align-items:flex-start">
+        <span class="badge brand">统一模型接入平台</span>
+        <h1 class="hero-title" style="margin:0;font-size:clamp(30px,4.6vw,48px);line-height:1.12">一个密钥，<br>接入全部主流模型</h1>
+        <p class="hero-sub" style="margin:0;max-width:480px">CodeGuys 聚合 40+ 上游模型供应商，统一 API、统一计量、统一结算。按真实用量付费，每一 Token 都有回执。</p>
+        <div class="spec-row" style="margin-top:6px">
+          <button class="btn brand l">免费开始</button>
+          <button class="btn l">查看模型与价格</button>
+        </div>
+        <div class="t-footnote t-3">无需信用卡 · 注册即送 0.5M tokens 体验额度</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">章节眉批与卡片矩阵 <span class="tagline">产品能力区</span></div>
+    <div class="demo">
+      <div class="sec-head" style="margin-bottom:20px">
+        <span class="sec-kicker">平台能力</span>
+        <span class="t-title-1" style="font-size:clamp(24px,3vw,32px);line-height:1.2">接入、计量、市场，<br>一件事做完</span>
+      </div>
+      <div class="spec-row" style="align-items:stretch">
+        <div class="card" style="flex:1;min-width:220px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>
+          <div class="t-headline" style="margin-top:12px">统一网关</div>
+          <div class="t-body t-2" style="margin-top:6px;line-height:1.6">OpenAI 兼容协议，一行 baseURL 切换全部供应商，流式与多模态全支持。</div>
+        </div>
+        <div class="card" style="flex:1;min-width:220px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
+          <div class="t-headline" style="margin-top:12px">精细计量</div>
+          <div class="t-body t-2" style="margin-top:6px;line-height:1.6">输入、输出、缓存命中分别计量，每次调用一条回执，价格精确到分。</div>
+        </div>
+        <div class="card" style="flex:1;min-width:220px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+          <div class="t-headline" style="margin-top:12px">Token 包市场</div>
+          <div class="t-body t-2" style="margin-top:6px;line-height:1.6">卖家打包渠道与模型上架，买家按包计费，平台担保结算与超时赔付。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">开发者接入 <span class="tagline">三步 + 复制行</span></div>
+    <div class="demo">
+      <div class="spec-row" style="align-items:flex-start">
+        <div class="spec-col" style="flex:1;min-width:260px;gap:14px">
+          <div class="spec-row" style="gap:12px"><span class="avatar" style="background:var(--brand-tint);color:var(--on-brand-tint)">1</span><span class="t-body-l">注册并创建 API 密钥</span></div>
+          <div class="spec-row" style="gap:12px"><span class="avatar" style="background:var(--brand-tint);color:var(--on-brand-tint)">2</span><span class="t-body-l">把 baseURL 指向 CodeGuys</span></div>
+          <div class="spec-row" style="gap:12px"><span class="avatar" style="background:var(--brand-tint);color:var(--on-brand-tint)">3</span><span class="t-body-l">像调 OpenAI 一样调任意模型</span></div>
+        </div>
+        <div class="spec-col" style="flex:1.4;min-width:300px;gap:10px">
+          <div class="copyline"><code>export OPENAI_BASE_URL=https://api.codeguys.io/v1</code><button class="btn-icon s" aria-label="复制"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+          <div class="codeblock"><span class="c-kw">const</span> res = <span class="c-kw">await</span> client.chat.completions.<span class="c-fn">create</span>({
+  model: <span class="c-str">"claude-sonnet-5-5"</span>,  <span class="c-com">// 或任意已接入模型</span>
+  messages: [{ role: <span class="c-str">"user"</span>, content: <span class="c-str">"你好"</span> }],
+  stream: <span class="c-num">true</span>,
+})</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">页脚</div>
+    <div class="demo" style="padding:0;overflow:hidden">
+      <div class="footer" style="border-radius:0">
+        <div style="display:flex;gap:48px;flex-wrap:wrap;max-width:1000px;margin:0 auto">
+          <div style="flex:1.6;min-width:200px">
+            <div class="spec-row" style="gap:8px"><img src="media/codeguys.png" width="22" height="22" style="border-radius:6px" alt=""><span class="t-headline">CodeGuys</span></div>
+            <p class="t-footnote t-3" style="margin-top:10px;max-width:260px;line-height:1.7">统一模型接入与计量结算平台。CodeY 智能体桌面端由 CodeGuys 提供官方模型服务。</p>
+          </div>
+          <div style="flex:1;min-width:120px"><div class="footer-col-title">平台</div><a class="footer-link">模型与价格</a><a class="footer-link">Token 包市场</a><a class="footer-link">计费说明</a></div>
+          <div style="flex:1;min-width:120px"><div class="footer-col-title">产品</div><a class="footer-link">CodeY 桌面端</a><a class="footer-link">更新日志</a></div>
+          <div style="flex:1;min-width:120px"><div class="footer-col-title">支持</div><a class="footer-link">文档</a><a class="footer-link">服务状态</a><a class="footer-link">联系我们</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 10. CodeY 产品域 ═══════════════════════════════════ -->
+<section class="spec-sec" id="product" data-product="codey">
+  <div class="spec-sec-head"><h2>CodeY 产品域</h2><span class="zh">data-product="codey"</span></div>
+  <p>青蓝只在 CodeY 产品页与官网的 CodeY 模块内出现，搭配墨黑米白——访客从官网走到桌面端，视觉是接力的。产品卡是全站唯一的反色墨版舞台。</p>
+
+  <div class="spec-block">
+    <div class="spec-label">官网首页的「旗下产品 · CodeY」模块 <span class="tagline">墨版舞台 + 青蓝点缀</span></div>
+    <div class="demo">
+      <div class="product-codey" style="max-width:720px">
+        <div class="spec-row" style="gap:10px">
+          <img src="media/codey-logo.png" width="34" height="34" style="border-radius:9px" alt="">
+          <span style="font:var(--type-title-3)">CodeY</span>
+          <span class="badge" style="background:rgba(248,244,235,0.12);color:var(--stage-text)">桌面智能体</span>
+        </div>
+        <div style="font:var(--type-display-2);letter-spacing:var(--tracking-display);margin-top:18px;font-size:clamp(22px,3vw,32px);line-height:1.2">住在你电脑里的<br><span class="product-accent">AI 工作伙伴</span></div>
+        <p style="font:var(--type-body);opacity:0.75;margin-top:12px;max-width:440px;line-height:1.7">本地执行、多 Bot 协作、手机远程控制。官方模型由 CodeGuys 平台提供，开箱即用。</p>
+        <div class="spec-row" style="margin-top:20px">
+          <button class="btn l" style="background:var(--stage-text);color:var(--stage-bg)">下载 CodeY</button>
+          <button class="btn l" style="background:rgba(248,244,235,0.1);color:var(--stage-text)">了解详情</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec-block">
+    <div class="spec-label">同一块内容在非产品域 <span class="tagline">青蓝退场，回归中性，证明作用域有效</span></div>
+    <div class="demo" style="padding:20px 24px">
+      <p class="t-body t-2" style="margin:0">产品域外，界面里没有任何青蓝装饰——链接与焦点环除外。母品牌的朱砂红也极度克制：一屏一个首要转化按钮。其余一切交给石英灰的层次、排版和留白。</p>
+    </div>
+  </div>
+</section>
+
+<div class="spec-foot">
+  CodeGuys UI 系统 v1 · 2026-12-01 · 与 CodeY 桌面端同源的石英底盘、形态与动效语言；品牌色分层见 <span class="t-mono">design/design-direction.md</span>。本页所有组件仅引用语义 token，切换右上角主题可验证暗色全套映射。
+</div>
+
+<script src="specimen.js"></script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微交互组件库 · CodeGuys UI</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 组件目录页 ─────────────────────────────────────────────
+   15 个微交互的索引。每张卡一页：设计稿 + 参考实现 + 三端演示。 */
+
+.intro {
+  width: min(880px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.intro p { font: var(--type-body); color: var(--text-2); margin: 0; max-width: 640px; }
+.intro .upstream {
+  font: var(--type-footnote);
+  color: var(--text-3);
+}
+.intro .upstream a { color: var(--link); }
+
+.group-label {
+  width: min(880px, 100%);
+  font: var(--type-caption);
+  font-weight: 600;
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+  margin-top: var(--s-2);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(256px, 1fr));
+  gap: var(--s-3);
+  width: min(880px, 100%);
+}
+
+.card-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 12px;
+  border-radius: var(--r-l);
+  background: var(--bg-group);
+  text-decoration: none;
+  color: var(--text-1);
+  transition: background-color var(--dur-fast) var(--ease-standard), transform var(--spring-press);
+}
+.card-link:hover { background: var(--fill-hover); }
+.card-link:active { transform: scale(0.985); }
+
+.card-link .name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.card-link .zh { font: var(--type-body-strong); }
+.card-link .slug {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+}
+.card-link .desc {
+  font: var(--type-footnote);
+  color: var(--text-2);
+  margin: 0;
+}
+.card-link .go {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+  transition: color var(--dur-instant), transform var(--dur-fast) var(--ease-standard);
+}
+.card-link:hover .go { color: var(--text-1); transform: translate(1px, -1px); }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="../ui-system/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>UI 系统标本</a>
+  <div class="bar-title"><h1>微交互组件库</h1><span class="bar-sub">ui-component · 15</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <p>每个组件一页：设计稿、参考实现与三端尺寸演示，明暗两色、减少动态实时降级。颜色只引用 <code>../ui-system/tokens.css</code> 的语义 token；双击任意一页即可 file:// 直开。</p>
+    <p class="upstream">移植自 <a href="../../CodeY/design/ui-component/APPLICATIONS.md">CodeY 桌面端组件库</a>的 Web 适配版——桌面端专属组件（droplet-fusion、fan-cards 等）不在此列；各页「落地要点」记录 Web 侧裁决与偏离。</p>
+  </div>
+
+  <h2 class="group-label">主题与开关</h2>
+  <div class="cards">
+    <a class="card-link" href="theme-slider.html">
+      <span class="name-row"><span class="zh">主题滑杆</span><span class="slug">theme-slider</span></span>
+      <p class="desc">日月连续体的三态主题滑杆：光线收拢、阴影咬进来，不用三个图标。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="elastic-switch.html">
+      <span class="name-row"><span class="zh">弹性开关</span><span class="slug">elastic-switch</span></span>
+      <p class="desc">可拖可点的开关：捏扁、甩尾、惯性，像一颗有重量的珠子。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+  </div>
+
+  <h2 class="group-label">导航与检索</h2>
+  <div class="cards">
+    <a class="card-link" href="gooey-nav.html">
+      <span class="name-row"><span class="zh">粘液导航</span><span class="slug">gooey-nav</span></span>
+      <p class="desc">导航指示块是一滴会拉丝合并的粘液，主滴快、尾滴慢。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="elastic-search.html">
+      <span class="name-row"><span class="zh">弹性搜索</span><span class="slug">elastic-search</span></span>
+      <p class="desc">36px 圆钮原地长成 264px 胶囊输入框，scaleX 弹性展开不动宽度。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="menu-morph.html">
+      <span class="name-row"><span class="zh">菜单变形</span><span class="slug">menu-morph</span></span>
+      <p class="desc">汉堡三线变成 × 的同一时刻，菜单从按钮下面长出来。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="chart-tabs.html">
+      <span class="name-row"><span class="zh">图表页签</span><span class="slug">chart-tabs</span></span>
+      <p class="desc">表格/柱状/趋势三视图切换，数据随页签一起变形。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="swim-pagination.html">
+      <span class="name-row"><span class="zh">游动页码</span><span class="slug">swim-pagination</span></span>
+      <p class="desc">当前页的胶囊带着水感游过去，被越过的页码轻轻让开。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+  </div>
+
+  <h2 class="group-label">操作与确认</h2>
+  <div class="cards">
+    <a class="card-link" href="slide-confirm.html">
+      <span class="name-row"><span class="zh">滑动确认</span><span class="slug">slide-confirm</span></span>
+      <p class="desc">成交与不可逆操作的拖滑确认：滑到底轨道翻面才作数。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="tiered-button.html">
+      <span class="name-row"><span class="zh">分档按钮</span><span class="slug">tiered-button</span></span>
+      <p class="desc">台阶刻度填档、金额竖向滚动，长按直接归最低档。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="touch-ripple.html">
+      <span class="name-row"><span class="zh">触点涟漪</span><span class="slug">touch-ripple</span></span>
+      <p class="desc">关键操作行的触达强化：从指尖荡出一圈盖满整行的涟漪。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="ring-menu.html">
+      <span class="name-row"><span class="zh">环形菜单</span><span class="slug">ring-menu</span></span>
+      <p class="desc">行内快捷操作沿圆弧甩开成半环，贴底自动翻向上。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+  </div>
+
+  <h2 class="group-label">反馈与计量</h2>
+  <div class="cards">
+    <a class="card-link" href="bell-notify.html">
+      <span class="name-row"><span class="zh">消息铃铛</span><span class="slug">bell-notify</span></span>
+      <p class="desc">来消息时铃铛真的被敲响：铃身摆、铃锤慢半拍，橙色徽标弹出。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="download-ring.html">
+      <span class="name-row"><span class="zh">下载圆环</span><span class="slug">download-ring</span></span>
+      <p class="desc">进度环收口成对勾：暂停时末端圆头呼吸，中断翻绯红可断点重试。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="number-reel.html">
+      <span class="name-row"><span class="zh">数字滚轮</span><span class="slug">number-reel</span></span>
+      <p class="desc">余额与统计数字像机械计数器一样转，进位级联传播。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="card-link" href="usage-heat.html">
+      <span class="name-row"><span class="zh">用量热力</span><span class="slug">usage-heat</span></span>
+      <p class="desc">16 周用量热力图，秩四分位色阶，每天/每周/累计三维度。</p>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+  </div>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+</body>
+</html>

@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>控制台流程线框 · CodeGuys UI flows</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 控制台流程页局部件 ─────────────────────────────────── */
+
+/* 顶栏（控制台） */
+.con-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 var(--s-5);
+  background: var(--bg-content);
+  box-shadow: 0 0.5px 0 var(--border-1);
+  flex: none;
+}
+.con-topbar .crumb { font: var(--type-body-strong); color: var(--text-2); display: flex; gap: 6px; align-items: center; }
+.con-topbar .crumb b { color: var(--text-1); font-weight: 500; }
+.con-topbar .tb-ico {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--fill-1); flex: none;
+  display: grid; place-items: center;
+  color: var(--text-2);
+}
+
+/* 平板窄轨 */
+.rail68 {
+  width: 52px;
+  flex: none;
+  background: var(--bg-window);
+  padding: var(--s-3) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.rail68 .r-ico {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--text-2);
+}
+.rail68 .r-ico svg { width: 17px; height: 17px; }
+.rail68 .r-ico.on {
+  background: var(--bg-raised);
+  color: var(--text-1);
+  box-shadow: var(--shadow-control);
+}
+.rail68 .r-ico .rq {
+  width: 15px; height: 15px; border-radius: 5px;
+  background: var(--fill-2);
+}
+
+/* heatmap 静态近似（usage-heat 标准） */
+.heat-static {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 3px;
+  width: fit-content;
+}
+.heat-static i {
+  width: 9px; height: 9px;
+  border-radius: 2.5px;
+  background: var(--fill-2);
+}
+.heat-static i[data-lv="1"] { background: color-mix(in srgb, var(--brand) 22%, var(--fill-1)); }
+.heat-static i[data-lv="2"] { background: color-mix(in srgb, var(--brand) 45%, var(--fill-1)); }
+.heat-static i[data-lv="3"] { background: color-mix(in srgb, var(--brand) 70%, var(--fill-1)); }
+.heat-static i[data-lv="4"] { background: var(--brand); }
+
+/* chart 静态近似（chart-tabs 柱状视图） */
+.bars-static {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 90px;
+  padding: 4px 2px 0;
+}
+.bars-static i {
+  flex: 1;
+  max-width: 22px;
+  border-radius: 4px 4px 2px 2px;
+  background: var(--brand);
+  opacity: 0.85;
+}
+.bars-static i.dim { background: var(--fill-3); opacity: 1; }
+
+/* 筛选胶囊（移动端筛选收拢） */
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-full);
+  background: var(--fill-1);
+  font: var(--type-body-strong);
+  color: var(--text-1);
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>流程目录</a>
+  <div class="bar-title"><h1>控制台流程</h1><span class="bar-sub">console · 日常驾驶舱</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h2>控制台流程</h2>
+    <p>控制台是工作面不是转化面——全程结构强调色，没有品牌红。信息层级是逐级钻取：总览（够不够用）→ 用量统计（什么时候凶、花在哪儿）→ 用量日志（逐条明细）→ 单条详情（计费拆解）。导航骨架随端换形：桌面安静侧栏、平板 68px 窄轨、手机顶栏 + 玻璃底栏。</p>
+    <p class="facts">事实源：<code>hooks/use-sidebar-data.ts</code>（三组导航）· <code>features/dashboard/section-registry.tsx</code>（overview/models/flow/users）· <code>features/usage-logs/</code>（common/drawing/task + audit）· <code>components/layout/app-header.tsx</code>。目标态裁决：<code>usage-heat</code> + <code>chart-tabs</code> 为用量呈现标准件（design-direction §6.2）。</p>
+  </div>
+
+  <!-- ══ 信息层级总图 ═══════════════════════════════════════ -->
+  <section class="screen">
+    <div class="screen-head"><h3>钻取层级</h3><span class="zh">从大盘到单条的四级</span></div>
+    <div class="flowmap">
+      <span class="fm-node st-info">总览<b>够不够用</b><span class="sub">余额健康/24h/跑道天数</span></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+      <span class="fm-node">用量统计<b>花在哪儿</b><span class="sub">heat + chart-tabs</span></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+      <span class="fm-node">用量日志<b>逐条明细</b><span class="sub">连续表式</span></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+      <span class="fm-node st-mute">单条详情<b>计费拆解</b><span class="sub">抽屉</span></span>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key">旁路</span><span>审计日志（谁做了什么）与用量日志（花了多少）并列但不同源：审计按 scope 分 all/self，权限被吊销自动降级 self 并明示。管理员比用户多 channel/user 列、All/Only Mine 切换、性能健康面板。</span></div>
+      <div class="a-row"><span class="a-key">提醒</span><span>顶栏铃铛是公告/通知中心；导航项上的橙色计数留给「等待处理」——审核队列 pending 数（目标态新增，见审核流程屏 1）。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 1：导航骨架三端 ═════════════════════════════════ -->
+  <section class="screen" id="s1">
+    <div class="screen-head"><h3>屏 1 · 导航骨架：三端换形</h3><span class="route">_authenticated 布局</span><span class="zh">同一信息架构三种形态</span></div>
+    <p class="screen-desc">导航机制的全部差异集中在这一屏画完，后面各屏不再重复画壳。侧栏三组：常用 / 概览 / 账户与管理（按角色显隐）；顶栏是面包屑 + ⌘K 搜索 + 铃铛 + 主题 + 头像。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> ≥1024 · 侧栏 252</span>
+        <div class="vp vp-desktop" style="min-height:430px">
+          <div class="con-topbar">
+            <span class="crumb">控制台 / <b>总览</b></span>
+            <span style="flex:1"></span>
+            <span class="tb-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+            <span class="t-caption t-3">⌘K</span>
+            <span class="tb-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span>
+            <span class="ix">bell-notify</span>
+            <span class="avatar" style="width:28px;height:28px">林</span>
+          </div>
+          <div class="vp-body">
+            <div class="con-side" style="width:196px">
+              <div class="cs-group">常用</div>
+              <div class="cs-link"><span class="csq"></span>Playground</div>
+              <div class="cs-group">概览</div>
+              <div class="cs-link on"><span class="csq"></span>总览</div>
+              <div class="cs-link"><span class="csq"></span>模型看板</div>
+              <div class="cs-link"><span class="csq"></span>用量日志</div>
+              <div class="cs-link"><span class="csq"></span>审计日志</div>
+              <div class="cs-link"><span class="csq"></span>我的 Token 包<span style="margin-left:auto;font:var(--type-caption);color:var(--text-3)">3</span></div>
+              <div class="cs-link"><span class="csq"></span>我的渠道</div>
+              <div class="cs-group">管理</div>
+              <div class="cs-link"><span class="csq"></span>渠道</div>
+              <div class="cs-link"><span class="csq"></span>用户</div>
+              <div class="cs-link"><span class="csq"></span>包审核<span style="margin-left:auto"><span class="badge warn" style="height:18px;font-size:10px">4</span></span></div>
+              <div class="cs-link"><span class="csq"></span>实名审核<span style="margin-left:auto"><span class="badge warn" style="height:18px;font-size:10px">2</span></span></div>
+              <div class="cs-link"><span class="csq"></span>系统设置</div>
+            </div>
+            <div class="vp-stage">
+              <div class="fake-line strong" style="width:26%"></div>
+              <div style="display:flex;gap:10px">
+                <div class="fake-line" style="flex:1;height:64px;border-radius:var(--r-l)"></div>
+                <div class="fake-line" style="flex:1;height:64px;border-radius:var(--r-l)"></div>
+                <div class="fake-line" style="flex:1;height:64px;border-radius:var(--r-l)"></div>
+              </div>
+              <div class="fake-line" style="width:100%;height:120px;border-radius:var(--r-l)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>平板</b> 768–1023 · 窄轨 68 可浮层展开</span>
+        <div class="vp vp-tablet" style="min-height:430px;width:560px">
+          <div class="con-topbar">
+            <span class="crumb">控制台 / <b>总览</b></span>
+            <span style="flex:1"></span>
+            <span class="tb-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+            <span class="tb-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span>
+            <span class="avatar" style="width:28px;height:28px">林</span>
+          </div>
+          <div class="vp-body">
+            <div class="rail68">
+              <span class="r-ico"><span class="rq"></span></span>
+              <span class="r-ico on"><span class="rq"></span></span>
+              <span class="r-ico"><span class="rq"></span></span>
+              <span class="r-ico"><span class="rq"></span></span>
+              <span class="r-ico" style="margin-top:auto"><span class="rq"></span></span>
+            </div>
+            <div style="width:200px;flex:none;background:var(--glass-thick);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);box-shadow:var(--shadow-2),var(--glass-edge);border-radius:0 var(--r-l) var(--r-l) 0;padding:var(--s-3) var(--s-2);display:flex;flex-direction:column;gap:2px;z-index:var(--z-dropdown)">
+              <div class="cs-group" style="padding-top:4px">概览</div>
+              <div class="cs-link on"><span class="csq"></span>总览</div>
+              <div class="cs-link"><span class="csq"></span>模型看板</div>
+              <div class="cs-link"><span class="csq"></span>用量日志</div>
+              <div class="t-caption t-3" style="padding:8px 9px">窄轨点开分组浮层，选中后收起</div>
+            </div>
+            <div class="vp-stage">
+              <div class="fake-line strong" style="width:30%"></div>
+              <div class="fake-line" style="width:100%;height:56px;border-radius:var(--r-l)"></div>
+              <div class="fake-line" style="width:100%;height:56px;border-radius:var(--r-l)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> &lt;768 · 顶栏 + 玻璃底栏</span>
+        <div class="vp vp-mobile" style="min-height:430px">
+          <div class="m-topbar">
+            <span class="pn-logo"><i></i></span>
+            <span class="mt-title">总览</span>
+            <button class="btn-icon" aria-label="搜索"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+            <button class="btn-icon" aria-label="通知"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></button>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4)">
+            <div class="fake-line" style="width:100%;height:64px;border-radius:var(--r-l)"></div>
+            <div class="fake-line" style="width:100%;height:64px;border-radius:var(--r-l)"></div>
+            <div class="fake-line" style="width:100%;height:90px;border-radius:var(--r-l)"></div>
+          </div>
+          <div class="m-bottombar">
+            <span class="bb-item on"><span class="bb-ico"></span>总览</span>
+            <span class="bb-item"><span class="bb-ico"></span>市场</span>
+            <span class="bb-item"><span class="bb-ico"></span>密钥</span>
+            <span class="bb-item"><span class="bb-ico"></span>我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>控制台全程无朱砂——design-direction §1：结构强调色（墨黑/暖白）才是控制台常规主按钮，避免后台满屏通红。</span></div>
+      <div class="a-row"><span class="a-key dev">三端</span><span>桌面侧栏 252px 完整分组（管理组按 role≥ADMIN 显隐、系统设置 SUPER_ADMIN）；平板 68px 窄轨 + 点按浮层展开分组；手机底栏四席是<b>个人高频</b>（总览/市场/密钥/我的），管理队列从「我的」里进——重型管理不在手机底栏占席。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>系统设置是钻取式：进入后侧栏整体切换为嵌套视图，顶部「Back to Dashboard」，八类（站点/认证/计费/模型/请求策略/安全/控制台内容/运维）× 各若干 section；导航项计数徽标现状只有模型定价问题数——目标态补审核队列 pending 数（橙色，「在等你处理」语义）。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>bell-notify</code> 顶栏铃铛（公告+未读橙标）· <code>elastic-search</code> ⌘K 命令面板（内容即导航项）· <code>menu-morph</code> 手机端次级菜单。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 2：总览（老用户） ═══════════════════════════════ -->
+  <section class="screen" id="s2">
+    <div class="screen-head"><h3>屏 2 · 总览：余额健康与今日消耗</h3><span class="route">/dashboard/overview</span><span class="zh">控制台密度</span></div>
+    <p class="screen-desc">老用户的总览（setup guide 已收起）。核心问题是「够不够用」：余额健康度 + 跑道天数 + 24h 消耗火花线。设计规则「数据诚实」：不滚动、不遮数，未知就写暂无数据。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 880</span>
+        <div class="vp vp-desktop" style="min-height:430px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">概览</div>
+              <div class="cs-link on"><span class="csq"></span>总览</div>
+              <div class="cs-link"><span class="csq"></span>模型看板</div>
+              <div class="cs-link"><span class="csq"></span>用量日志</div>
+            </div>
+            <div class="vp-stage">
+              <div style="display:flex;gap:10px">
+                <div class="stat" style="flex:1.2"><span class="stat-label">余额</span><span class="stat-value t-num">¥326.00</span><span class="stat-foot"><span class="up">健康</span> · 预计可用 23 天</span></div>
+                <div class="stat" style="flex:1"><span class="stat-label">近 24h 消耗</span><span class="stat-value t-num">¥14.20</span><span class="stat-foot">火花线 12 桶</span></div>
+                <div class="stat" style="flex:1"><span class="stat-label">总请求</span><span class="stat-value t-num">3,412</span><span class="stat-foot">累计消耗 ¥1,204</span></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-head">
+                  <span class="t-headline">用量节奏 · 近 16 周</span>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <div class="seg s" role="group" aria-label="热力维度">
+                      <button class="seg-item" aria-selected="true">每天</button>
+                      <button class="seg-item" aria-selected="false">每周</button>
+                      <button class="seg-item" aria-selected="false">累计</button>
+                    </div>
+                    <span class="ix">usage-heat</span>
+                  </div>
+                </div>
+                <div class="heat-static" aria-hidden="true">
+                  <i></i><i data-lv="1"></i><i data-lv="2"></i><i data-lv="1"></i><i></i><i></i><i data-lv="1"></i>
+                  <i data-lv="2"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="2"></i><i data-lv="1"></i><i></i><i></i>
+                  <i data-lv="3"></i><i data-lv="4"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="2"></i><i data-lv="1"></i><i></i>
+                  <i data-lv="2"></i><i data-lv="3"></i><i data-lv="3"></i><i data-lv="4"></i><i data-lv="2"></i><i data-lv="1"></i><i></i>
+                  <i data-lv="1"></i><i data-lv="2"></i><i data-lv="4"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="1"></i><i></i>
+                  <i data-lv="2"></i><i data-lv="2"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="1"></i><i></i><i></i>
+                  <i data-lv="1"></i><i data-lv="1"></i><i data-lv="2"></i><i data-lv="1"></i><i data-lv="1"></i><i></i><i></i>
+                  <i></i><i data-lv="1"></i><i data-lv="1"></i><i data-lv="2"></i><i></i><i></i><i></i>
+                  <i data-lv="2"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="2"></i><i data-lv="1"></i><i></i><i></i>
+                  <i data-lv="3"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="1"></i><i></i>
+                  <i data-lv="2"></i><i data-lv="4"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="2"></i><i data-lv="1"></i><i></i>
+                  <i data-lv="1"></i><i data-lv="2"></i><i data-lv="2"></i><i data-lv="3"></i><i data-lv="2"></i><i></i><i></i>
+                  <i></i><i data-lv="1"></i><i data-lv="2"></i><i data-lv="1"></i><i></i><i></i><i></i>
+                  <i data-lv="1"></i><i data-lv="2"></i><i data-lv="1"></i><i data-lv="1"></i><i></i><i></i><i></i>
+                  <i data-lv="2"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="2"></i><i data-lv="1"></i><i></i><i></i>
+                  <i data-lv="3"></i><i data-lv="2"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="1"></i><i data-lv="1"></i><i></i>
+                </div>
+                <div class="t-caption t-3" style="margin-top:6px">四分位色阶 · 秩不是线性量程 · 点格子看当日明细</div>
+              </div>
+              <div style="display:flex;gap:10px">
+                <div class="card" style="flex:1;padding:var(--s-3) var(--s-4)"><span class="t-body-strong">公告</span><div class="t-footnote t-3" style="margin-top:3px">2 条平台更新</div></div>
+                <div class="card" style="flex:1;padding:var(--s-3) var(--s-4)"><span class="t-body-strong"> uptime 监控</span><div class="t-footnote t-3" style="margin-top:3px">全部正常</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 343</span>
+        <div class="vp vp-mobile" style="min-height:430px">
+          <div class="m-topbar">
+            <span class="pn-logo"><i></i></span>
+            <span class="mt-title">总览</span>
+            <button class="btn-icon" aria-label="通知"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></button>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4)">
+            <div class="stat"><span class="stat-label">余额</span><span class="stat-value t-num">¥326.00</span><span class="stat-foot"><span class="up">健康</span> · 可用 23 天</span></div>
+            <div style="display:flex;gap:8px">
+              <div class="stat" style="flex:1;padding:var(--s-3)"><span class="stat-label">24h 消耗</span><span class="stat-value t-num" style="font-size:17px">¥14.20</span></div>
+              <div class="stat" style="flex:1;padding:var(--s-3)"><span class="stat-label">总请求</span><span class="stat-value t-num" style="font-size:17px">3,412</span></div>
+            </div>
+            <div class="chart-card" style="padding:var(--s-3)">
+              <div class="chart-head"><span class="t-body-strong">用量节奏</span><span class="ix">usage-heat</span></div>
+              <div class="heat-static" style="transform:scale(0.82);transform-origin:left top" aria-hidden="true">
+                <i></i><i data-lv="1"></i><i data-lv="2"></i><i data-lv="1"></i><i></i><i></i><i data-lv="1"></i>
+                <i data-lv="2"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="2"></i><i data-lv="1"></i><i></i><i></i>
+                <i data-lv="3"></i><i data-lv="4"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="2"></i><i data-lv="1"></i><i></i>
+                <i data-lv="2"></i><i data-lv="3"></i><i data-lv="3"></i><i data-lv="4"></i><i data-lv="2"></i><i data-lv="1"></i><i></i>
+                <i data-lv="1"></i><i data-lv="2"></i><i data-lv="4"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="1"></i><i></i>
+                <i data-lv="2"></i><i data-lv="2"></i><i data-lv="3"></i><i data-lv="2"></i><i data-lv="1"></i><i></i><i></i>
+                <i data-lv="1"></i><i data-lv="1"></i><i data-lv="2"></i><i data-lv="1"></i><i data-lv="1"></i><i></i><i></i>
+                <i></i><i data-lv="1"></i><i data-lv="1"></i><i data-lv="2"></i><i></i><i></i><i></i>
+              </div>
+            </div>
+          </div>
+          <div class="m-bottombar">
+            <span class="bb-item on"><span class="bb-ico"></span>总览</span>
+            <span class="bb-item"><span class="bb-ico"></span>市场</span>
+            <span class="bb-item"><span class="bb-ico"></span>密钥</span>
+            <span class="bb-item"><span class="bb-ico"></span>我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂。余额不足时「去钱包充值」是结构强调色按钮——充值转化在购买流程屏 5 已经付过额度。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>现状总览没有 usage-heat；目标态按 design-direction §6.2 把「什么时候凶」摆上总览（与 chart-tabs 明细配套）。余额健康态三档：健康 / 低余额（&lt;3 天跑道，橙） / 耗尽（绯红+文字）。</span></div>
+      <div class="a-row"><span class="a-key dev">三端</span><span>桌面三格统计横排；手机余额单卡突出 + 消耗/请求双格；热力图格子随容器自然缩小（组件裁决：宿主绝不加 overflow-x，格子不凑 44px 属刻意——精确数字归 chart-tabs 表格）。平板双列。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>usage-heat</code> 节奏视图 · 维度切换是 gooey-nav <code>.gn.s</code> 小号分段靠右站。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 3：用量统计 ════════════════════════════════════ -->
+  <section class="screen" id="s3">
+    <div class="screen-head"><h3>屏 3 · 用量统计：chart-tabs 三视图</h3><span class="route">/dashboard/models</span><span class="zh">花在哪儿</span></div>
+    <p class="screen-desc">现状是 vchart 多图表阵列（趋势/分布/排行三个 tab + 七格统计）。目标态收敛为 chart-tabs 三视图标准件：表格（转置逐日）/ 柱状（品牌朱砂主序列）/ 趋势（移动平均），顶部保留紧凑统计条。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 880</span>
+        <div class="vp vp-desktop" style="min-height:440px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">概览</div>
+              <div class="cs-link"><span class="csq"></span>总览</div>
+              <div class="cs-link on"><span class="csq"></span>模型看板</div>
+              <div class="cs-link"><span class="csq"></span>用量日志</div>
+            </div>
+            <div class="vp-stage">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="t-title-3" style="flex:1">模型调用分析</span>
+                <div class="seg" role="tablist" aria-label="统计面">
+                  <button class="seg-item" role="tab" aria-selected="true">模型</button>
+                  <button class="seg-item" role="tab" aria-selected="false">流向</button>
+                  <button class="seg-item" role="tab" aria-selected="false">用户</button>
+                </div>
+                <span class="ix">gooey-nav</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <span class="tag" style="cursor:default" aria-pressed="true">近 7 天</span>
+                <span class="tag" style="cursor:default">近 14 天</span>
+                <span class="tag" style="cursor:default">近 29 天</span>
+                <span style="flex:1"></span>
+                <span class="t-caption t-3" style="align-self:center">粒度 日 · 按配额</span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <div class="stat" style="flex:1;padding:8px 12px"><span class="stat-label">总消耗</span><span class="stat-value t-num" style="font-size:16px">¥86.4</span></div>
+                <div class="stat" style="flex:1;padding:8px 12px"><span class="stat-label">总 tokens</span><span class="stat-value t-num" style="font-size:16px">9.2M</span></div>
+                <div class="stat" style="flex:1;padding:8px 12px"><span class="stat-label">调用</span><span class="stat-value t-num" style="font-size:16px">1,204</span></div>
+                <div class="stat" style="flex:1;padding:8px 12px"><span class="stat-label">缓存读</span><span class="stat-value t-num" style="font-size:16px">2.1M</span></div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-head">
+                  <span class="t-headline">逐日消耗</span>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <div class="seg s" role="tablist" aria-label="视图">
+                      <button class="seg-item" role="tab" aria-selected="false">表格</button>
+                      <button class="seg-item" role="tab" aria-selected="true">柱状</button>
+                      <button class="seg-item" role="tab" aria-selected="false">趋势</button>
+                    </div>
+                    <span class="ix">chart-tabs</span>
+                  </div>
+                </div>
+                <div class="bars-static" aria-hidden="true">
+                  <i style="height:34%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:62%"></i><i class="dim" style="height:28%"></i><i class="dim" style="height:22%"></i>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:4px 2px 0">
+                  <span class="t-caption t-3">周一</span><span class="t-caption t-3">周二</span><span class="t-caption t-3">周三</span><span class="t-caption t-3">周四</span><span class="t-caption t-3">周五</span><span class="t-caption t-3">周六</span><span class="t-caption t-3">周日</span>
+                </div>
+                <div class="t-caption t-3" style="margin-top:6px;display:flex;align-items:center;gap:10px"><span style="display:flex;align-items:center;gap:4px"><i style="width:8px;height:8px;border-radius:2px;background:var(--brand);display:inline-block"></i>消耗 ¥</span>周末未部署为陪衬灰 · 双序列时第二序列青蓝 + 图例</div>
+              </div>
+              <div class="tray" style="padding:10px 14px;display:flex;align-items:center;gap:10px">
+                <span class="t-footnote t-2" style="flex:1">按模型排行：gpt-5.2 占 61% · claude-opus 27% · 其余 12%</span>
+                <span class="t-footnote" style="color:var(--link)">流向桑基图 →</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 343</span>
+        <div class="vp vp-mobile" style="min-height:440px">
+          <div class="m-topbar">
+            <button class="btn-icon" aria-label="返回"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span class="mt-title">用量统计</span>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4)">
+            <div class="seg" role="tablist" aria-label="统计面" style="align-self:flex-start">
+              <button class="seg-item" role="tab" aria-selected="true">模型</button>
+              <button class="seg-item" role="tab" aria-selected="false">流向</button>
+            </div>
+            <button class="filter-pill" style="align-self:flex-start">近 7 天 · 粒度 日<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="chart-card" style="padding:var(--s-3)">
+              <div class="chart-head"><span class="t-body-strong">逐日消耗</span>
+                <div class="seg s" role="tablist" aria-label="视图">
+                  <button class="seg-item" role="tab" aria-selected="true">柱状</button>
+                  <button class="seg-item" role="tab" aria-selected="false">表格</button>
+                </div>
+              </div>
+              <div class="bars-static" style="height:70px" aria-hidden="true">
+                <i style="height:34%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:62%"></i><i class="dim" style="height:28%"></i><i class="dim" style="height:22%"></i>
+              </div>
+            </div>
+            <div class="tray" style="padding:10px 12px">
+              <div class="t-footnote t-2">gpt-5.2 占 61% · claude-opus 27%</div>
+            </div>
+          </div>
+          <div class="m-bottombar">
+            <span class="bb-item on"><span class="bb-ico"></span>总览</span>
+            <span class="bb-item"><span class="bb-ico"></span>市场</span>
+            <span class="bb-item"><span class="bb-ico"></span>密钥</span>
+            <span class="bb-item"><span class="bb-ico"></span>我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂填充——注意：柱状图主序列<b>本身就是品牌红</b>（design-direction §1 图表主序列），这不占按钮额度，但它决定了本屏不能再出现任何红色按钮。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>现状图表阵是 vchart 自定样式 + 三 tab（趋势/分布/排行）；目标态收敛到 chart-tabs 组件页裁决的三视图，趋势必须是<b>同量程移动平均</b>（逐日累计会顶穿卡片）。chart-tabs 内部分段是全站唯一不换 gooey-nav 的裁决例外。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>筛选：时间 1/7/14/29 天预设 + 粒度 hour/day/week +（管理员）username；流向 tab 是桑基图（user→token→group→model 按角色列不同）；统计格七项含 cache read/write、平均 RPM/TPM。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>筛选收成「筛选胶囊 + 底部面板」（契约原文）；表格视图是转置表不是宽表，窄屏天然可读；统计格 2×2。平板表格保留 4–5 核心列。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 4：用量日志 ════════════════════════════════════ -->
+  <section class="screen" id="s4">
+    <div class="screen-head"><h3>屏 4 · 用量日志：连续表与移动卡片态</h3><span class="route">/usage-logs/common</span><span class="zh">逐条明细</span></div>
+    <p class="screen-desc">软托盘连续表式的教科书场景：粘性表头、行内呼吸线、数值右对齐等宽。容器窄于 560px 行转结构化卡片（容器查询已内建于组件层），点行进底部抽屉看全字段——不做整表横滚。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 880</span>
+        <div class="vp vp-desktop" style="min-height:460px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">概览</div>
+              <div class="cs-link"><span class="csq"></span>总览</div>
+              <div class="cs-link"><span class="csq"></span>模型看板</div>
+              <div class="cs-link on"><span class="csq"></span>用量日志</div>
+              <div class="cs-link"><span class="csq"></span>审计日志</div>
+            </div>
+            <div class="vp-stage">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="t-title-3" style="flex:1">用量日志</span>
+                <div class="search-box" style="width:170px;min-height:32px"><input placeholder="模型 / 请求 ID" aria-label="筛选日志" style="font-size:12.5px"></div>
+                <span class="tag" style="cursor:default">类型 全部</span>
+                <span class="tag" style="cursor:default">近 24 小时</span>
+                <button class="btn s">导出 CSV</button>
+              </div>
+              <div class="tray table-adaptive" style="padding:var(--s-2)">
+                <div class="table-soft">
+                  <table>
+                    <thead><tr><th>时间</th><th>密钥</th><th>模型</th><th>tokens</th><th class="num">费用</th><th class="num">耗时</th></tr></thead>
+                    <tbody>
+                      <tr>
+                        <td data-th="时间">14:02<span class="badge ok" style="margin-left:6px;height:18px">消耗</span></td>
+                        <td data-th="密钥">生产服务-主</td>
+                        <td data-th="模型"><span class="t-mono" style="font-size:11.5px">gpt-5.2</span></td>
+                        <td data-th="tokens"><span class="t-num">2,140+860</span></td>
+                        <td class="num" data-th="费用">¥0.084</td>
+                        <td class="num" data-th="耗时">1.2s</td>
+                      </tr>
+                      <tr>
+                        <td data-th="时间">13:58<span class="badge ok" style="margin-left:6px;height:18px">消耗</span></td>
+                        <td data-th="密钥">文本包-生产 <span class="badge brand" style="height:18px">#12</span></td>
+                        <td data-th="模型"><span class="t-mono" style="font-size:11.5px">claude-opus</span></td>
+                        <td data-th="tokens"><span class="t-num">5,200+1,730</span></td>
+                        <td class="num" data-th="费用">包内扣减</td>
+                        <td class="num" data-th="耗时">2.8s</td>
+                      </tr>
+                      <tr style="background:var(--danger-tint)">
+                        <td data-th="时间">13:41<span class="badge danger" style="margin-left:6px;height:18px">错误</span></td>
+                        <td data-th="密钥">生产服务-主</td>
+                        <td data-th="模型"><span class="t-mono" style="font-size:11.5px">gpt-5.2</span></td>
+                        <td data-th="tokens"><span class="t-num">—</span></td>
+                        <td class="num" data-th="费用">¥0.00</td>
+                        <td class="num" data-th="耗时">超时</td>
+                      </tr>
+                      <tr style="background:var(--info-tint)">
+                        <td data-th="时间">12:00<span class="badge info" style="margin-left:6px;height:18px">退款</span></td>
+                        <td data-th="密钥">系统</td>
+                        <td data-th="模型"><span class="t-mono" style="font-size:11.5px">—</span></td>
+                        <td data-th="tokens"><span class="t-num">—</span></td>
+                        <td class="num" data-th="费用">+¥0.42</td>
+                        <td class="num" data-th="耗时">—</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="t-caption t-3">行 tint：错误绯红浅底 / 退款青蓝浅底；包调用显示 Package #id 且费用写「包内扣减」不计钱包。点行开详情抽屉：计费模式、命中档位、输入输出价、倍率、违规扣费逐项拆解。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 行转卡 + 底部抽屉详情</span>
+        <div class="vp vp-mobile" style="min-height:460px;position:relative">
+          <div class="m-topbar">
+            <button class="btn-icon" aria-label="返回"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span class="mt-title">用量日志</span>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4)">
+            <button class="filter-pill" style="align-self:flex-start">筛选 · 近 24 小时<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div class="row-card interactive" style="align-items:flex-start;flex-direction:column;gap:4px">
+                <div style="display:flex;width:100%;align-items:center;gap:8px"><span class="t-body-strong t-mono" style="font-size:12px">gpt-5.2</span><span class="badge ok" style="height:18px">消耗</span><span class="t-num" style="margin-left:auto;font-weight:600">¥0.084</span></div>
+                <div class="t-caption t-3">14:02 · 生产服务-主 · 2,140+860 tokens · 1.2s</div>
+              </div>
+              <div class="row-card interactive" style="align-items:flex-start;flex-direction:column;gap:4px;background:var(--danger-tint)">
+                <div style="display:flex;width:100%;align-items:center;gap:8px"><span class="t-body-strong t-mono" style="font-size:12px">gpt-5.2</span><span class="badge danger" style="height:18px">错误</span><span class="t-num" style="margin-left:auto;font-weight:600">¥0.00</span></div>
+                <div class="t-caption t-3">13:41 · 生产服务-主 · 上游超时</div>
+              </div>
+            </div>
+          </div>
+          <div class="vp-scrim sheet-pos" style="background:transparent;pointer-events:none">
+            <div class="vp-sheet" style="box-shadow:var(--shadow-3)">
+              <div class="sheet-grab"></div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="t-title-3 t-mono" style="font-size:15px">gpt-5.2</span>
+                <span class="badge ok">消耗</span>
+              </div>
+              <div class="ticket" style="background:var(--bg-group)">
+                <div class="tk-row"><span class="k">计费模式</span><span class="v">按 token</span></div>
+                <div class="tk-row"><span class="k">输入 / 输出</span><span class="v">2,140 / 860</span></div>
+                <div class="tk-row"><span class="k">缓存读取</span><span class="v">1,020 ↓</span></div>
+                <div class="tk-row"><span class="k">倍率</span><span class="v">auto 组 ×1.0</span></div>
+                <div class="tk-row"><span class="k">费用</span><span class="v" style="color:var(--brand-text)">¥0.084</span></div>
+              </div>
+              <div class="t-caption t-3">首 token 延迟 0.4s · 总耗时 1.2s · 请求 ID 复制</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂。「导出 CSV」是灰按钮。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>日志类型枚举：充值/消耗/管理/系统/错误/退款（颜色体系沿用现状）；列：时间+类型 · （管理员）渠道+用户 · 密钥+分组倍率 · 模型 · 流式速率 · tokens（prompt/completion+缓存） · 费用含计费来源 · 耗时+首 token 延迟。管理员有 All/Only Mine scope 切换与敏感数据眼睛开关。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>行卡两行的信息秩序：第一行 模型+类型徽标+费用右对齐；第二行 时间+密钥+tokens。详情进底部抽屉全字段；筛选收胶囊+底部面板（契约原文）。错误行不打 tint 全底改左侧 3px 绯红条 + 徽标（窄屏可读性裁决——标注为微调）。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>touch-ripple</code> 行按下涟漪 · 桌面行内快捷操作（复制请求 ID / 重试链 / 详情）用 <code>ring-menu</code> 扇环（hover 意图开合）。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 5：审计日志 ════════════════════════════════════ -->
+  <section class="screen" id="s5">
+    <div class="screen-head"><h3>屏 5 · 审计日志：谁做了什么</h3><span class="route">/usage-logs/audit</span><span class="zh">scope 降级是看得见的</span></div>
+    <p class="screen-desc">审计回答「谁动了什么」：登录、密钥创建与查看、敏感操作逐条带 IP/客户端/结果。权限收窄时界面自己说出来——这比任何提示文案都重要。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 管理员视角（scope 全部）</span>
+        <div class="vp vp-desktop" style="min-height:420px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">概览</div>
+              <div class="cs-link"><span class="csq"></span>用量日志</div>
+              <div class="cs-link on"><span class="csq"></span>审计日志</div>
+            </div>
+            <div class="vp-stage">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="t-title-3" style="flex:1">审计日志</span>
+                <div class="seg" role="tablist" aria-label="范围">
+                  <button class="seg-item" role="tab" aria-selected="true">全部</button>
+                  <button class="seg-item" role="tab" aria-selected="false">仅自己</button>
+                </div>
+                <span class="tag" style="cursor:default">分类 全部</span>
+                <span class="tag" style="cursor:default">结果 全部</span>
+              </div>
+              <div class="tray table-adaptive" style="padding:var(--s-2)">
+                <div class="table-soft">
+                  <table>
+                    <thead><tr><th>时间</th><th>用户</th><th>事件</th><th>IP</th><th>结果</th><th></th></tr></thead>
+                    <tbody>
+                      <tr>
+                        <td data-th="时间">14:11</td>
+                        <td data-th="用户"><span class="avatar" style="width:20px;height:20px;font-size:9px">林</span> goya</td>
+                        <td data-th="事件"><span class="t-mono" style="font-size:11.5px">token.create</span> 创建密钥</td>
+                        <td data-th="IP"><span class="t-mono" style="font-size:11px">112.10.·.·</span></td>
+                        <td data-th="结果"><span class="badge ok" style="height:18px">成功</span></td>
+                        <td><span style="display:inline-flex;align-items:center;gap:4px"><button class="btn-icon s" aria-label="行操作" style="pointer-events:none"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="12" r="1.6"/></svg></button><span class="ix">ring-menu</span></span></td>
+                      </tr>
+                      <tr>
+                        <td data-th="时间">14:02</td>
+                        <td data-th="用户"><span class="avatar" style="width:20px;height:20px;font-size:9px">林</span> goya</td>
+                        <td data-th="事件"><span class="t-mono" style="font-size:11.5px">token.key_view</span> 查看完整密钥</td>
+                        <td data-th="IP"><span class="t-mono" style="font-size:11px">112.10.·.·</span></td>
+                        <td data-th="结果"><span class="badge ok" style="height:18px">成功</span></td>
+                        <td></td>
+                      </tr>
+                      <tr>
+                        <td data-th="时间">11:30</td>
+                        <td data-th="用户"><span class="avatar" style="width:20px;height:20px;font-size:9px">访</span> guest_chen</td>
+                        <td data-th="事件"><span class="t-mono" style="font-size:11.5px">auth.login</span> 登录失败</td>
+                        <td data-th="IP"><span class="t-mono" style="font-size:11px">58.244.·.·</span></td>
+                        <td data-th="结果"><span class="badge danger" style="height:18px">失败</span></td>
+                        <td></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="t-caption t-3">详情抽屉含字段化 diff（改了什么从什么到什么）；审计永不记录密码、验证码、完整密钥与可用令牌（OWASP 铁律）。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 权限降级瞬间</span>
+        <div class="vp vp-desktop" style="min-height:420px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">概览</div>
+              <div class="cs-link on"><span class="csq"></span>审计日志</div>
+            </div>
+            <div class="vp-stage">
+              <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--r-m);background:var(--warn-tint)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--warn-text)" stroke-width="1.75" stroke-linecap="round" style="flex:none"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                <span class="t-footnote" style="color:var(--warn-text);flex:1">审计权限已变更，现在只显示你自己的记录。</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="t-title-3" style="flex:1">审计日志</span>
+                <div class="seg" role="tablist" aria-label="范围">
+                  <button class="seg-item" role="tab" aria-selected="false" disabled style="opacity:0.45">全部</button>
+                  <button class="seg-item" role="tab" aria-selected="true">仅自己</button>
+                </div>
+              </div>
+              <div class="tray" style="padding:var(--s-2)">
+                <div class="table-soft">
+                  <table>
+                    <thead><tr><th>时间</th><th>事件</th><th>结果</th></tr></thead>
+                    <tbody>
+                      <tr><td data-th="时间">14:11</td><td data-th="事件"><span class="t-mono" style="font-size:11.5px">token.create</span> 创建密钥</td><td data-th="结果"><span class="badge ok" style="height:18px">成功</span></td></tr>
+                      <tr><td data-th="时间">14:02</td><td data-th="事件"><span class="t-mono" style="font-size:11.5px">token.key_view</span> 查看完整密钥</td><td data-th="结果"><span class="badge ok" style="height:18px">成功</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="t-caption t-3">降级不是报错：表格照常工作，只是范围收窄——用户/渠道列随 scope 消失。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>scope：<code>all</code> 需 role≥ADMIN 且 <code>audit:read</code> 细粒度权限，否则自动落 <code>self</code> 并提示（现状已有此降级逻辑）；分类筛选 login/security/operation/access_token；行事件形如 <code>token.create / token.key_view / auth.login</code>；客户端列是 UA 摘要。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>同用量日志的卡片化；scope 分段置顶；行详情进底部抽屉。重型筛选（请求 ID、时间范围）收底部面板。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>ring-menu</code> 行操作扇环：详情 / 复制请求 ID / 按此用户过滤 / 按此 IP 过滤——动作即过滤器的快捷路径。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 说明卡 ═══════════════════════════════════════════ -->
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>控制台的秩序是「安静的工作面」：没有品牌红、没有营销腔，信息按钻取层级组织——大盘答够不够用，统计答花在哪儿，日志答哪一笔，审计答谁干的。三端换形集中在导航骨架一屏解决，内容面只做密度与列数增减，不换隐喻。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>微交互落点：<code>usage-heat</code> 总览节奏 · <code>chart-tabs</code> 统计三视图 · <code>gooey-nav</code> 统计面/scope 分段 · <code>ring-menu</code> 日志行操作 · <code>touch-ripple</code> 行反馈 · <code>bell-notify</code> 顶栏。</li>
+        <li>usage-heat + chart-tabs 替换 vchart 阵列是目标态最大改动——组件页已有全部裁决（同量程移动平均、转置表、plot-zone overflow）。</li>
+        <li>审核队列 pending 计数进侧栏导航徽标（橙色）是新增能力，与审核流程联动。</li>
+        <li>表格卡片化靠容器查询内建于组件层——页面侧零断点代码，这是契约的核心兑现方式。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>热力格子是 button + aria-label（日期与用量），键盘可聚焦；精确数字归表格视图。</li>
+        <li>日志类型徽标全带文字；行 tint 同时有徽标与文字不单独靠色。</li>
+        <li>scope 降级用文字明示，不做 silent 收窄。</li>
+        <li>手机端筛选面板与详情抽屉 Esc/scrim 可关、焦点回触发点。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="shared/base.js"></script>
+</body>
+</html>

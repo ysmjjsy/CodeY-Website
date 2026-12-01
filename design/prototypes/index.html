@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>高保真原型 · CodeGuys 设计管线</title>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/proto.css">
+<style>
+body { overflow: auto; }
+.idx-wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: clamp(20px, 6vh, 64px) var(--s-4) calc(var(--s-16) + 20px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+.idx-head { display: flex; align-items: center; gap: 10px; }
+.idx-head img { width: 32px; height: 32px; border-radius: 9px; }
+.idx-hero { display: flex; flex-direction: column; gap: 8px; padding-top: var(--s-4); }
+.idx-hero .sec-kicker { font: var(--type-caption); font-weight: 600; letter-spacing: 0.08em; color: var(--text-3); }
+.idx-hero h1 { margin: 0; font: var(--type-title-1); font-size: clamp(28px, 4.5vw, 40px); }
+.idx-hero p { margin: 0; font: var(--type-body); font-size: 15px; color: var(--text-2); max-width: 620px; }
+.proto-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (max-width: 700px) { .proto-grid { grid-template-columns: 1fr; } }
+.proto-card {
+  position: relative;
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 16px;
+  border-radius: var(--r-l);
+  background: var(--bg-group);
+  text-decoration: none;
+  color: var(--text-1);
+  transition: transform var(--dur-fast) var(--ease-standard), background var(--dur-fast);
+  cursor: pointer;
+}
+.proto-card:hover { background: var(--bg-raised); transform: translateY(-2px); }
+.proto-card:active { transform: scale(0.99); }
+.proto-card .pc-top { display: flex; align-items: center; gap: 9px; }
+.proto-card .pc-icon {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--accent); color: var(--on-accent);
+  display: grid; place-items: center; flex: none;
+}
+.proto-card .pc-icon .icon { width: 17px; height: 17px; }
+.proto-card.cyan .pc-icon { background: var(--accent); }
+.proto-card h2 { margin: 0; font: var(--type-headline); font-size: 16px; flex: 1; }
+.proto-card .pc-flag { font: var(--type-caption); color: var(--brand-text); font-weight: 600; }
+.proto-card p { margin: 0; font: var(--type-footnote); color: var(--text-2); line-height: 1.55; }
+.proto-card .pc-micros { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.proto-card .pc-micros .tag { pointer-events: none; min-height: 22px; font-size: 11px; }
+.proto-card .pc-go {
+  display: flex; align-items: center; gap: 5px;
+  font: var(--type-footnote); font-weight: 500;
+  color: var(--link);
+  margin-top: auto;
+}
+.proto-card .pc-go .icon { width: 13px; height: 13px; transition: transform var(--dur-fast); }
+.proto-card:hover .pc-go .icon { transform: translateX(3px); }
+.idx-notes { display: flex; flex-direction: column; gap: 8px; }
+.idx-notes .note {
+  display: flex; gap: 9px; align-items: flex-start;
+  padding: 11px 13px;
+  border-radius: var(--r-m);
+  background: var(--bg-group);
+  font: var(--type-footnote); color: var(--text-2);
+}
+.idx-notes .note .icon { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--text-3); }
+.idx-notes .note b { color: var(--text-1); font-weight: 500; }
+.idx-links { display: flex; gap: 14px; flex-wrap: wrap; font: var(--type-footnote); }
+.idx-links a { color: var(--link); }
+</style>
+</head>
+<body>
+<div class="idx-wrap">
+  <div class="idx-head">
+    <img src="../ui-system/media/codeguys-mark.png" alt="CodeGuys">
+    <span class="t-body-strong">CodeGuys 设计管线</span>
+    <span class="t-caption" style="color:var(--text-3)">design/prototypes · 第四阶段</span>
+  </div>
+  <div class="idx-hero">
+    <span class="sec-kicker">HIGH-FIDELITY PROTOTYPES</span>
+    <h1>高保真交互原型</h1>
+    <p>与线框不同：这里的微交互全部真实可操——滑动确认真的可以拖、液体分段真的会扩散、热力图真的可以点。四条流程共享同一个演示宇宙，跨页状态连续。</p>
+  </div>
+  <div class="proto-grid">
+    <a class="proto-card" href="purchase.html">
+      <div class="pc-top">
+        <span class="pc-icon"><i data-i="store"></i></span>
+        <h2>购买全链路</h2>
+        <span class="pc-flag">主推 · 完整可点</span>
+      </div>
+      <p>市场浏览 → 交易票滑动确认 → 实名认证闸 → 余额不足去充值 → 成交 → 创建包密钥 → 我的 Token 包。整条链在一个状态机里跑通。</p>
+      <div class="pc-micros">
+        <span class="tag">slide-confirm</span><span class="tag">elastic-search</span><span class="tag">swim-pagination</span><span class="tag">gooey-nav</span><span class="tag">menu-morph</span><span class="tag">elastic-switch</span><span class="tag">bell-notify</span>
+      </div>
+      <span class="pc-go">进入原型<i data-i="arrow-up" style="transform:rotate(45deg)"></i></span>
+    </a>
+    <a class="proto-card" href="onboarding.html">
+      <div class="pc-top">
+        <span class="pc-icon"><i data-i="sprout"></i></span>
+        <h2>接入三步</h2>
+      </div>
+      <p>落地页 → 注册自动登录 → Setup guide 三步清单（不按序锁定）→ 一次性密钥揭示 → Playground 免密钥发出第一个请求。</p>
+      <div class="pc-micros">
+        <span class="tag">number-reel</span><span class="tag">menu-morph</span><span class="tag">gooey-nav</span><span class="tag">elastic-switch</span><span class="tag">流式输出</span>
+      </div>
+      <span class="pc-go">进入原型<i data-i="arrow-up" style="transform:rotate(45deg)"></i></span>
+    </a>
+    <a class="proto-card" href="console.html">
+      <div class="pc-top">
+        <span class="pc-icon"><i data-i="gauge"></i></span>
+        <h2>控制台关键屏</h2>
+      </div>
+      <p>总览（用量热力图）· 用量统计（chart-tabs 三视图）· API 密钥（ring-menu 扇环行操作 + tiered-button 限额分档）· 用量日志与审计（点行进详情）。全程无朱砂。</p>
+      <div class="pc-micros">
+        <span class="tag">usage-heat</span><span class="tag">chart-tabs</span><span class="tag">ring-menu</span><span class="tag">tiered-button</span><span class="tag">touch-ripple</span><span class="tag">bell-notify</span>
+      </div>
+      <span class="pc-go">进入原型<i data-i="arrow-up" style="transform:rotate(45deg)"></i></span>
+    </a>
+    <a class="proto-card cyan" href="mobile-remote.html">
+      <div class="pc-top">
+        <span class="pc-icon"><i data-i="monitor-smartphone"></i></span>
+        <h2>移动端遥控</h2>
+        <span class="pc-flag" style="color:var(--link)">青蓝产品域</span>
+      </div>
+      <p>当面扫码配对 → 会话快照列表 → 时间线接力 → 结构化审批 + step-up 二次确认 → 离线发件箱。信任文案全诚实：中继只转发不存储，不端到端加密。</p>
+      <div class="pc-micros">
+        <span class="tag">elastic-switch</span><span class="tag">touch-ripple</span><span class="tag">底部抽屉</span><span class="tag">排队回声</span>
+      </div>
+      <span class="pc-go">进入原型<i data-i="arrow-up" style="transform:rotate(45deg)"></i></span>
+    </a>
+  </div>
+  <div class="idx-notes">
+    <div class="note">
+      <i data-i="wallet"></i>
+      <span><b>共享演示宇宙：</b>goya 的钱包从 ¥96 起步——买不起 ¥128 的「文本畅享包」标准档，会真实触发余额不足分支。充值 ¥200（实付 ¥194）到 ¥296，购买后剩 ¥168。在任何页面右下角「演示」胶囊里可以重置全部状态。</span>
+    </div>
+    <div class="note">
+      <i data-i="smartphone"></i>
+      <span><b>三端同审：</b>所有页面都是真实响应式——桌面侧栏、平板窄轨、手机玻璃底栏同一信息架构换形；票券弹窗在桌面是居中弹窗、在 375px 手机上是底部抽屉。移动端遥控页请以手机视口（375px）体验。</span>
+    </div>
+    <div class="note">
+      <i data-i="moon"></i>
+      <span><b>双击即开：</b>file:// 直接打开即完整渲染，普通脚本 + 内联 SVG + 本地资源，无构建无网络。明暗主题跟随系统，右下角胶囊可强制切换。</span>
+    </div>
+  </div>
+  <div class="idx-links">
+    <a href="../ui-system/index.html">ui-system 标本</a>
+    <a href="../ui-component/index.html">ui-component 组件库</a>
+    <a href="../flows/index.html">flows 流程线框</a>
+  </div>
+</div>
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/proto.js"></script>
+<script src="shared/demo-data.js"></script>
+<script>
+(() => {
+  const P = window.PROTO
+  P.mountDemoPill()
+  P.hydrateIcons()
+})()
+</script>
+</body>
+</html>

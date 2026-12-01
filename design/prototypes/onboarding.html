@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>接入三步 · CodeGuys 原型</title>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/proto.css">
+<style>
+/* onboarding 页私有 */
+.hero { display: flex; flex-direction: column; gap: 12px; padding: clamp(20px, 6vh, 64px) 4px 8px; }
+.hero .sec-kicker { font: var(--type-caption); font-weight: 600; letter-spacing: 0.08em; color: var(--text-3); }
+.hero-title {
+  font: var(--type-title-1);
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.hero-sub { font: var(--type-body); font-size: 15px; color: var(--text-2); max-width: 460px; }
+.hero-ctas { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+.hero-stats { display: flex; gap: 18px; margin-top: 14px; flex-wrap: wrap; align-items: baseline; }
+.hero-stats .hs { display: flex; align-items: baseline; gap: 5px; font: var(--type-footnote); color: var(--text-3); }
+.hero-stats .reel-value { font-size: 16px; font-weight: 600; color: var(--text-1); }
+.hero-proof { display: flex; flex-direction: column; gap: 8px; }
+
+/* 注册弹窗：双栏（品牌 rail + 表单），手机整隐 rail */
+.auth-cols { display: flex; gap: var(--s-4); min-height: 0; }
+.auth-rail {
+  flex: 0.85; min-width: 0;
+  border-radius: var(--r-l);
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: var(--s-4);
+  display: flex; flex-direction: column; gap: 8px;
+  overflow: hidden;
+}
+.auth-rail .ar-title { font: var(--type-title-3); }
+.auth-rail .ar-line { font: var(--type-footnote); opacity: 0.72; }
+.auth-rail .ar-points { margin-top: auto; display: flex; flex-direction: column; gap: 5px; }
+.auth-rail .ar-points span { font: var(--type-caption); opacity: 0.72; display: flex; gap: 6px; align-items: center; }
+.auth-form { flex: 1.15; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 767px) {
+  .auth-rail { display: none; }
+}
+.af-field { display: flex; flex-direction: column; gap: 4px; }
+.af-field label { font: var(--type-footnote); color: var(--text-2); }
+.af-field input {
+  min-height: 40px; padding: 0 11px;
+  border: none; border-radius: var(--r-s);
+  background: var(--fill-1); color: var(--text-1);
+  font: var(--type-body);
+}
+.af-field input:focus { outline: 2px solid var(--focus); }
+.af-code-row { display: flex; gap: 8px; }
+.af-code-row input { flex: 1; min-width: 0; }
+.af-code-row .btn { flex: none; white-space: nowrap; }
+.af-consent { display: flex; gap: 6px; align-items: flex-start; font: var(--type-caption); color: var(--text-2); }
+.af-consent input { margin-top: 1px; accent-color: var(--brand); }
+
+/* setup guide */
+.setup-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+.setup-grid .setup-step { flex: 1; min-width: 160px; cursor: pointer; }
+.setup-step .ss-go { margin-left: auto; flex: none; color: var(--text-3); }
+.setup-step.done .ss-go { color: var(--ok-text); }
+.ob-overview-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* playground */
+.pg-stage { display: flex; flex-direction: column; min-height: min(62vh, 560px); gap: 10px; }
+.pg-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; min-height: 120px; }
+.pg-thread { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.pg-input { display: flex; align-items: center; gap: 8px; }
+.pg-input input { flex: 1; border: none; background: transparent; outline: none; color: var(--text-1); }
+.pg-input input:focus { box-shadow: none; }
+.pg-model-chip { font: var(--type-caption); color: var(--text-3); white-space: nowrap; align-self: center; }
+.msg.streaming::after {
+  content: '';
+  display: inline-block;
+  width: 7px; height: 13px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--text-3);
+  animation: pg-caret 0.9s steps(2) infinite;
+}
+@keyframes pg-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .msg.streaming::after { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ 壳 1：公开站落地页 ═══════════════════════════════ -->
+<div class="app" id="shell-public" hidden>
+  <header class="topbar">
+    <a class="crumb" href="index.html" style="color:inherit;text-decoration:none">
+      <img src="../ui-system/media/codeguys-mark.png" alt="" width="24" height="24" style="border-radius:7px">
+      <b>CodeGuys</b>
+    </a>
+    <nav class="pubnav-wrap" aria-label="公开站导航">
+      <div class="pubnav">
+        <button class="pn-link" data-dead>模型与价格</button>
+        <button class="pn-link" data-act="market">Token 包市场</button>
+        <button class="pn-link" data-dead>产品</button>
+        <button class="pn-link" data-dead>文档</button>
+        <button class="btn ghost s" data-act="login" style="margin-left:4px">登录</button>
+        <button class="btn brand s" data-act="start">开始使用</button>
+      </div>
+    </nav>
+    <span class="spacer"></span>
+    <div class="mm-wrap" id="pub-mm-wrap" style="display:none">
+      <button class="mm-btn" id="pub-mm-btn" aria-expanded="false" aria-label="展开导航菜单">
+        <svg class="mm-icon" viewBox="0 0 18 18" aria-hidden="true">
+          <line class="mm-line top" x1="2" y1="4" x2="16" y2="4"></line>
+          <line class="mm-line mid" x1="2" y1="9" x2="16" y2="9"></line>
+          <line class="mm-line bot" x1="2" y1="14" x2="16" y2="14"></line>
+        </svg>
+      </button>
+      <div class="mm-menu" id="pub-mm-menu" hidden>
+        <button class="mm-item" data-dead><span class="dot"></span>模型与价格</button>
+        <button class="mm-item" data-act="market"><span class="dot"></span>Token 包市场<span class="meta">新</span></button>
+        <button class="mm-item" data-dead><span class="dot"></span>产品</button>
+        <button class="mm-item" data-dead><span class="dot"></span>文档</button>
+        <button class="mm-item" data-act="login"><span class="dot"></span>登录</button>
+        <button class="mm-item" data-act="start"><span class="dot"></span>开始使用</button>
+      </div>
+    </div>
+  </header>
+  <main class="stage public">
+    <div class="stage-inner">
+      <section class="hero">
+        <span class="sec-kicker">CODEGUYS PLATFORM</span>
+        <h1 class="hero-title" style="margin:0">模型接入<br>与计量交易平台</h1>
+        <p class="hero-sub" style="margin:0">供应方接入服务、自主定价；调用方随用随付。每一次调用都记账，账单完全可查。</p>
+        <div class="hero-ctas">
+          <button class="btn brand l" data-act="start" id="hero-start">开始使用</button>
+          <button class="btn l" data-act="market">进模型市场</button>
+        </div>
+        <div class="hero-stats">
+          <span class="hs"><span class="reel-value" id="reel-models">40</span> 个模型在售</span>
+          <span class="hs">输入价低至 ¥0.4 / 1M tokens</span>
+          <span class="hs">随用随付 · 无订阅绑架</span>
+          <span class="hs">完整账本</span>
+        </div>
+      </section>
+      <div class="term" style="margin:0 4px">
+        <div class="term-head"><i></i><i></i><i></i><span class="spacer"></span><span class="wf-label" style="color:inherit;opacity:0.55;font:var(--type-caption);letter-spacing:0.04em">第一次调用长这样</span></div>
+        <pre><span class="tk-k">curl</span> https://api.codeguys.example/v1/chat/completions \
+  -H <span class="tk-k">"Authorization: Bearer $CODEGUYS_KEY"</span> \
+  -d <span class="tk-k">'{"model":"gpt-5.2","messages":[{"role":"user","content":"你好"}]}'</span></pre>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══ 壳 2：控制台（overview / playground）══════════════ -->
+<div class="app" id="shell-console" hidden>
+  <header class="topbar">
+    <span class="crumb"><b>控制台</b><span id="con-crumb">总览</span></span>
+    <span class="spacer"></span>
+    <span class="t-footnote" style="color:var(--text-3)" id="con-user">goya</span>
+  </header>
+  <div class="body-row">
+    <nav class="side" aria-label="控制台导航">
+      <div class="sgroup">常用</div>
+      <button class="side-item" data-nav="play"><i data-i="square-terminal"></i>Playground</button>
+      <div class="sgroup">概览</div>
+      <button class="side-item" data-nav="overview"><i data-i="gauge"></i>总览</button>
+      <button class="side-item" data-nav="logs"><i data-i="receipt-text"></i>用量日志</button>
+      <div class="sgroup">账户</div>
+      <button class="side-item" data-nav="wallet"><i data-i="wallet"></i>钱包</button>
+      <button class="side-item" data-nav="keys"><i data-i="key-round"></i>API 密钥</button>
+      <button class="side-item" data-nav="packages"><i data-i="blocks"></i>我的 Token 包</button>
+    </nav>
+    <nav class="rail" aria-label="控制台导航（窄轨）">
+      <button class="rail-btn" data-nav="play" aria-label="Playground"><i data-i="square-terminal"></i></button>
+      <button class="rail-btn" data-nav="overview" aria-label="总览"><i data-i="gauge"></i></button>
+      <button class="rail-btn" data-nav="logs" aria-label="用量日志"><i data-i="receipt-text"></i></button>
+      <button class="rail-btn" data-nav="wallet" aria-label="钱包"><i data-i="wallet"></i></button>
+      <button class="rail-btn" data-nav="keys" aria-label="API 密钥"><i data-i="key-round"></i></button>
+      <button class="rail-btn" data-nav="packages" aria-label="我的 Token 包"><i data-i="blocks"></i></button>
+    </nav>
+    <main class="stage">
+      <div class="stage-inner">
+
+        <!-- ── overview：setup guide 中枢 ── -->
+        <section id="screen-overview" hidden>
+          <div class="ob-overview-head">
+            <span class="t-title-3" style="flex:1">Setup guide</span>
+            <span class="t-footnote" style="color:var(--text-3)">三步不按顺序锁定——先玩再造密钥也行</span>
+          </div>
+          <div class="setup-grid">
+            <div class="setup-step tr-row" data-step="key" role="button" tabindex="0">
+              <span class="ss-n">1</span>
+              <span class="ss-body">
+                <span class="ss-title">创建 API 密钥</span>
+                <span class="ss-desc">零决策默认值，只需一个名字</span>
+              </span>
+              <span class="ss-go"><i data-i="chevron-right"></i></span>
+            </div>
+            <div class="setup-step tr-row" data-step="credit" role="button" tabindex="0">
+              <span class="ss-n">2</span>
+              <span class="ss-body">
+                <span class="ss-title">充值余额</span>
+                <span class="ss-desc">随用随付，也可以直接买 Token 包</span>
+              </span>
+              <span class="ss-go"><i data-i="chevron-right"></i></span>
+            </div>
+            <div class="setup-step tr-row" data-step="request" role="button" tabindex="0">
+              <span class="ss-n">3</span>
+              <span class="ss-body">
+                <span class="ss-title">发一个请求</span>
+                <span class="ss-desc">Playground 免密钥，curl 用真实密钥</span>
+              </span>
+              <span class="ss-go"><i data-i="chevron-right"></i></span>
+            </div>
+          </div>
+          <div id="ob-term-wrap">
+            <!-- 终端卡或空态由 JS 渲染 -->
+          </div>
+        </section>
+
+        <!-- ── playground ── -->
+        <section id="screen-playground" hidden>
+          <div class="pg-stage">
+            <div class="pg-thread" id="pg-thread">
+              <div class="pg-empty" id="pg-empty">
+                <span class="t-title-2" style="color:var(--text-2)">试一个模型</span>
+                <div class="starters" id="pg-starters"></div>
+                <span class="t-caption" style="color:var(--text-3)">Playground 走会话鉴权，不需要先创建密钥</span>
+              </div>
+            </div>
+            <div class="pg-input">
+              <input type="text" id="pg-text" placeholder="问点什么…" aria-label="消息">
+              <span class="pg-model-chip">auto · gpt-5.2</span>
+              <button class="pg-send" id="pg-send" aria-label="发送"><i data-i="arrow-up"></i></button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+  <nav class="bottombar" aria-label="控制台导航（底部）">
+    <button class="bb-item" data-nav="overview"><i data-i="gauge"></i>总览</button>
+    <button class="bb-item" data-nav="market"><i data-i="store"></i>市场</button>
+    <button class="bb-item" data-nav="keys"><i data-i="key-round"></i>密钥</button>
+    <button class="bb-item" data-nav="packages"><i data-i="blocks"></i>Token包</button>
+    <button class="bb-item" data-nav="wallet"><i data-i="wallet"></i>钱包</button>
+  </nav>
+</div>
+
+<!-- ══ 浮层：注册/登录双栏弹窗 ═══════════════════════════ -->
+<div class="scrim" id="auth-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="登录或注册" style="width:min(720px,100%)">
+    <div class="auth-cols">
+      <div class="auth-rail">
+        <span class="ar-title">一个 API<br>接通所有模型</span>
+        <span class="ar-line">供应方接入服务、自主定价；调用方随用随付，每次调用都记账。</span>
+        <div class="ar-points">
+          <span>· 40+ 模型统一接口</span>
+          <span>· Token 包市场：消耗才结算</span>
+          <span>· 完整账本，可导可对</span>
+        </div>
+      </div>
+      <div class="auth-form">
+        <div class="gn" data-gn role="tablist" aria-label="登录或注册" id="auth-gn" style="align-self:flex-start">
+          <span class="gn-goo"><i class="gn-blob" data-role="main"></i><i class="gn-blob" data-role="tail"></i></span>
+          <span class="gn-tabs">
+            <button class="gn-tab" role="tab" aria-selected="true" aria-controls="af-register" id="af-tab-register">注册</button>
+            <button class="gn-tab" role="tab" aria-selected="false" aria-controls="af-login" id="af-tab-login">登录</button>
+          </span>
+        </div>
+        <div id="af-register" role="tabpanel" aria-labelledby="af-tab-register">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="af-field">
+              <label for="af-email">邮箱</label>
+              <input type="email" id="af-email" placeholder="you@example.com" autocomplete="off">
+            </div>
+            <div class="af-field">
+              <label for="af-code">邮箱验证码</label>
+              <div class="af-code-row">
+                <input type="text" id="af-code" placeholder="6 位验证码" inputmode="numeric" autocomplete="off">
+                <button class="btn s" id="af-send" type="button">发送验证码</button>
+              </div>
+            </div>
+            <div class="af-field">
+              <label for="af-pass">密码</label>
+              <input type="password" id="af-pass" placeholder="至少 8 位" autocomplete="off">
+            </div>
+            <label class="af-consent">
+              <input type="checkbox" id="af-agree">
+              <span>已阅读并同意《服务条款》与《隐私政策》</span>
+            </label>
+            <button class="btn accent" id="af-do-register" style="width:100%">注册并登录</button>
+          </div>
+        </div>
+        <div id="af-login" role="tabpanel" hidden aria-labelledby="af-tab-login">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="af-field">
+              <label for="al-email">邮箱</label>
+              <input type="email" id="al-email" placeholder="you@example.com" autocomplete="off">
+            </div>
+            <div class="af-field">
+              <label for="al-pass">密码</label>
+              <input type="password" id="al-pass" placeholder="密码">
+            </div>
+            <button class="btn accent" id="af-do-login" style="width:100%">登录</button>
+            <span class="t-caption" style="color:var(--text-3);text-align:center">演示环境：任意邮箱密码都能登录</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 浮层：创建密钥抽屉（onboarding 版：auto 分组零决策）══ -->
+<div class="scrim" id="key-scrim" hidden>
+  <div class="drawer-wrap on">
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="创建 API 密钥">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="modal-title" style="flex:1">创建 API 密钥</span>
+        <button class="btn-icon" id="key-close" aria-label="关闭"><i data-i="x"></i></button>
+      </div>
+      <div id="key-form-body" style="display:flex;flex-direction:column;gap:10px">
+        <div class="af-field">
+          <label for="key-name">名称</label>
+          <input type="text" id="key-name" placeholder="生产服务-主密钥" autocomplete="off">
+        </div>
+        <div class="af-field">
+          <label>分组</label>
+          <div class="tray" style="padding:9px 11px;display:flex;align-items:center;gap:8px">
+            <span class="t-mono" style="font-size:12px">auto · 跨组自动路由</span>
+          </div>
+          <span class="t-caption" style="color:var(--text-3)">默认跟随用户分组；auto 组带熔断跨组重试。已购 Token 包的分组由包锁定（pkg:&lt;id&gt;）。</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="t-footnote" style="color:var(--text-2);flex:1">无限额度</span>
+          <button class="el-sw" role="switch" aria-checked="true" id="key-unlimited" aria-label="无限额度"><span class="thumb"></span></button>
+        </div>
+        <div class="af-field">
+          <label>过期时间</label>
+          <div class="tray" style="padding:9px 11px;display:flex;align-items:center;gap:8px">
+            <span class="t-footnote">永不过期</span>
+            <span class="t-caption" style="color:var(--text-3);margin-left:auto">Never / 1M / 1D / 1H</span>
+          </div>
+        </div>
+        <span class="t-caption" style="color:var(--text-3)">高级（折叠）：模型范围 · IP 白名单 · 批量创建——零决策默认值下都不用管。</span>
+      </div>
+      <div id="key-reveal-card" hidden>
+        <div class="key-reveal">
+          <div style="display:flex;align-items:center;gap:8px">
+            <i data-i="shield-check" style="width:16px;height:16px;color:var(--brand);flex:none"></i>
+            <span class="t-body-strong">密钥已创建——只完整展示这一次</span>
+          </div>
+          <div class="kr-line">
+            <code id="key-full"></code>
+            <button class="btn s" id="key-copy">复制</button>
+          </div>
+          <span class="t-caption" style="color:var(--text-3)">关闭后只能看到掩码，查看完整密钥需要二次验证。请妥善保管，不要提交进仓库。</span>
+        </div>
+      </div>
+      <div style="margin-top:auto;display:flex;gap:8px">
+        <button class="btn" style="flex:1" id="key-cancel">取消</button>
+        <button class="btn accent" style="flex:1" id="key-create">创建</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/proto.js"></script>
+<script src="shared/demo-data.js"></script>
+<script>
+(() => {
+  const P = window.PROTO
+  const D = window.DEMO
+  const { $, $$, wait, toast, reduced } = P
+
+  /* ══ 路由 ═════════════════════════════════════════════ */
+  const ROUTES = ['landing', 'overview', 'playground']
+  const shellPublic = $('#shell-public')
+  const shellConsole = $('#shell-console')
+  function currentRoute() {
+    const h = window.location.hash.replace(/^#\/?/, '')
+    return ROUTES.includes(h) ? h : 'landing'
+  }
+  function go(name) { window.location.hash = `/${name}` }
+  function routeApply() {
+    const cur = currentRoute()
+    const pub = cur === 'landing'
+    shellPublic.hidden = !pub
+    shellConsole.hidden = pub
+    if (!pub) {
+      $('#con-crumb').textContent = cur === 'overview' ? '总览' : 'Playground'
+      P.syncNav('data-nav', cur === 'overview' ? 'overview' : 'play')
+      $('#screen-overview').hidden = cur !== 'overview'
+      $('#screen-playground').hidden = cur !== 'playground'
+      if (cur === 'overview') renderOverview()
+    }
+    const stage = pub ? $('.stage', shellPublic) : $('.stage', shellConsole)
+    if (stage) stage.scrollTop = 0
+  }
+  window.addEventListener('hashchange', routeApply)
+
+  /* ══ 跨页导航表 ═══════════════════════════════════════ */
+  const NAV_LINKS = {
+    play: '#/playground',
+    overview: '#/overview',
+    logs: 'console.html#/logs',
+    wallet: 'purchase.html#/wallet',
+    keys: 'console.html#/keys',
+    packages: 'purchase.html#/packages',
+    market: 'purchase.html#/market',
+  }
+  $$('.side-item[data-nav], .rail-btn[data-nav], .bb-item[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = NAV_LINKS[btn.dataset.nav]
+      if (!target) return
+      if (target.startsWith('#')) go(target.slice(2))
+      else window.location.href = target
+    })
+  })
+  document.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')
+    if (act) {
+      if (act.dataset.act === 'market') window.location.href = 'purchase.html#/market'
+      else if (act.dataset.act === 'start') startFlow()
+      else if (act.dataset.act === 'login') openAuth('login')
+      return
+    }
+    const dead = e.target.closest('[data-dead]')
+    if (dead) toast('演示范围外：本原型聚焦接入链路', { icon: 'info' })
+  })
+
+  // menu-morph 手机端
+  const mmQuery = window.matchMedia('(max-width: 767px)')
+  const mmWrap = $('#pub-mm-wrap')
+  function syncMm() { mmWrap.style.display = mmQuery.matches ? '' : 'none' }
+  if (mmQuery.addEventListener) mmQuery.addEventListener('change', syncMm)
+  syncMm()
+  P.initMenuMorph($('#pub-mm-btn'), $('#pub-mm-menu'))
+
+  /* ══ number-reel：40+ 模型入场滚一次 ══════════════════ */
+  const reel = P.makeReel($('#reel-models'), {
+    digits: 2, initial: 40,
+    aria: (n) => `${n} 个模型在售`,
+  })
+  $('#reel-models').classList.add('reel-value')
+  // 入场只滚一次（裁决）：首屏进来滚，之后不再滚
+  setTimeout(() => { if (!reduced()) reel.roll() }, 400)
+
+  /* ══ 注册/登录 ════════════════════════════════════════ */
+  P.initGooeyNav($('#auth-gn'))
+  let codeCountdown = 0
+  let codeTimer = null
+  const DEMO_CODE = '246810'
+  $('#af-send').addEventListener('click', () => {
+    const email = $('#af-email').value.trim()
+    if (!email || !email.includes('@')) {
+      toast('先填邮箱', { icon: 'info' })
+      return
+    }
+    if (codeCountdown > 0) return
+    codeCountdown = 30
+    const btn = $('#af-send')
+    btn.disabled = true
+    toast(`演示验证码：${DEMO_CODE}（生产环境发到邮箱）`, { icon: 'mail', duration: 8000 })
+    codeTimer = setInterval(() => {
+      codeCountdown -= 1
+      if (codeCountdown <= 0) {
+        clearInterval(codeTimer)
+        btn.disabled = false
+        btn.textContent = '发送验证码'
+      } else {
+        btn.textContent = `重发 ${codeCountdown}s`
+      }
+    }, 1000)
+    btn.textContent = `重发 ${codeCountdown}s`
+  })
+
+  function openAuth(tab = 'register') {
+    P.openOverlay($('#auth-scrim'))
+    const gn = $('#auth-gn')
+    if (gn._gnSetTab) requestAnimationFrame(() => gn._gnSetTab(tab === 'login' ? 1 : 0, true))
+  }
+  function startFlow() {
+    if (D.load().authed) { go('overview'); return }
+    openAuth('register')
+  }
+  function completeAuth() {
+    D.update((s) => { s.authed = true })
+    P.closeTopOverlay()
+    toast('欢迎，goya——已自动登录', { icon: 'sparkles' })
+    go('overview')
+  }
+  $('#af-do-register').addEventListener('click', async () => {
+    if (!$('#af-email').value.includes('@')) { toast('先填邮箱', { icon: 'info' }); return }
+    if ($('#af-code').value.trim() !== DEMO_CODE) { toast('验证码不对——演示码在发送时的提示里', { icon: 'info' }); return }
+    if ($('#af-pass').value.length < 8) { toast('密码至少 8 位', { icon: 'info' }); return }
+    if (!$('#af-agree').checked) { toast('请先同意服务条款与隐私政策', { icon: 'info' }); return }
+    const btn = $('#af-do-register')
+    btn.disabled = true
+    btn.textContent = '创建账户…'
+    await wait(700)
+    btn.disabled = false
+    btn.textContent = '注册并登录'
+    completeAuth()
+  })
+  $('#af-do-login').addEventListener('click', async () => {
+    if (!$('#al-email').value.includes('@') || !$('#al-pass').value) {
+      toast('演示环境也要填个样子', { icon: 'info' })
+      return
+    }
+    await wait(400)
+    completeAuth()
+  })
+
+  /* ══ setup guide：真实状态三步 ════════════════════════ */
+  function stepsState() {
+    const s = D.load()
+    return {
+      key: s.keys.length > 0,
+      credit: s.recharges.length > 0 || s.purchased,
+      request: !!s.pgRequested,
+    }
+  }
+  function renderOverview() {
+    const st = stepsState()
+    $$('.setup-step').forEach((el) => {
+      const done = st[el.dataset.step]
+      el.classList.toggle('done', done)
+      const n = $('.ss-n', el)
+      n.innerHTML = ''
+      n.append(done ? P.icon('check') : document.createTextNode({ key: '1', credit: '2', request: '3' }[el.dataset.step]))
+    })
+    renderTerm()
+  }
+  $$('.setup-step').forEach((el) => {
+    const act = () => {
+      if (el.dataset.step === 'key') openKeyDrawer()
+      else if (el.dataset.step === 'credit') window.location.href = 'purchase.html#/wallet'
+      else go('playground')
+    }
+    el.addEventListener('click', act)
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act() }
+    })
+  })
+
+  /* ── 终端 curl 卡：有 key 拼真实掩码，复制时带完整 key ── */
+  function latestKey() {
+    const s = D.load()
+    return s.keys[s.keys.length - 1] || null
+  }
+  function renderTerm() {
+    const wrap = $('#ob-term-wrap')
+    const key = latestKey()
+    if (!key) {
+      wrap.innerHTML = `
+        <div class="tray" style="padding:var(--s-5);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+          <span class="t-body-strong">创建密钥解锁真实请求</span>
+          <span class="t-footnote" style="color:var(--text-3)">curl 卡会自动拼进你的真实密钥——现在还没有密钥</span>
+          <button class="btn accent s" id="ob-empty-makekey">创建 API 密钥</button>
+        </div>`
+      $('#ob-empty-makekey').addEventListener('click', openKeyDrawer)
+      P.hydrateIcons(wrap)
+      return
+    }
+    const masked = key.masked
+    wrap.innerHTML = `
+      <div class="term">
+        <div class="term-head"><i></i><i></i><i></i><span class="spacer"></span>
+          <span style="color:inherit;opacity:0.55;font:var(--type-caption)">第一次调用 · ${key.name}</span>
+          <button class="term-copy" id="term-copy" aria-label="复制 curl 命令"><i data-i="copy"></i></button>
+        </div>
+        <pre><span class="tk-k">curl</span> https://api.codeguys.example/v1/chat/completions \\
+  -H <span class="tk-k">"Authorization: Bearer ${masked}"</span> \\
+  -d <span class="tk-k">'{"model":"gpt-5.2","messages":[{"role":"user","content":"你好"}]}'</span></pre>
+      </div>
+      <div class="t-caption" style="color:var(--text-3);margin-top:6px">页面上永远是掩码；点复制时才拼入完整密钥（生产环境是二次请求取回）。</div>`
+    P.hydrateIcons(wrap)
+    $('#term-copy').addEventListener('click', async () => {
+      const cmd = `curl https://api.codeguys.example/v1/chat/completions \\
+  -H "Authorization: Bearer ${key.full}" \\
+  -d '{"model":"gpt-5.2","messages":[{"role":"user","content":"你好"}]}'`
+      try { await navigator.clipboard.writeText(cmd) } catch (e) { /* file:// 降级静默 */ }
+      toast('curl 已复制（含完整密钥）', { icon: 'copy-check' })
+    })
+  }
+
+  /* ══ 创建密钥抽屉 ═════════════════════════════════════ */
+  P.initElasticSwitch($('#key-unlimited'))
+  function openKeyDrawer() {
+    $('#key-reveal-card').hidden = true
+    $('#key-form-body').hidden = false
+    $('#key-create').hidden = false
+    $('#key-cancel').textContent = '取消'
+    P.openOverlay($('#key-scrim'))
+  }
+  function closeKeyDrawer() {
+    P.closeTopOverlay()
+    if (currentRoute() === 'overview') renderOverview()
+  }
+  $('#key-close').addEventListener('click', closeKeyDrawer)
+  $('#key-cancel').addEventListener('click', closeKeyDrawer)
+  function genKey() {
+    const chars = 'abcdef0123456789'
+    let tail = ''
+    for (let i = 0; i < 16; i++) tail += chars[Math.floor(Math.random() * chars.length)]
+    return `sk-cg-demo-${tail}`
+  }
+  $('#key-create').addEventListener('click', () => {
+    const name = $('#key-name').value.trim() || '未命名密钥'
+    const full = genKey()
+    D.update((s) => {
+      s.keys.push({
+        id: `k-${Date.now()}`, name, source: 'onboarding', full,
+        masked: `sk-····················${full.slice(-4)}`,
+        group: 'auto', groupLabel: 'auto',
+        unlimited: $('#key-unlimited').getAttribute('aria-checked') === 'true',
+      })
+    })
+    $('#key-form-body').hidden = true
+    $('#key-create').hidden = true
+    $('#key-cancel').textContent = '完成'
+    $('#key-full').textContent = full
+    $('#key-reveal-card').hidden = false
+    if (!reduced()) P.M.enter($('#key-reveal-card'), 'surface')
+  })
+  $('#key-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#key-full').textContent) } catch (e) { /* 降级 */ }
+    toast('密钥已复制', { icon: 'copy-check' })
+  })
+
+  /* ══ Playground：起手 prompt + 模拟流式 ═══════════════ */
+  const REPLIES = {
+    default: D.ONBOARD.reply,
+  }
+  let streaming = false
+  function renderStarters() {
+    const box = $('#pg-starters')
+    D.ONBOARD.starters.forEach((st) => {
+      const b = document.createElement('button')
+      b.className = 'starter'
+      b.type = 'button'
+      b.innerHTML = `<i data-i="${st.icon}" style="width:14px;height:14px"></i>${st.text}`
+      b.addEventListener('click', () => sendMessage(st.text))
+      box.append(b)
+    })
+    P.hydrateIcons(box)
+  }
+  async function sendMessage(text) {
+    if (streaming) return
+    streaming = true
+    const thread = $('#pg-thread')
+    const empty = $('#pg-empty')
+    if (empty) empty.remove()
+    // 用户泡
+    const um = document.createElement('div')
+    um.className = 'msg user'
+    um.textContent = text
+    thread.append(um)
+    if (!reduced()) P.M.enter(um, 'message')
+    $('#pg-text').value = ''
+    scrollPg()
+    // 机器人泡：流式
+    await wait(420)
+    const bm = document.createElement('div')
+    bm.className = 'msg bot streaming'
+    const span = document.createElement('span')
+    bm.append(span)
+    thread.append(bm)
+    if (!reduced()) P.M.enter(bm, 'message')
+    scrollPg()
+    const full = REPLIES.default
+    if (reduced()) {
+      span.textContent = full
+    } else {
+      // 50ms 合帧的流式节奏（wireframe 事实），按 2-3 字一片
+      for (let i = 0; i < full.length; i += 3) {
+        span.textContent = full.slice(0, i + 3)
+        scrollPg()
+        await wait(50)
+      }
+      span.textContent = full
+    }
+    bm.classList.remove('streaming')
+    streaming = false
+    const first = !D.load().pgRequested
+    D.update((s) => { s.pgRequested = true })
+    if (first) {
+      toast('第一个请求完成——setup guide 第 ③ 步打勾', { icon: 'circle-check' })
+    }
+  }
+  function scrollPg() {
+    const stage = $('.stage', shellConsole)
+    if (stage) stage.scrollTop = stage.scrollHeight
+  }
+  $('#pg-send').addEventListener('click', () => {
+    const v = $('#pg-text').value.trim()
+    if (v) sendMessage(v)
+  })
+  $('#pg-text').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const v = $('#pg-text').value.trim()
+      if (v) sendMessage(v)
+    }
+  })
+  renderStarters()
+
+  /* ══ 启动 ═════════════════════════════════════════════ */
+  routeApply()
+  P.mountDemoPill()
+  P.hydrateIcons()
+
+  window.__proto = {
+    go, openAuth, state: () => D.load(),
+    sendMessage,
+  }
+})()
+</script>
+</body>
+</html>

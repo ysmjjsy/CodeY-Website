@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>明暗条 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 明暗条 theme-slider ────────────────────────────────────
+   设计稿：设置里的主题选择做成一条胶囊滑杆，三段——浅色 / 跟随系统 / 深色。
+   滑块里的图标不是切换，是太阳一点点长成月亮：拖到中间停在 90° 的半阴半阳，
+   就是「跟随系统」。槽内左右蚀刻太阳和月亮标记两端，中间蚀刻半阴半阳。
+   移植自 CodeY 桌面端同名组件（日蚀 continuum 自绘图标：morphicons 的
+   sun↔moon 节点结构差太大，半途是一团绕在一起的线，验证过）。
+   Web 落地：设置 · 通用 的主题行；默认跟随系统。 */
+
+.ts-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.ts {
+  position: relative;
+  width: 116px;
+  height: 32px;
+  border-radius: var(--r-full);
+  background: var(--fill-2);
+  cursor: pointer;
+  touch-action: none; /* 拖拽不被滚动抢走 */
+}
+/* 触屏语境：整条抬到 44px 触达，滑块与落点同比放大 */
+[data-touch] .ts {
+  width: 150px;
+  height: 44px;
+}
+.ts.grabbing { cursor: grabbing; }
+
+/* 槽内蚀刻的三个槽位标记：左太阳、中半阴半阳、右月亮 */
+.ts-etch {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.ts-etch svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ts-etch .fill-part { fill: currentColor; stroke: none; }
+.ts-etch.sun { left: 16px; }
+.ts-etch.sys { left: 58px; }
+.ts-etch.moon { left: 100px; }
+[data-touch] .ts-etch.sun { left: 21px; }
+[data-touch] .ts-etch.sys { left: 75px; }
+[data-touch] .ts-etch.moon { left: 129px; }
+
+.ts-thumb {
+  position: absolute;
+  top: 3px;
+  left: 0; /* 位移全交给 transform */
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-control);
+  display: grid;
+  place-items: center;
+  color: var(--text-1);
+  will-change: transform;
+  pointer-events: none; /* 事件都落在滑杆上 */
+}
+[data-touch] .ts-thumb {
+  width: 34px;
+  height: 34px;
+  top: 5px;
+}
+[data-theme="dark"] .ts-thumb { background: var(--fill-3); box-shadow: none; }
+
+.ts-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  will-change: transform;
+}
+[data-touch] .ts-icon { width: 18px; height: 18px; }
+/* 滑块图标是自绘的日蚀 continuum：太阳的光芒先缩回，圆环沉成实心盘，
+   再吃进一口阴影变成月牙。整条和滑块位置、图标旋转同步。 */
+.ts-icon line { stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.ts-icon .ts-ring { fill: none; stroke: currentColor; stroke-width: 1.75; }
+.ts-icon .ts-disc { fill: currentColor; stroke: none; opacity: 0; }
+
+.ts-state { font: var(--type-body); color: var(--text-1); user-select: none; min-width: 4em; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>明暗条</h1><span class="bar-sub">theme-slider</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <!-- 本页组件自己就是主题控制器：滑杆直接驱动页面 data-theme，
+         壳层主题滑杆在这里会让出两套真相，故撤下 -->
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner">
+          <div class="ts-row">
+            <div class="ts" role="slider" tabindex="0" aria-label="主题" aria-orientation="horizontal"
+                 aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-valuetext="跟随系统">
+              <span class="ts-etch sun" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+              </span>
+              <span class="ts-etch sys" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path class="fill-part" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>
+              </span>
+              <span class="ts-etch moon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+              </span>
+              <span class="ts-thumb" aria-hidden="true">
+                <svg class="ts-icon" viewBox="0 0 24 24">
+                  <g class="ts-rays">
+                    <line x1="12" y1="2.6" x2="12" y2="5" />
+                    <line x1="12" y1="19" x2="12" y2="21.4" />
+                    <line x1="2.6" y1="12" x2="5" y2="12" />
+                    <line x1="19" y1="12" x2="21.4" y2="12" />
+                    <line x1="5.4" y1="5.4" x2="7.1" y2="7.1" />
+                    <line x1="16.9" y1="16.9" x2="18.6" y2="18.6" />
+                    <line x1="5.4" y1="18.6" x2="7.1" y2="16.9" />
+                    <line x1="16.9" y1="7.1" x2="18.6" y2="5.4" />
+                  </g>
+                  <circle class="ts-ring" cx="12" cy="12" r="5.2" />
+                  <path class="ts-disc" />
+                </svg>
+              </span>
+            </div>
+            <span class="ts-state" id="ts-state">跟随系统</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>设置里的主题选择：浅色 / 跟随系统 / 深色三段胶囊滑杆。拖动滑块时太阳在手里一点点长成月亮，停在中间的半阴半阳就是跟随系统——图标、位置、旋转是同一条 continuum。滑块移动用 <code>spring.toggle</code>，槽内蚀刻三个槽位标记。默认跟随系统。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：控制台设置 · 通用 的主题行（替换静态分段）。</li>
+        <li>触屏语境整条抬到 44px（<code>--h-touch</code>），滑块与落点同比放大，演示里切手机档可见。</li>
+        <li>点击三段之一或拖动均可；键盘方向键逐段、Home/End 到两端（role=slider 固有操作）。</li>
+        <li>日蚀图标自绘 path，不用 morphicons：sun↔moon 节点结构差太大。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li><code>role="slider"</code> + aria-valuemin/max/now/text，状态文本实时更新。</li>
+        <li>减少动态：拖动不跟手，松手按落点直接跳位，图标直接换。</li>
+        <li>跟随系统档监听 <code>prefers-color-scheme</code> 变化实时跟随。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { animate } = window.Motion
+  const { $, reduced, spring } = window.UIK
+
+  const el = $('.ts')
+  const thumb = $('.ts-thumb', el)
+  const svg = $('.ts-icon', thumb)
+  const rays = [...svg.querySelectorAll('.ts-rays line')]
+  const ring = svg.querySelector('.ts-ring')
+  const disc = svg.querySelector('.ts-disc')
+  const stateText = $('#ts-state')
+
+  const NAMES = ['浅色', '跟随系统', '深色']
+
+  // 触屏语境下滑杆变大，落点跟着变——每次量真值不缓存
+  function metrics() {
+    const touch = document.documentElement.hasAttribute('data-touch')
+    const W = touch ? 150 : 116
+    const T = touch ? 34 : 26
+    const pad = touch ? 5 : 3
+    const end = W - T - pad * 2 // 可用行程
+    return {
+      pos: [pad, pad + end / 2, pad + end],
+      half: T / 2,
+    }
+  }
+
+  let state = 1 // 初始：跟随系统
+  let x = metrics().pos[1] // 滑块当前位移，动画和拖拽共用的真值
+  let posAnim = null
+
+  const clamp01 = (v) => Math.max(0, Math.min(1, v))
+  // 把 continuum 的一段映射到 0-1：ease 各阶段的时机
+  const phase = (t, a, b) => clamp01((t - a) / (b - a))
+
+  /** 日蚀 continuum：t=0 太阳，t=1 月牙，t=0.5 恰是半阴半阳的蚀。
+   *  光芒在 t 0-0.45 缩回；圆环在 0.2-0.5 沉成实心盘；
+   *  阴影在 0.3-0.95 从右边吃进来。整条和滑块位置、图标旋转同步。 */
+  function paintIcon(t) {
+    // 线性旋转 0-180°：t=0.5 恰好 90°，半阴半阳平躺成一字横边
+    svg.style.transform = `rotate(${t * 180}deg)`
+    // 光芒：外端沿自己的方向缩回内端，缩到贴住圆环就消失
+    const rayT = phase(t, 0, 0.45)
+    const DIRS = [
+      [0, -1], [0, 1], [-1, 0], [1, 0],
+      [-0.7071, -0.7071], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071],
+    ]
+    const INNER = 7 // 光芒内端半径
+    const LEN = 2.4 // 光芒全长
+    rays.forEach((line, i) => {
+      const [ux, uy] = DIRS[i]
+      const outer = INNER + LEN * (1 - rayT)
+      line.setAttribute('x1', String(12 + ux * outer))
+      line.setAttribute('y1', String(12 + uy * outer))
+      line.setAttribute('x2', String(12 + ux * INNER))
+      line.setAttribute('y2', String(12 + uy * INNER))
+      line.style.opacity = String(1 - rayT)
+    })
+    // 圆环与实心盘交叉淡化
+    const discT = phase(t, 0.2, 0.5)
+    ring.style.opacity = String(1 - discT)
+    disc.style.opacity = String(discT)
+    disc.setAttribute('d', eclipsePath(t))
+  }
+
+  /** 日蚀实盘的形状：半径 7 的圆盘被“阴影”从右边吃进来。
+   *  阴影是另一只半径很大的圆——大到边缘近乎直线，
+   *  所以半途 (t=0.5) 阴影左缘切过圆心，正好是半阴半阳的一字边；
+   *  阴影越吃越深、半径同步收小，边缘就弯出月牙的弧。
+   *  整个形状解算成一条 path，不靠底色遮挡，任何背景上都干净。 */
+  const R0 = 7 // 圆盘半径
+  const L_START = 19 // 阴影左缘起点：刚贴上盘的右缘
+  const L_END = 9.2 // 终点：留 2.8 宽的一弯月牙
+  const BR_START = 13 // 阴影初始半径：边缘近似直线
+  const BR_END = 8.5 // 阴影最终半径：弯出月牙弧
+  function eclipsePath(t) {
+    const r0 = R0
+    const f = (v) => Math.round(v * 100) / 100
+    const circle = `M${12 - r0} 12a${r0} ${r0} 0 1 0 ${r0 * 2} 0a${r0} ${r0} 0 1 0 ${-r0 * 2} 0`
+    const raw = phase(t, 0.28, 0.96)
+    if (raw <= 0) return circle
+    // 起步快、收尾慢：t=0.5 时阴影左缘正好切过圆心，半边黑半边亮
+    const biteT = Math.pow(raw, 0.3)
+    const leftEdge = L_START - biteT * (L_START - L_END)
+    const r1 = BR_START - biteT * (BR_START - BR_END)
+    if (leftEdge >= L_START - 0.01) return circle
+    const cx1 = leftEdge + r1
+    const d = cx1 - 12
+    const a = (r0 * r0 - r1 * r1 + d * d) / (2 * d)
+    const h = Math.sqrt(Math.max(0, r0 * r0 - a * a))
+    if (h < 0.05 || !isFinite(h)) return circle
+    const px = 12 + a
+    const uy = 12 - h
+    const ly = 12 + h
+    // 沿盘缘走过被照亮的一侧（逆时针，sweep 0），再沿阴影弧边收口
+    const theta = Math.acos(Math.max(-1, Math.min(1, a / r0)))
+    const darkAngle = 2 * Math.PI - 2 * theta
+    const laf = darkAngle > Math.PI ? 1 : 0
+    return `M${f(px)} ${f(uy)}A${r0} ${r0} 0 ${laf} 0 ${f(px)} ${f(ly)}A${f(r1)} ${f(r1)} 0 0 1 ${f(px)} ${f(uy)}Z`
+  }
+
+  /** 把位移写成画面：位置、图标旋转、日蚀程度，三者同一条 continuum。 */
+  function paint(nx) {
+    x = nx
+    const { pos } = metrics()
+    const t = clamp01((nx - pos[0]) / (pos[2] - pos[0]))
+    thumb.style.transform = `translateX(${nx}px)`
+    paintIcon(t)
+  }
+
+  function applyTheme() {
+    let theme = state === 0 ? 'light' : state === 2 ? 'dark' : null
+    if (theme === null) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    document.documentElement.dataset.theme = theme
+  }
+
+  function stopPosAnim() {
+    if (posAnim) {
+      posAnim.stop()
+      posAnim = null
+    }
+  }
+
+  function go(idx, instant) {
+    state = idx
+    el.setAttribute('aria-valuenow', String(idx))
+    el.setAttribute('aria-valuetext', NAMES[idx])
+    stateText.textContent = NAMES[idx]
+    applyTheme()
+    stopPosAnim()
+    const target = metrics().pos[idx]
+    if (instant || reduced()) {
+      paint(target)
+      return
+    }
+    posAnim = animate(x, target, {
+      ...spring.toggle,
+      onUpdate: (v) => paint(v),
+    })
+  }
+
+  // 跟随系统时，系统主题变了页面跟着变
+  const mq = matchMedia('(prefers-color-scheme: dark)')
+  const onSystemTheme = () => { if (state === 1) applyTheme() }
+  if (mq.addEventListener) mq.addEventListener('change', onSystemTheme)
+  else if (mq.addListener) mq.addListener(onSystemTheme)
+
+  // ── 拖拽与点击 ─────────────────────────────────────────
+  let dragging = false, moved = false, grabOff = 0
+
+  el.addEventListener('pointerdown', (e) => {
+    dragging = true
+    moved = false
+    stopPosAnim()
+    const { pos, half } = metrics()
+    const rect = el.getBoundingClientRect()
+    grabOff = e.clientX - (rect.left + x + half) // 捏住滑块的哪个位置，拖动不跳
+    el.setPointerCapture(e.pointerId)
+  })
+
+  el.addEventListener('pointermove', (e) => {
+    if (!dragging) return
+    const { pos, half } = metrics()
+    const rect = el.getBoundingClientRect()
+    const clampX = (v) => Math.max(pos[0] - 3, Math.min(pos[2] + 3, v))
+    const nx = clampX(e.clientX - grabOff - rect.left - half)
+    if (Math.abs(nx - x) > 2 || moved) {
+      moved = true
+      el.classList.add('grabbing')
+    }
+    if (!moved) return
+    if (reduced()) return // reduced 下拖动不跟手，松手按落点直接跳
+    paint(nx)
+  })
+
+  el.addEventListener('pointerup', (e) => {
+    if (!dragging) return
+    dragging = false
+    el.classList.remove('grabbing')
+    el.releasePointerCapture(e.pointerId)
+    const { pos } = metrics()
+    const rect = el.getBoundingClientRect()
+    if (!moved) {
+      // 没拖动就是点击：点哪一段去哪一段
+      const third = Math.max(0, Math.min(2, Math.floor(((e.clientX - rect.left) / rect.width) * 3)))
+      go(third)
+      return
+    }
+    // 拖动松手：落到最近的一段
+    let best = 0, bestD = Infinity
+    for (let i = 0; i < 3; i++) {
+      const d = Math.abs(x - pos[i])
+      if (d < bestD) { bestD = d; best = i }
+    }
+    go(best)
+  })
+
+  el.addEventListener('pointercancel', () => {
+    dragging = false
+    el.classList.remove('grabbing')
+    go(state)
+  })
+
+  // 键盘：方向键逐段，Home/End 到两端。role=slider 的固有操作。
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      go(Math.max(0, state - 1))
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      go(Math.min(2, state + 1))
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      go(0)
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      go(2)
+    }
+  })
+
+  // 触屏模拟切换会改变滑杆尺寸：从当前状态重新量落点，直接到位不播动画
+  window.addEventListener('uik-device', () => go(state, true))
+
+  // 初始画面（第一帧直接到位，不播动画）；
+  // 本页撤下了壳层主题滑杆，组件就是唯一的主题控制器，初始即接管
+  paint(metrics().pos[state])
+  applyTheme()
+})()
+</script>
+</body>
+</html>

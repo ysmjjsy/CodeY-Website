@@ -1,0 +1,373 @@
+/* CodeGuys UI 系统 v1 — token
+   三层：原始值 → 语义角色 → 组件（组件层在 components.css 里就近声明）。
+   组件只引用语义角色，不直接引用原始值。
+   色彩三层分工：CodeGuys 朱砂红是母品牌色；墨黑/暖白是结构强调色；
+   CodeY 青蓝只在 data-product="codey" 作用域出现。
+   底盘与 CodeY 桌面端同源：黑底留暖、白底去黄归石英中性灰。 */
+
+/* ── 1. 原始值 ─────────────────────────────────────────── */
+:root {
+  /* CodeGuys logo 的两个颜色 */
+  --cg-vermilion: #e5311f; /* logo 图形原色 */
+  --cg-white: #ffffff;
+
+  /* CodeY logo 的三个颜色（子产品作用域用） */
+  --cy-black: #050504;
+  --cy-cream: #f8f4eb;
+  --cy-cyan: #01c4f4;
+
+  /* 中性色：与 CodeY 桌面端完全同阶。黑底留暖，白底去黄归石英 */
+  --n-0: #ffffff;
+  --n-25: #f8f8f7;
+  --n-50: #f4f4f3;
+  --n-100: #ececeb;
+  --n-150: #e3e3e1;
+  --n-200: #d5d5d2;
+  --n-300: #c4c4c0;
+  --n-400: #a3a39e;
+  --n-500: #878783;
+  --n-600: #71716e;
+  --n-700: #575754;
+  --n-800: #3a3a37;
+  --n-850: #2e2e2c;
+  --n-875: #242422;
+  --n-900: #1e1e1c;
+  --n-925: #141413;
+  --n-950: #0a0a09;
+  --ink: #0d0d0c;
+
+  /* 朱砂暖红的深浅：logo 原色太亮，填充按白字对比度压稳，文字再压一档 */
+  --verm-700: #a5260f; /* 浅色主题下悬停/按下 */
+  --verm-600: #be2b12; /* 浅色主题下小字与价格（白底 ≥4.5:1） */
+  --verm-500: #ce2e15; /* 浅色主题下的品牌填充（白字 ≥5:1） */
+  --verm-400: #d2341f; /* 深色主题下的品牌填充（白字 ≥4.9:1） */
+  --verm-300: #ff6b55; /* 深色主题下的小字与链接态品牌色 */
+  --verm-tint-light: #fcebe7; /* 浅色品牌浅底（角标、选中浅底） */
+  --verm-ink: #7c1a0a; /* 品牌浅底上的深字 */
+
+  /* 青蓝的深浅：链接、焦点、CodeY 产品域 */
+  --cyan-700: #006f94;
+  --cyan-600: #0092c2;
+  --cyan-550: #00b8e6;
+  --cyan-500: var(--cy-cyan);
+  --cyan-300: #3bd0f7;
+
+  /* 状态 */
+  --green-500: #2a9d4a;
+  --green-700: #1f7a33;
+  --green-300: #5fcb73;
+  --orange-500: #f08c00;
+  --orange-700: #9c4e00;
+  --orange-300: #f5a742;
+  /* 危险是偏冷绯红（~346°），与偏暖的品牌朱砂（~15°）拉开色相 */
+  --crimson-500: #c81e3f;
+  --crimson-700: #a31636;
+  --crimson-300: #f2607f;
+
+  /* 字体：拉丁用可变 Public Sans，中文回落系统；标本页本地内嵌可变字重 */
+  --font-sans: "Public Sans Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "PingFang SC", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI",
+    "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* 字号 / 行高 / 字重。两套节奏共用一套角色：
+     console 语境正文用 body(13)，public 语境正文用 body-l(16)，展示标题用 display 系列 */
+  --type-caption: 400 11px/14px var(--font-sans);
+  --type-footnote: 400 12px/16px var(--font-sans);
+  --type-body: 400 13px/19px var(--font-sans);
+  --type-body-strong: 500 13px/19px var(--font-sans);
+  --type-body-l: 400 16px/26px var(--font-sans);
+  --type-message: 400 14px/21px var(--font-sans);
+  --type-headline: 600 15px/20px var(--font-sans);
+  --type-title-3: 600 17px/22px var(--font-sans);
+  --type-title-2: 600 22px/28px var(--font-sans);
+  --type-title-1: 700 28px/34px var(--font-sans);
+  /* 展示标题：营销与公开页大标题。生产用 clamp() 按视口收缩，这里是桌面档 */
+  --type-display-2: 650 36px/42px var(--font-sans);
+  --type-display-1: 650 48px/54px var(--font-sans);
+  --tracking-display: -0.022em; /* 大标题收紧 */
+
+  /* 间距：4px 网格 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+  --s-24: 96px;
+
+  /* 圆角 */
+  --r-xs: 6px;
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 16px;
+  --r-xl: 20px;
+  --r-full: 999px;
+
+  /* 尺寸 */
+  --icon-s: 14px;
+  --icon-m: 16px;
+  --icon-l: 18px;
+  --icon-xl: 20px;
+  --w-console-container: 1320px; /* 控制台内容最大宽 */
+  --w-public-container: 1200px; /* 公开站内容最大宽 */
+  --w-reading: 720px; /* 正文阅读宽 */
+  --w-sidebar: 252px; /* 控制台侧栏展开 */
+  --w-rail: 68px; /* 平板窄轨 */
+  --w-sheet: 380px; /* 确认、登录等小弹窗 */
+  --w-modal: 820px; /* 大弹窗（设置、审核详情） */
+  --w-menu: 232px;
+
+  /* 视口断点。CSS 变量不能写进媒体查询，组件里用容器查询写死同样的值 */
+  --bp-tablet: 768px; /* 窄于它是手机 */
+  --bp-desktop: 1024px; /* 宽于它是桌面 */
+
+  /* 层级：谁盖住谁 */
+  --z-sticky: 10; /* 悬浮导航胶囊、吸顶表头 */
+  --z-dropdown: 20; /* 菜单、下拉、浮层 */
+  --z-scrim: 30; /* 弹窗背后的遮罩 */
+  --z-modal: 40; /* 弹窗、搜索面板、移动端导航浮层 */
+  --z-popover: 50; /* 弹窗里再弹出的菜单 */
+  --z-toast: 60; /* 提示条 */
+  --z-tooltip: 70; /* 悬停提示 */
+
+  /* 控件高度。桌面档；粗指针（触屏）语境消费端抬到 ≥44px */
+  --h-s: 28px;
+  --h-m: 32px;
+  --h-l: 36px;
+  --h-xl: 40px;
+  --h-touch: 44px;
+
+  /* 动效：与 CodeY 桌面端一致 */
+  --dur-instant: 100ms;
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-notice: 300ms;
+  --dur-morph: 420ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-standard: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* 弹簧（与 CodeY 同源，由 motion spring() 生成；只给直接操纵的控件） */
+  --spring-press: 350ms linear(0, 0.3049, 0.6506, 0.8453, 0.936, 0.9746, 0.9902, 0.9963, 0.9986, 0.9995, 1, 1);
+  --spring-toggle: 500ms linear(0, 0.1478, 0.409, 0.6423, 0.8083, 0.9107, 0.9666, 0.9933, 1.0038, 1.0063, 1.0055, 1.0039, 1.0024, 1.0013, 1.0006, 1, 1);
+  --spring-pop: 550ms linear(0, 0.0942, 0.2989, 0.5275, 0.73, 0.8839, 0.9858, 1.0425, 1.0655, 1.0666, 1.0558, 1.0405, 1.0255, 1.0131, 1.0043, 0.9989, 0.9962, 1);
+
+  --press-scale: 0.97;
+  --press-scale-s: 0.92;
+  --rise: 8px;
+
+  /* 毛玻璃 */
+  --glass-filter: blur(20px) saturate(1.6);
+  --scrim-filter: blur(6px);
+}
+
+/* ── 2. 语义角色：浅色（白底配石英浅灰容器） ───────────────── */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-window: var(--n-25); /* 侧栏、分组导航。极浅云白 */
+  --bg-content: var(--n-0); /* 主内容区。纯白 */
+  --bg-raised: var(--n-0); /* 悬浮件：胶囊导航、菜单、弹层 */
+  --bg-group: var(--n-50); /* 分组托盘、表格托盘。石英浅灰 */
+
+  --fill-1: var(--n-100); /* 灰按钮、输入框、选中的行 */
+  --fill-2: var(--n-150); /* 悬停、分段槽 */
+  --fill-3: var(--n-200); /* 未开启开关轨道、按下态 */
+  --fill-hover: rgba(13, 13, 12, 0.05);
+  --fill-press: rgba(13, 13, 12, 0.09);
+
+  --text-1: var(--ink);
+  --text-2: var(--n-700);
+  --text-3: var(--n-600);
+  --text-disabled: var(--n-400);
+
+  --border-1: rgba(13, 13, 12, 0.08); /* 行内呼吸线 */
+  --border-2: rgba(13, 13, 12, 0.14); /* 控件轮廓（仅必要时） */
+  --border-control: var(--n-400); /* 复选框空心轮廓 */
+
+  /* 三层色彩分工 */
+  --brand: var(--verm-500); /* 母品牌朱砂：首要转化按钮、开关轨道、选区 */
+  --on-brand: #ffffff;
+  --brand-hover: var(--verm-700);
+  --brand-text: var(--verm-600); /* 白底上的品牌色小字 */
+  --brand-tint: var(--verm-tint-light); /* 品牌浅底 */
+  --on-brand-tint: var(--verm-ink);
+
+  --accent: var(--cy-black); /* 结构强调：控制台常规主按钮、选中滑块 */
+  --on-accent: var(--cy-cream); /* 墨黑上保留 CodeY 米白高光 */
+
+  --product: var(--cyan-550); /* CodeY 产品域（data-product 作用域内生效） */
+  --link: var(--cyan-700);
+  --focus: var(--cyan-600);
+
+  --ok: var(--green-500);
+  --ok-text: var(--green-700);
+  --ok-tint: #e6f3e4;
+  --warn: var(--orange-500); /* 橙色只有一个意思：在等你处理 */
+  --warn-text: var(--orange-700);
+  --warn-tint: #fdf0dc;
+  --danger: var(--crimson-500);
+  --danger-text: var(--crimson-700);
+  --danger-tint: #fbe9ee;
+  --info-tint: #dff5fc;
+  --danger-solid: var(--crimson-500);
+  --on-danger: #ffffff;
+
+  --knob: #ffffff;
+  --on-warn: #ffffff;
+
+  /* 代码和差异 */
+  --code-bg: var(--n-50);
+  --code-comment: var(--n-600);
+  --code-keyword: #7a3fc2;
+  --code-string: var(--green-700);
+  --code-number: var(--orange-700);
+  --code-function: #0b5f99;
+  --code-type: var(--cyan-700);
+  --code-attr: #a6336a;
+  --code-punct: var(--n-700);
+  --diff-add-bg: #e6f3e4;
+  --diff-del-bg: #fbe9ee;
+
+  /* 材质。薄的只放主要文字和图标；厚的可以放次要文字 */
+  --glass-thin: rgba(255, 255, 255, 0.82);
+  --glass-thick: rgba(255, 255, 255, 0.92);
+  --glass-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
+
+  --scrim: rgba(5, 5, 4, 0.34);
+  --inverse-bg: var(--cy-black);
+  --inverse-text: var(--cy-cream);
+  /* 墨版舞台不随主题反转：CodeY 产品域的深墨底在明暗两态保持一致，
+     品牌接力靠的就是这块固定的墨黑 */
+  --stage-bg: var(--cy-black);
+  --stage-text: var(--cy-cream);
+
+  /* 阴影：微暖深炭，三层叠成 */
+  --shade: 18 18 16;
+  --shadow-control: 0 0 0 0.5px rgb(var(--shade) / 0.08), 0 1px 2px rgb(var(--shade) / 0.16);
+  --shadow-1: 0 0 0 0.5px rgb(var(--shade) / 0.08), 0 1px 2px rgb(var(--shade) / 0.06), 0 3px 10px rgb(var(--shade) / 0.07);
+  --shadow-2: 0 0 0 0.5px rgb(var(--shade) / 0.1), 0 2px 6px rgb(var(--shade) / 0.07), 0 10px 28px rgb(var(--shade) / 0.14);
+  --shadow-3: 0 0 0 0.5px rgb(var(--shade) / 0.1), 0 8px 20px rgb(var(--shade) / 0.11), 0 28px 72px rgb(var(--shade) / 0.24);
+}
+
+/* ── 2. 语义角色：深色（黑底暖白字，朱砂提亮一档） ────────── */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-window: var(--n-950);
+  --bg-content: var(--n-925);
+  --bg-raised: var(--n-900);
+  --bg-group: var(--n-900);
+
+  --fill-1: var(--n-875);
+  --fill-2: var(--n-850);
+  --fill-3: var(--n-800);
+  --fill-hover: rgba(248, 244, 235, 0.06);
+  --fill-press: rgba(248, 244, 235, 0.11);
+
+  --text-1: #f2eee5;
+  --text-2: #a8a7a2;
+  --text-3: #878783;
+  --text-disabled: #5c5b57;
+
+  --border-1: rgba(248, 244, 235, 0.08);
+  --border-2: rgba(248, 244, 235, 0.16);
+  --border-control: #71716e;
+
+  --brand: var(--verm-400);
+  --on-brand: #ffffff;
+  --brand-hover: var(--verm-500);
+  --brand-text: var(--verm-300);
+  --brand-tint: rgba(255, 107, 85, 0.14);
+  --on-brand-tint: #ffb3a6;
+
+  --accent: var(--cy-cream); /* 深色下结构强调翻成暖白底墨黑字 */
+  --on-accent: var(--cy-black);
+
+  --product: var(--cyan-500);
+  --link: var(--cyan-300);
+  --focus: var(--cyan-300);
+
+  --ok: var(--green-300);
+  --ok-text: var(--green-300);
+  --ok-tint: rgba(95, 203, 115, 0.16);
+  --warn: var(--orange-300);
+  --warn-text: var(--orange-300);
+  --warn-tint: rgba(245, 167, 66, 0.16);
+  --danger: var(--crimson-300);
+  --danger-text: var(--crimson-300);
+  --danger-tint: rgba(242, 96, 127, 0.16);
+  --info-tint: rgba(1, 196, 244, 0.16);
+  --danger-solid: var(--crimson-500);
+  --on-danger: #ffffff;
+
+  --knob: var(--cy-cream);
+  --on-warn: var(--ink);
+
+  --code-bg: var(--n-900);
+  --code-comment: #8d897f;
+  --code-keyword: #c4a6ff;
+  --code-string: #7fd38f;
+  --code-number: #f5a742;
+  --code-function: #7cc4f5;
+  --code-type: #3bd0f7;
+  --code-attr: #f59ac2;
+  --code-punct: #a9a59b;
+  --diff-add-bg: rgba(95, 203, 115, 0.14);
+  --diff-del-bg: rgba(242, 96, 127, 0.14);
+
+  --glass-thin: rgba(32, 31, 29, 0.72);
+  --glass-thick: rgba(32, 31, 29, 0.9);
+  --glass-edge: inset 0 0.5px 0 rgba(248, 244, 235, 0.16);
+
+  --scrim: rgba(0, 0, 0, 0.55);
+  --inverse-bg: var(--cy-cream);
+  --inverse-text: var(--cy-black);
+
+  /* 深色靠表面亮度、米白细边、顶部高光分层，不靠阴影 */
+  --shade: 0 0 0;
+  --shadow-control: 0 1px 2px rgb(var(--shade) / 0.45);
+  --shadow-1: 0 0 0 0.5px rgba(248, 244, 235, 0.11), 0 1px 3px rgb(var(--shade) / 0.35);
+  --shadow-2: 0 0 0 0.5px rgba(248, 244, 235, 0.13), 0 4px 14px rgb(var(--shade) / 0.45);
+  --shadow-3: 0 0 0 0.5px rgba(248, 244, 235, 0.13), 0 10px 24px rgb(var(--shade) / 0.4), 0 32px 80px rgb(var(--shade) / 0.6);
+}
+
+/* ── CodeY 产品作用域：仅产品页与官网 CodeY 模块内启用 ────── */
+[data-product="codey"] {
+  --product: var(--cyan-550);
+  --on-product: var(--cy-black);
+}
+[data-theme="dark"] [data-product="codey"] {
+  --product: var(--cyan-500);
+  --on-product: var(--cy-black);
+}
+
+/* ── 毛玻璃的退路 ───────────────────────────────────────── */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, [data-theme] { --glass-thin: var(--bg-raised); --glass-thick: var(--bg-raised); --glass-edge: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, [data-theme] { --glass-thin: var(--bg-raised); --glass-thick: var(--bg-raised); --glass-edge: 0 0 0 0 transparent; --glass-filter: none; --scrim-filter: none; }
+}
+[data-glass="off"] { --glass-thin: var(--bg-raised); --glass-thick: var(--bg-raised); --glass-edge: 0 0 0 0 transparent; --glass-filter: none; --scrim-filter: none; }
+
+/* ── 降低动效：移除位移与循环，保留状态变化 ───────────────── */
+@media (prefers-reduced-motion: reduce) {
+  :root, [data-theme] {
+    --dur-instant: 1ms;
+    --dur-fast: 1ms;
+    --dur-base: 1ms;
+    --dur-notice: 1ms;
+    --dur-morph: 1ms;
+    --spring-press: 1ms linear(0, 1);
+    --spring-toggle: 1ms linear(0, 1);
+    --spring-pop: 1ms linear(0, 1);
+  }
+}

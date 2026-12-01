@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>控制台关键屏 · CodeGuys 原型</title>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/proto.css">
+<style>
+/* console 页私有 */
+.ov-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.ov-stats .stat { flex: 1; min-width: 130px; }
+.health-badge { margin-left: 6px; }
+.spark { display: block; margin-top: 6px; }
+
+/* models 屏 */
+.md-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.md-range { display: flex; gap: 6px; align-items: center; }
+.md-range .tag { font-variant-numeric: tabular-nums; }
+.flow-list { display: flex; flex-direction: column; gap: 8px; }
+.flow-row { display: flex; align-items: center; gap: 10px; font: var(--type-footnote); }
+.flow-row .fr-label { width: 130px; flex: none; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-row .fr-bar { flex: 1; height: 8px; border-radius: var(--r-full); background: var(--fill-1); overflow: hidden; }
+.flow-row .fr-bar i { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.flow-row .fr-val { width: 90px; flex: none; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-1); }
+
+/* keys 屏 */
+.keys-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.kv-quota-row { display: flex; align-items: center; gap: 10px; }
+
+/* 表格通用：连续表式 */
+.log-table { width: 100%; border-collapse: collapse; font: var(--type-footnote); }
+.log-table th {
+  position: sticky; top: 0;
+  text-align: left; font-weight: 500; color: var(--text-3);
+  padding: 8px 10px; background: var(--bg-group);
+  font-size: 11px; letter-spacing: 0.02em;
+  z-index: 2;
+}
+.log-table th.num, .log-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.log-table td { padding: 8px 10px; color: var(--text-1); position: relative; }
+.log-table tbody tr { position: relative; box-shadow: 0 -0.5px 0 var(--border-1); cursor: pointer; transition: background var(--dur-instant); }
+.log-table tbody tr:hover { background: var(--fill-hover); }
+.log-table tr.row-error { background: color-mix(in srgb, var(--danger) 5%, transparent); }
+.log-table tr.row-error:hover { background: color-mix(in srgb, var(--danger) 9%, transparent); }
+.log-table tr.row-refund { background: color-mix(in srgb, var(--info, var(--link)) 5%, transparent); }
+.log-table .mono { font-family: var(--font-mono); font-size: 11px; }
+.lg-scroll { max-height: 520px; overflow-y: auto; border-radius: 0 0 var(--r-l) var(--r-l); }
+
+/* 手机端：行转卡 */
+@media (max-width: 767px) {
+  .log-table thead { display: none; }
+  .log-table, .log-table tbody, .log-table tr, .log-table td { display: block; width: 100%; }
+  .log-table tbody tr {
+    box-shadow: none;
+    margin: 8px;
+    width: calc(100% - 16px);
+    border-radius: var(--r-l);
+    background: var(--bg-raised);
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+  }
+  .log-table tr.row-error { border-left: 3px solid var(--danger); }
+  .log-table tr.row-refund { border-left: 3px solid var(--link); }
+  .log-table td { padding: 1px 0; }
+  .log-table td.num { text-align: left; }
+  .log-table td[data-th]::before {
+    content: attr(data-th);
+    display: inline-block;
+    margin-right: 6px;
+    color: var(--text-3);
+    font-size: 10.5px;
+  }
+  .log-table td.cell-hide-m { display: none; }
+  .log-table tr .ring-anchor { display: none; } /* 手机端行详情进底抽屉，不叠扇环 */
+}
+
+/* 详情抽屉字段 */
+.detail-rows { display: flex; flex-direction: column; }
+.detail-rows .dr { display: flex; gap: 10px; padding: 7px 0; font: var(--type-footnote); }
+.detail-rows .dr + .dr { box-shadow: 0 -0.5px 0 var(--border-1); }
+.detail-rows .dr .k { color: var(--text-3); width: 92px; flex: none; }
+.detail-rows .dr .v { flex: 1; min-width: 0; color: var(--text-1); word-break: break-all; }
+
+/* 审计降级横幅 */
+.audit-banner {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--r-m);
+  background: var(--warn-tint); color: var(--warn-text);
+  font: var(--type-footnote);
+}
+
+/* ring-menu 行内锚点 */
+.ring-anchor { position: relative; display: inline-block; width: 28px; height: 28px; }
+.ring-menu { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
+.ring-menu .ring-item { position: absolute; top: 0; left: 0; pointer-events: auto; }
+tr.ring-open { z-index: 30; position: relative; }
+
+/* 通知面板 */
+.notif-panel {
+  position: fixed;
+  top: 56px; right: 12px;
+  width: min(320px, calc(100vw - 24px));
+  z-index: var(--z-dropdown);
+  border-radius: var(--r-l);
+  background: var(--glass-thick);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--shadow-2), var(--glass-edge);
+  padding: 8px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.notif-item { padding: 9px 10px; border-radius: var(--r-s); font: var(--type-footnote); color: var(--text-1); }
+.notif-item .nt-time { font: var(--type-caption); color: var(--text-3); display: block; margin-top: 2px; }
+.notif-item:hover { background: var(--fill-hover); }
+
+/* ⌘K 面板结果行 */
+.kbd-hint {
+  font: var(--type-caption); color: var(--text-3);
+  border-radius: var(--r-s);
+  background: var(--fill-1);
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="shell-console">
+  <header class="topbar">
+    <span class="crumb"><b>控制台</b><span id="con-crumb">总览</span></span>
+    <span class="spacer"></span>
+    <div class="es-box" id="con-search" style="width:220px;height:32px">
+      <span class="es-capsule"></span>
+      <span class="es-field"><input type="text" placeholder="搜索页面与动作" aria-label="搜索"></span>
+      <button class="es-btn" aria-expanded="false" aria-label="搜索"></button>
+    </div>
+    <span class="kbd-hint" id="kbd-hint">⌘K</span>
+    <button class="btn-icon bell-btn" id="con-bell" aria-label="通知"></button>
+  </header>
+  <div class="body-row">
+    <nav class="side" aria-label="控制台导航">
+      <div class="sgroup">常用</div>
+      <button class="side-item" data-nav="play"><i data-i="square-terminal"></i>Playground</button>
+      <div class="sgroup">概览</div>
+      <button class="side-item" data-nav="overview"><i data-i="gauge"></i>总览</button>
+      <button class="side-item" data-nav="models"><i data-i="chart-column"></i>用量统计</button>
+      <button class="side-item" data-nav="logs"><i data-i="receipt-text"></i>用量日志</button>
+      <button class="side-item" data-nav="audit"><i data-i="list-checks"></i>审计日志</button>
+      <div class="sgroup">账户</div>
+      <button class="side-item" data-nav="wallet"><i data-i="wallet"></i>钱包</button>
+      <button class="side-item" data-nav="keys"><i data-i="key-round"></i>API 密钥</button>
+      <button class="side-item" data-nav="packages"><i data-i="blocks"></i>我的 Token 包</button>
+    </nav>
+    <nav class="rail" aria-label="控制台导航（窄轨）">
+      <button class="rail-btn" data-nav="play" aria-label="Playground"><i data-i="square-terminal"></i></button>
+      <button class="rail-btn" data-nav="overview" aria-label="总览"><i data-i="gauge"></i></button>
+      <button class="rail-btn" data-nav="models" aria-label="用量统计"><i data-i="chart-column"></i></button>
+      <button class="rail-btn" data-nav="logs" aria-label="用量日志"><i data-i="receipt-text"></i></button>
+      <button class="rail-btn" data-nav="audit" aria-label="审计日志"><i data-i="list-checks"></i></button>
+      <button class="rail-btn" data-nav="wallet" aria-label="钱包"><i data-i="wallet"></i></button>
+      <button class="rail-btn" data-nav="keys" aria-label="API 密钥"><i data-i="key-round"></i></button>
+      <button class="rail-btn" data-nav="packages" aria-label="我的 Token 包"><i data-i="blocks"></i></button>
+    </nav>
+    <main class="stage">
+      <div class="stage-inner">
+
+        <!-- ── 总览 ── -->
+        <section id="screen-overview" hidden>
+          <div class="ov-stats">
+            <div class="stat">
+              <span class="stat-label">当前余额<span class="health-badge" id="ov-health"></span></span>
+              <span class="stat-value t-num" id="ov-balance"></span>
+              <span class="stat-foot" id="ov-runway"></span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">今日消耗</span>
+              <span class="stat-value t-num" id="ov-today-cost"></span>
+              <span class="stat-foot"><span id="ov-today-tokens"></span> tokens</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">今日请求</span>
+              <span class="stat-value t-num" id="ov-today-req"></span>
+              <span class="stat-foot">成功率 99.2%</span>
+            </div>
+          </div>
+          <div class="uh-card" data-ring-bounds>
+            <div class="uh-head">
+              <span class="uh-title">用量节奏 · 近 16 周</span>
+              <span class="spacer" style="flex:1"></span>
+              <div class="gn s" data-gn role="group" aria-label="维度" id="heat-dim-gn">
+                <span class="gn-goo"><i class="gn-blob" data-role="main"></i><i class="gn-blob" data-role="tail"></i></span>
+                <span class="gn-tabs">
+                  <button class="gn-tab" type="button" aria-pressed="true" data-dim="day">每天</button>
+                  <button class="gn-tab" type="button" aria-pressed="false" data-dim="week">每周</button>
+                  <button class="gn-tab" type="button" aria-pressed="false" data-dim="total">累计</button>
+                </span>
+              </div>
+            </div>
+            <div class="usage-heat" id="heat-grid" role="grid" aria-label="用量热力图"></div>
+            <div class="uh-foot">
+              <span class="uh-detail" id="heat-detail">点任意一天看明细（单位：万 tokens）</span>
+              <span class="uh-legend"><span>少</span><i></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>多</span></span>
+            </div>
+          </div>
+          <div class="tray" style="padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="t-footnote" style="color:var(--text-2);flex:1">精确数字在「用量统计」的表格视图；热力图看节奏不看绝对值。</span>
+            <button class="btn s" id="ov-gomodels">去用量统计</button>
+          </div>
+        </section>
+
+        <!-- ── 用量统计 ── -->
+        <section id="screen-models" hidden>
+          <div class="md-filter">
+            <span class="t-title-3" style="flex:1">用量统计</span>
+            <div class="gn" role="tablist" aria-label="维度" id="md-gn">
+              <span class="gn-goo"><i class="gn-blob" data-role="main"></i><i class="gn-blob" data-role="tail"></i></span>
+              <span class="gn-tabs">
+                <button class="gn-tab" role="tab" aria-selected="true" aria-controls="md-panel-model" id="md-tab-model">模型</button>
+                <button class="gn-tab" role="tab" aria-selected="false" aria-controls="md-panel-flow" id="md-tab-flow">流向</button>
+                <button class="gn-tab" role="tab" aria-selected="false" aria-controls="md-panel-user" id="md-tab-user">用户</button>
+              </span>
+            </div>
+            <div class="md-range" role="group" aria-label="时间范围">
+              <button class="tag" data-range="1" aria-pressed="false">1 天</button>
+              <button class="tag" data-range="7" aria-pressed="true">7 天</button>
+              <button class="tag" data-range="14" aria-pressed="false">14 天</button>
+              <button class="tag" data-range="29" aria-pressed="false">29 天</button>
+            </div>
+          </div>
+          <div id="md-panel-model" role="tabpanel" aria-labelledby="md-tab-model">
+            <div class="ov-stats" style="margin-bottom:12px">
+              <div class="stat"><span class="stat-label">总消耗</span><span class="stat-value t-num" id="md-total-cost" style="font-size:19px"></span></div>
+              <div class="stat"><span class="stat-label">tokens</span><span class="stat-value t-num" id="md-total-tokens" style="font-size:19px"></span></div>
+              <div class="stat"><span class="stat-label">缓存命中</span><span class="stat-value t-num" style="font-size:19px">31%</span></div>
+              <div class="stat"><span class="stat-label">平均 TPM</span><span class="stat-value t-num" style="font-size:19px">8.4k</span></div>
+            </div>
+            <div class="ct-card" id="ct-main" data-view="bar">
+              <div class="ct-head-row">
+                <span class="ct-title">按天消耗（万 tokens）</span>
+                <div class="seg ct-seg" role="tablist" aria-label="视图">
+                  <button type="button" role="tab" data-view="bar" aria-selected="true">柱状</button>
+                  <button type="button" role="tab" data-view="trend" aria-selected="false">趋势</button>
+                  <button type="button" role="tab" data-view="table" aria-selected="false">表格</button>
+                </div>
+              </div>
+              <div class="ct-zone" role="img" aria-label="按天消耗 · 柱状">
+                <div class="ct-plot"></div>
+                <svg class="ct-line-layer" aria-hidden="true"><polyline fill="none" stroke="var(--link)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points=""/></svg>
+              </div>
+              <div class="ct-x-axis"></div>
+            </div>
+          </div>
+          <div id="md-panel-flow" role="tabpanel" hidden aria-labelledby="md-tab-flow">
+            <div class="tray" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+              <span class="t-footnote" style="color:var(--text-2)">消耗的流向他乡：谁 → 哪把密钥 → 哪个分组 → 哪个模型。生产环境这里是桑基图；原型用排行条表达同一构成。</span>
+              <div class="flow-list" id="flow-list"></div>
+            </div>
+          </div>
+          <div id="md-panel-user" role="tabpanel" hidden aria-labelledby="md-tab-user">
+            <div class="tray" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+              <span class="t-footnote" style="color:var(--text-2)">按使用人拆分（团队模式下每位成员一行；个人账号主要是自己）。</span>
+              <div class="flow-list" id="user-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── API 密钥 ── -->
+        <section id="screen-keys" hidden>
+          <div class="keys-head">
+            <span class="t-title-3" style="flex:1">API 密钥</span>
+            <button class="btn s" id="keys-apiaddr">API 地址</button>
+            <button class="btn accent s" id="keys-create">创建 API 密钥</button>
+          </div>
+          <div class="tray" style="padding:4px 0 0">
+            <div class="lg-scroll" data-ring-bounds style="max-height:none">
+              <table class="log-table" id="keys-table">
+                <thead><tr><th>名称</th><th>状态</th><th>密钥</th><th>分组</th><th class="num">用量</th><th style="width:40px"></th></tr></thead>
+                <tbody id="keys-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="t-caption" style="color:var(--text-3)">悬停或聚焦行尾 ⊕ 展开扇环快捷操作；删除是 slide-confirm 级别的不可撤回操作。</div>
+        </section>
+
+        <!-- ── 用量日志 ── -->
+        <section id="screen-logs" hidden>
+          <div class="keys-head">
+            <span class="t-title-3" style="flex:1">用量日志</span>
+            <div class="md-range" role="group" aria-label="类型筛选" id="log-types">
+              <button class="tag" data-lt="all" aria-pressed="true">全部</button>
+              <button class="tag" data-lt="ok" aria-pressed="false">消耗</button>
+              <button class="tag" data-lt="error" aria-pressed="false">错误</button>
+              <button class="tag" data-lt="refund" aria-pressed="false">退款</button>
+            </div>
+            <button class="btn s" id="logs-export">导出 CSV</button>
+          </div>
+          <div class="tray" style="padding:0">
+            <div class="lg-scroll" data-ring-bounds>
+              <table class="log-table" id="logs-table">
+                <thead><tr>
+                  <th>时间</th><th>类型</th><th class="cell-hide-m">密钥</th><th>模型</th>
+                  <th class="num">tokens</th><th class="num">费用</th><th class="cell-hide-m num">耗时</th><th style="width:40px"></th>
+                </tr></thead>
+                <tbody id="logs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── 审计日志 ── -->
+        <section id="screen-audit" hidden>
+          <div class="keys-head">
+            <span class="t-title-3" style="flex:1">审计日志</span>
+            <div class="md-range" role="group" aria-label="范围">
+              <button class="tag" aria-pressed="false" data-dead-scope>All</button>
+              <button class="tag" aria-pressed="true">Only Mine</button>
+            </div>
+          </div>
+          <div class="audit-banner">
+            <i data-i="shield-alert" style="width:14px;height:14px;flex:none"></i>
+            <span>审计权限已变更，现在只显示你自己的记录。</span>
+          </div>
+          <div class="tray" style="padding:0">
+            <div class="lg-scroll" data-ring-bounds>
+              <table class="log-table" id="audit-table">
+                <thead><tr>
+                  <th>时间</th><th>事件</th><th class="cell-hide-m">客户端</th><th class="cell-hide-m">IP</th><th>结果</th><th style="width:40px"></th>
+                </tr></thead>
+                <tbody id="audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+  <nav class="bottombar" aria-label="控制台导航（底部）">
+    <button class="bb-item" data-nav="overview"><i data-i="gauge"></i>总览</button>
+    <button class="bb-item" data-nav="market"><i data-i="store"></i>市场</button>
+    <button class="bb-item" data-nav="keys"><i data-i="key-round"></i>密钥</button>
+    <button class="bb-item" data-nav="packages"><i data-i="blocks"></i>Token包</button>
+    <button class="bb-item" data-nav="wallet"><i data-i="wallet"></i>钱包</button>
+  </nav>
+</div>
+
+<!-- ══ 浮层：创建密钥抽屉（console 版：auto/pkg 分组 + 限额分档 tiered-button）══ -->
+<div class="scrim" id="key-scrim" hidden>
+  <div class="drawer-wrap on">
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="创建 API 密钥">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="modal-title" style="flex:1">创建 API 密钥</span>
+        <button class="btn-icon" id="key-close" aria-label="关闭"><i data-i="x"></i></button>
+      </div>
+      <div id="key-form-body" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <label class="t-footnote" style="color:var(--text-2)" for="key-name">名称</label>
+          <input type="text" id="key-name" placeholder="生产服务-主密钥" autocomplete="off" style="min-height:38px;padding:0 10px;border:none;border-radius:var(--r-s);background:var(--fill-1)">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <span class="t-footnote" style="color:var(--text-2)">分组</span>
+          <div class="md-range" role="group" aria-label="分组" id="key-group-pick">
+            <button class="tag" data-kg="auto" aria-pressed="true">auto · 自动路由</button>
+            <button class="tag" data-kg="pkg" aria-pressed="false" id="key-group-pkg">已购 Token 包</button>
+          </div>
+          <span class="t-caption" style="color:var(--text-3)" id="key-group-hint">auto 组带熔断跨组重试，跟随用户默认分组。</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="t-footnote" style="color:var(--text-2);flex:1">无限额度</span>
+          <button class="el-sw" role="switch" aria-checked="true" id="key-unlimited" aria-label="无限额度"><span class="thumb"></span></button>
+        </div>
+        <div class="kv-quota-row" id="key-quota-row" hidden>
+          <span class="t-footnote" style="color:var(--text-2)">限额分档</span>
+          <button class="tier-btn" type="button" id="key-tier" aria-label="限额分档">
+            <span class="amount">50 万 tokens</span>
+            <span class="steps"><i class="step"></i><i class="step"></i><i class="step"></i></span>
+            <span class="holdfill"></span>
+          </button>
+        </div>
+      </div>
+      <div id="key-reveal-card" hidden>
+        <div class="key-reveal">
+          <div style="display:flex;align-items:center;gap:8px">
+            <i data-i="shield-check" style="width:16px;height:16px;color:var(--brand);flex:none"></i>
+            <span class="t-body-strong">密钥已创建——只完整展示这一次</span>
+          </div>
+          <div class="kr-line">
+            <code id="key-full"></code>
+            <button class="btn s" id="key-copy">复制</button>
+          </div>
+          <span class="t-caption" style="color:var(--text-3)">关闭后只能看到掩码，查看完整密钥需要二次验证。</span>
+        </div>
+      </div>
+      <div style="margin-top:auto;display:flex;gap:8px">
+        <button class="btn" style="flex:1" id="key-cancel">取消</button>
+        <button class="btn accent" style="flex:1" id="key-create">创建</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 浮层：日志/审计详情底抽屉 ══════════════════════════ -->
+<div class="scrim morph" id="detail-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="详情" style="width:min(460px,100%)">
+    <div class="morph-grab"></div>
+    <div class="modal-title" id="detail-title" style="font-size:16px">调用详情</div>
+    <div class="detail-rows" id="detail-rows"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" id="detail-close">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 浮层：删除密钥（slide-confirm danger）══════════════ -->
+<div class="scrim" id="del-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="删除密钥" style="width:min(400px,100%)">
+    <div class="modal-title" style="font-size:16px">删除密钥</div>
+    <p class="modal-desc" id="del-desc">删除后使用这把密钥的调用会立即失败，且不可恢复。</p>
+    <div class="slide-track" data-kind="danger" data-hint="按住滑到右边删除" data-done-hint="已删除" id="del-slide">
+      <span class="slide-fill"></span>
+      <span class="slide-hint">按住滑到右边删除</span>
+      <button type="button" class="slide-thumb" role="slider" aria-label="滑动确认删除"
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="未确认">
+        <svg class="icon chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        <svg class="icon check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:0"><path d="M20 6 9 17l-5-5"/></svg>
+      </button>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" id="del-cancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/proto.js"></script>
+<script src="shared/demo-data.js"></script>
+<script>
+(() => {
+  const P = window.PROTO
+  const D = window.DEMO
+  const { $, $$, wait, toast, reduced } = P
+
+  /* ══ 路由 ═════════════════════════════════════════════ */
+  const ROUTES = ['overview', 'models', 'keys', 'logs', 'audit']
+  const CRUMBS = { overview: '总览', models: '用量统计', keys: 'API 密钥', logs: '用量日志', audit: '审计日志' }
+  function currentRoute() {
+    const h = window.location.hash.replace(/^#\/?/, '')
+    return ROUTES.includes(h) ? h : 'overview'
+  }
+  function go(name) { window.location.hash = `/${name}` }
+  function routeApply() {
+    const cur = currentRoute()
+    $('#con-crumb').textContent = CRUMBS[cur]
+    P.syncNav('data-nav', cur)
+    ROUTES.forEach((r) => { $(`#screen-${r}`).hidden = r !== cur })
+    if (cur === 'overview') renderOverview()
+    if (cur === 'models') renderModels()
+    if (cur === 'keys') renderKeys()
+    if (cur === 'logs') renderLogs()
+    if (cur === 'audit') renderAudit()
+    const stage = $('.stage')
+    if (stage) stage.scrollTop = 0
+  }
+  window.addEventListener('hashchange', routeApply)
+
+  const NAV_LINKS = {
+    play: 'onboarding.html#/playground',
+    overview: '#/overview',
+    models: '#/models',
+    logs: '#/logs',
+    audit: '#/audit',
+    wallet: 'purchase.html#/wallet',
+    keys: '#/keys',
+    packages: 'purchase.html#/packages',
+    market: 'purchase.html#/market',
+  }
+  $$('.side-item[data-nav], .rail-btn[data-nav], .bb-item[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = NAV_LINKS[btn.dataset.nav]
+      if (!target) return
+      if (target.startsWith('#')) go(target.slice(2))
+      else window.location.href = target
+    })
+  })
+  document.addEventListener('click', (e) => {
+    const dead = e.target.closest('[data-dead-scope]')
+    if (dead) toast('All 需要 audit:read 细粒度权限——当前账号被降级到 Only Mine', { icon: 'shield-alert' })
+  })
+
+  /* ══ ⌘K 命令面板：elastic-search 内容即导航项 ══════════ */
+  const CMDS = [
+    { label: '总览', sub: 'console', act: () => go('overview') },
+    { label: '用量统计', sub: 'console', act: () => go('models') },
+    { label: 'API 密钥', sub: 'console', act: () => go('keys') },
+    { label: '用量日志', sub: 'console', act: () => go('logs') },
+    { label: '审计日志', sub: 'console', act: () => go('audit') },
+    { label: '创建 API 密钥', sub: '动作', act: () => { go('keys'); setTimeout(openKeyDrawer, 300) } },
+    { label: '钱包充值', sub: 'purchase', act: () => { window.location.href = 'purchase.html#/wallet' } },
+    { label: 'Token 包市场', sub: 'purchase', act: () => { window.location.href = 'purchase.html#/market' } },
+    { label: 'Playground', sub: 'onboarding', act: () => { window.location.href = 'onboarding.html#/playground' } },
+  ]
+  const esBox = $('#con-search')
+  let esResults = null
+  function renderCmds(q) {
+    if (!esResults) {
+      esResults = document.createElement('div')
+      esResults.className = 'es-results'
+      esResults.hidden = true
+      esBox.append(esResults)
+    }
+    const qq = q.trim().toLowerCase()
+    if (!qq) { esResults.hidden = true; return }
+    const hits = CMDS.filter((c) => c.label.toLowerCase().includes(qq)).slice(0, 6)
+    esResults.textContent = ''
+    if (!hits.length) {
+      esResults.innerHTML = '<div class="t-caption" style="padding:8px 10px;color:var(--text-3)">没有匹配</div>'
+    } else {
+      hits.forEach((c) => {
+        const b = document.createElement('button')
+        b.className = 'es-hit'
+        b.type = 'button'
+        b.innerHTML = `<span>${c.label}</span><span class="es-hit-sub">${c.sub}</span>`
+        b.addEventListener('click', () => {
+          esResults.hidden = true
+          c.act()
+        })
+        esResults.append(b)
+      })
+    }
+    esResults.hidden = false
+  }
+  const es = P.initElasticSearch(esBox, { onInput: renderCmds })
+  document.addEventListener('pointerdown', (e) => {
+    if (esResults && !esResults.hidden && !esBox.contains(e.target)) esResults.hidden = true
+  })
+  // ⌘K 快捷键 + 提示chip点击
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault()
+      if (!es.isOpen()) es.expand()
+    }
+  })
+  $('#kbd-hint').addEventListener('click', () => { if (!es.isOpen()) es.expand() })
+  $('#kbd-hint').style.cursor = 'pointer'
+
+  /* ══ 铃铛：公告中心 ═══════════════════════════════════ */
+  const bellBtn = $('#con-bell')
+  bellBtn.innerHTML = `
+    <svg class="bell-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g class="bell-body"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/></g>
+      <g class="bell-clapper"><path d="M10 20a2 2 0 0 0 4 0"/></g>
+    </svg>
+    <span class="bell-badge"></span>`
+  let notifPanel = null
+  const NOTIFS = [
+    { text: 'gpt-5.2 输入价下调 12%，已自动生效', time: '2 小时前' },
+    { text: '文本畅享包 v3 上架：新增 gemini-3-pro', time: '昨天' },
+    { text: '11 月账单已生成，可在钱包导出', time: '3 天前' },
+  ]
+  function toggleNotifs() {
+    if (notifPanel) { notifPanel.remove(); notifPanel = null; return }
+    notifPanel = document.createElement('div')
+    notifPanel.className = 'notif-panel'
+    notifPanel.innerHTML = NOTIFS.map((n) => `<div class="notif-item">${n.text}<span class="nt-time">${n.time}</span></div>`).join('')
+    document.body.append(notifPanel)
+    if (!reduced()) P.M.enter(notifPanel, 'menu')
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (notifPanel && !notifPanel.contains(e.target) && !bellBtn.contains(e.target)) {
+      notifPanel.remove()
+      notifPanel = null
+    }
+  })
+  const bell = P.initBell(bellBtn, {
+    body: $('.bell-body', bellBtn),
+    clapper: $('.bell-clapper', bellBtn),
+    badge: $('.bell-badge', bellBtn),
+    mode: 'link',
+    onClick: toggleNotifs,
+  })
+  bell.set(3)
+
+  /* ══ 总览 ═════════════════════════════════════════════ */
+  let heat = null
+  function renderOverview() {
+    const s = D.load()
+    const bal = s.balance
+    $('#ov-balance').textContent = D.fmt.money(bal)
+    const dailyCost = 3.5
+    const runway = Math.floor(bal / dailyCost)
+    const health = $('#ov-health')
+    if (bal <= 0) {
+      health.innerHTML = '<span class="badge danger">已耗尽</span>'
+      $('#ov-runway').textContent = '先去钱包充值或买 Token 包'
+    } else if (runway < 3) {
+      health.innerHTML = '<span class="badge warn">低余额</span>'
+      $('#ov-runway').textContent = `按近期消耗还能用 ${runway} 天`
+    } else {
+      health.innerHTML = '<span class="badge ok">健康</span>'
+      $('#ov-runway').textContent = `按近期消耗还能用约 ${runway} 天`
+    }
+    const today = D.HEAT_SERIES[D.HEAT_SERIES.length - 1]
+    $('#ov-today-cost').textContent = D.fmt.money(today * 1.4)
+    $('#ov-today-tokens').textContent = `${today.toFixed(1)} 万`
+    $('#ov-today-req').textContent = String(Math.round(today * 7))
+    if (!heat) {
+      heat = P.initHeat($('#heat-grid'), {
+        detail: $('#heat-detail'),
+        series: D.HEAT_SERIES,
+        fmtTip: null,
+      })
+      // gooey 小号分段切换维度
+      const gn = $('#heat-dim-gn')
+      P.initGooeyNav(gn)
+      $$('.gn-tab', gn).forEach((tab) => {
+        tab.addEventListener('click', () => {
+          // initGooeyNav 只管 aria；维度应用在这里
+          setTimeout(() => heat.applyDim(tab.dataset.dim), 30)
+        })
+      })
+    }
+  }
+
+  /* ══ 用量统计 ═════════════════════════════════════════ */
+  // 由热力图同一份 16 周数据切窗口：真实联动
+  let range = 7
+  let chartInited = false
+  function seriesFor(n) {
+    const all = D.HEAT_SERIES
+    const slice = all.slice(all.length - n)
+    const trend = slice.map((v, i) => {
+      // 同量程移动平均（3 日窗口）
+      const w = slice.slice(Math.max(0, i - 2), i + 1)
+      return w.reduce((a, b) => a + b, 0) / w.length
+    })
+    const today = new Date()
+    const labels = slice.map((_, i) => {
+      const d = new Date(today)
+      d.setDate(d.getDate() - (slice.length - 1 - i))
+      return `${d.getMonth() + 1}/${d.getDate()}`
+    })
+    const meta = slice.map((v) => {
+      if (v > 5) return 'opus 长任务'
+      if (v > 3.5) return 'gpt-5.2 为主'
+      if (v < 1) return '低谷'
+      return 'gpt-5.2'
+    })
+    return { labels, bar: slice, trend, tableMeta: meta }
+  }
+  function buildChart() {
+    const data = seriesFor(range)
+    const card = $('#ct-main')
+    // 重建图表 DOM（时间范围变化时整体重建最干净）
+    card.innerHTML = `
+      <div class="ct-head-row">
+        <span class="ct-title">按天消耗（万 tokens）</span>
+        <div class="seg ct-seg" role="tablist" aria-label="视图">
+          <button type="button" role="tab" data-view="bar" aria-selected="true">柱状</button>
+          <button type="button" role="tab" data-view="trend" aria-selected="false">趋势</button>
+          <button type="button" role="tab" data-view="table" aria-selected="false">表格</button>
+        </div>
+      </div>
+      <div class="ct-zone" role="img" aria-label="按天消耗 · 柱状">
+        <div class="ct-plot"></div>
+        <svg class="ct-line-layer" aria-hidden="true"><polyline fill="none" stroke="var(--link)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points=""/></svg>
+      </div>
+      <div class="ct-x-axis"></div>`
+    P.initChartTabs(card, {
+      labels: data.labels,
+      bar: data.bar,
+      trend: data.trend,
+      tableMeta: data.tableMeta,
+      title: '按天消耗',
+      headers: ['日期', '万 tokens', '主要模型'],
+      formatVal: (v) => v >= 10 ? String(Math.round(v)) : v.toFixed(1),
+    })
+    const total = data.bar.reduce((a, b) => a + b, 0)
+    $('#md-total-cost').textContent = D.fmt.money(total * 1.4)
+    $('#md-total-tokens').textContent = `${total.toFixed(1)} 万`
+  }
+  let mdGnInited = false
+  function renderModels() {
+    if (!mdGnInited) {
+      mdGnInited = true
+      const gn = $('#md-gn')
+      P.initGooeyNav(gn)
+      $$('.md-range .tag').forEach((tag) => {
+        tag.addEventListener('click', () => {
+          range = parseInt(tag.dataset.range, 10)
+          $$('.md-range .tag').forEach((t) => t.setAttribute('aria-pressed', String(t === tag)))
+          buildChart()
+        })
+      })
+      // 流向/用户面板静态真实数据（一次渲染）
+      const FLOWS = [
+        ['goya · 默认密钥 · auto → gpt-5.2', 42, '18.6 万'],
+        ['goya · 默认密钥 · pkg:12 → claude-opus-5-5', 31, '13.9 万'],
+        ['goya · 默认密钥 · auto → gemini-3-pro', 15, '6.7 万'],
+        ['goya · 本地开发 · auto → whisper-1', 8, '3.6 万'],
+        ['其余', 4, '1.7 万'],
+      ]
+      $('#flow-list').innerHTML = FLOWS.map(([label, pct, val]) => `
+        <div class="flow-row">
+          <span class="fr-label" title="${label}">${label}</span>
+          <span class="fr-bar"><i style="width:${pct}%"></i></span>
+          <span class="fr-val">${val}</span>
+        </div>`).join('')
+      const USERS = [
+        ['goya（自己）', 86, '38.1 万'],
+        ['同事体验账号', 14, '6.4 万'],
+      ]
+      $('#user-list').innerHTML = USERS.map(([label, pct, val]) => `
+        <div class="flow-row">
+          <span class="fr-label">${label}</span>
+          <span class="fr-bar"><i style="width:${pct}%"></i></span>
+          <span class="fr-val">${val}</span>
+        </div>`).join('')
+      buildChart()
+    }
+    // 每次露面重对齐 gooey 几何
+    const gn = $('#md-gn')
+    if (gn._gnSetTab) {
+      requestAnimationFrame(() => {
+        const idx = $$('.gn-tab', gn).findIndex((t) => t.getAttribute('aria-selected') === 'true')
+        gn._gnSetTab(Math.max(0, idx), true)
+      })
+    }
+  }
+  $('#ov-gomodels').addEventListener('click', () => go('models'))
+
+  /* ══ API 密钥 ═════════════════════════════════════════ */
+  function allKeys() {
+    const s = D.load()
+    return [...D.SEED_KEYS, ...s.keys]
+  }
+  function renderKeys() {
+    const tbody = $('#keys-tbody')
+    tbody.textContent = ''
+    allKeys().forEach((key) => {
+      const tr = document.createElement('tr')
+      const groupBadge = key.group.startsWith('pkg:')
+        ? `<span class="badge brand">${key.groupLabel}</span>`
+        : `<span class="badge">${key.groupLabel}</span>`
+      tr.innerHTML = `
+        <td data-th="名称">${key.name}</td>
+        <td data-th="状态"><span class="badge ok"><span class="dot"></span>启用</span></td>
+        <td data-th="密钥"><span class="mono">${key.masked}</span></td>
+        <td data-th="分组">${groupBadge}</td>
+        <td class="num" data-th="用量">${key.quotaUsedWan ? `¥${(key.quotaUsedWan * 1.4).toFixed(2)}` : '¥0.00'}</td>
+        <td class="ring-cell"></td>`
+      P.mountRing($('.ring-cell', tr), [
+        { icon: 'copy', label: '复制密钥', onClick: () => toast('完整密钥不落地——复制需要二次验证（演示跳过）', { icon: 'shield-check' }) },
+        { icon: 'link-2', label: '复制连接信息', onClick: async () => {
+          try { await navigator.clipboard.writeText(`BASE_URL=https://api.codeguys.example/v1\nKEY=${key.masked}`) } catch (e) {}
+          toast('连接信息已复制（密钥为掩码）', { icon: 'copy-check' })
+        } },
+        { icon: 'download', label: '导入 CC Switch', onClick: () => toast('生成 ccswitch:// 深链一键导入（演示未实现跳转）', { icon: 'info' }) },
+        { icon: 'square-pen', label: '编辑', onClick: () => toast('编辑名称/限额/分组（演示从略）', { icon: 'info' }) },
+        { icon: 'trash', label: '删除', danger: true, onClick: () => openDelete(key) },
+      ])
+      tbody.append(tr)
+    })
+  }
+
+  /* ── 创建密钥抽屉：auto/pkg 分组 + 限额分档 tiered-button ── */
+  const unlimitedSw = P.initElasticSwitch($('#key-unlimited'), {
+    onChange(on) {
+      $('#key-quota-row').hidden = on
+    },
+  })
+  let keyTier = null
+  function ensureTier() {
+    if (keyTier) return keyTier
+    keyTier = P.initTiered($('#key-tier'), {
+      tiers: [
+        { label: '轻量档', value: '10 万 tokens', display: '10 万' },
+        { label: '标准档', value: '50 万 tokens', display: '50 万' },
+        { label: '重量档', value: '200 万 tokens', display: '200 万' },
+      ],
+      start: 1,
+    })
+    return keyTier
+  }
+  ensureTier()
+  let keyGroup = 'auto'
+  $$('#key-group-pick .tag').forEach((tag) => {
+    tag.addEventListener('click', () => {
+      if (tag.dataset.kg === 'pkg' && !D.load().purchased) {
+        toast('还没有已购 Token 包——去市场买一个再来绑', { icon: 'info' })
+        return
+      }
+      keyGroup = tag.dataset.kg
+      $$('#key-group-pick .tag').forEach((t) => t.setAttribute('aria-pressed', String(t === tag)))
+      $('#key-group-hint').textContent = keyGroup === 'pkg'
+        ? '分组由包锁定为 pkg:12，模型范围限在包内 8 个。'
+        : 'auto 组带熔断跨组重试，跟随用户默认分组。'
+    })
+  })
+  function openKeyDrawer() {
+    $('#key-reveal-card').hidden = true
+    $('#key-form-body').hidden = false
+    $('#key-create').hidden = false
+    $('#key-cancel').textContent = '取消'
+    $('#key-quota-row').hidden = $('#key-unlimited').getAttribute('aria-checked') === 'true'
+    P.openOverlay($('#key-scrim'))
+  }
+  function closeKeyDrawer() {
+    P.closeTopOverlay()
+    renderKeys()
+  }
+  $('#keys-create').addEventListener('click', openKeyDrawer)
+  $('#key-close').addEventListener('click', closeKeyDrawer)
+  $('#key-cancel').addEventListener('click', closeKeyDrawer)
+  $('#keys-apiaddr').addEventListener('click', () => {
+    toast('API 地址：https://api.codeguys.example/v1（兼容 OpenAI/Claude 双协议）', { icon: 'info', duration: 6000 })
+  })
+  function genKey() {
+    const chars = 'abcdef0123456789'
+    let tail = ''
+    for (let i = 0; i < 16; i++) tail += chars[Math.floor(Math.random() * chars.length)]
+    return `sk-cg-demo-${tail}`
+  }
+  $('#key-create').addEventListener('click', () => {
+    const name = $('#key-name').value.trim() || '未命名密钥'
+    const full = genKey()
+    const unlimited = $('#key-unlimited').getAttribute('aria-checked') === 'true'
+    D.update((s) => {
+      s.keys.push({
+        id: `k-${Date.now()}`, name, source: 'console', full,
+        masked: `sk-····················${full.slice(-4)}`,
+        group: keyGroup === 'pkg' ? 'pkg:12' : 'auto',
+        groupLabel: keyGroup === 'pkg' ? 'Package #12' : 'auto',
+        unlimited,
+        quotaTier: unlimited ? null : ['10 万', '50 万', '200 万'][keyTier ? keyTier.current() : 1],
+      })
+    })
+    $('#key-form-body').hidden = true
+    $('#key-create').hidden = true
+    $('#key-cancel').textContent = '完成'
+    $('#key-full').textContent = full
+    $('#key-reveal-card').hidden = false
+    if (!reduced()) P.M.enter($('#key-reveal-card'), 'surface')
+  })
+  $('#key-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#key-full').textContent) } catch (e) {}
+    toast('密钥已复制', { icon: 'copy-check' })
+  })
+
+  /* ── 删除密钥：slide-confirm danger ── */
+  let delKey = null
+  let delSlider = null
+  function openDelete(key) {
+    delKey = key
+    $('#del-desc').textContent = `删除「${key.name}」后，使用这把密钥的调用会立即失败，且不可恢复。`
+    if (delSlider) delSlider.reset()
+    else delSlider = P.initSlideConfirm($('#del-slide'), { onConfirm: doDelete })
+    P.openOverlay($('#del-scrim'))
+  }
+  function doDelete() {
+    setTimeout(() => {
+      P.closeTopOverlay()
+      if (delKey.source === 'seed') {
+        toast('默认密钥是种子数据，演示环境不删它——换把自建的试', { icon: 'info' })
+        return
+      }
+      D.update((s) => { s.keys = s.keys.filter((k) => k.id !== delKey.id) })
+      renderKeys()
+      toast(`已删除「${delKey.name}」`, { icon: 'trash' })
+    }, 350)
+  }
+  $('#del-cancel').addEventListener('click', () => P.closeTopOverlay())
+
+  /* ══ 用量日志 ═════════════════════════════════════════ */
+  let logType = 'all'
+  const LT_LABEL = { ok: '消耗', error: '错误', refund: '退款' }
+  function renderLogs() {
+    const tbody = $('#logs-tbody')
+    tbody.textContent = ''
+    D.LOGS.filter((l) => logType === 'all' || l.status === logType).forEach((log) => {
+      const tr = document.createElement('tr')
+      tr.className = log.status === 'error' ? 'row-error' : log.status === 'refund' ? 'row-refund' : ''
+      const badgeCls = log.status === 'error' ? 'danger' : log.status === 'refund' ? 'brand' : ''
+      tr.innerHTML = `
+        <td data-th="时间">${log.time}</td>
+        <td data-th="类型"><span class="badge ${badgeCls}">${LT_LABEL[log.status] || '消耗'}</span></td>
+        <td data-th="密钥" class="cell-hide-m">${log.key}</td>
+        <td data-th="模型"><span class="mono">${log.model}</span></td>
+        <td class="num" data-th="tokens">${log.tokens ? log.tokens.toLocaleString() : '—'}</td>
+        <td class="num" data-th="费用">${log.cost ? `¥${log.cost.toFixed(2)}` : '—'}</td>
+        <td class="num cell-hide-m" data-th="耗时">${log.latency}</td>
+        <td class="ring-cell"></td>`
+      tr.addEventListener('click', (e) => {
+        if (e.target.closest('.ring-anchor')) return
+        openDetail({
+          title: '调用详情',
+          rows: [
+            ['时间', `今天 ${log.time}`],
+            ['模型', log.model],
+            ['密钥', log.key],
+            ['tokens', `${log.tokens.toLocaleString()}（prompt 含缓存命中）`],
+            ['费用', log.cost ? `¥${log.cost.toFixed(2)}` : '未计费'],
+            ['计费来源', log.key.includes('pkg') ? 'Token 包 pkg:12' : '钱包余额'],
+            ['耗时', log.latency],
+            ...(log.err ? [['说明', log.err]] : []),
+          ],
+        })
+      })
+      P.rippleRow(tr)
+      P.mountRing($('.ring-cell', tr), [
+        { icon: 'copy', label: '复制请求 ID', onClick: () => toast('请求 ID 已复制', { icon: 'copy-check' }) },
+        { icon: 'corner-up-left', label: '重试链', onClick: () => toast('重试链：本请求无重试（渠道直连成功）', { icon: 'info' }) },
+        { icon: 'receipt-text', label: '详情', onClick: () => tr.click() },
+      ])
+      tbody.append(tr)
+    })
+  }
+  $$('#log-types .tag').forEach((tag) => {
+    tag.addEventListener('click', () => {
+      logType = tag.dataset.lt
+      $$('#log-types .tag').forEach((t) => t.setAttribute('aria-pressed', String(t === tag)))
+      renderLogs()
+    })
+  })
+  $('#logs-export').addEventListener('click', () => {
+    toast('导出 CSV：生产环境生成下载，演示从略', { icon: 'download' })
+  })
+
+  /* ══ 审计日志 ═════════════════════════════════════════ */
+  const AUDITS = [
+    { time: '20:58:12', ev: 'token.key_view', client: 'Chrome · macOS', ip: '117.136.××.××', result: 'ok', desc: '查看完整密钥（默认密钥）' },
+    { time: '20:41:03', ev: 'token.create', client: 'Chrome · macOS', ip: '117.136.××.××', result: 'ok', desc: '创建密钥「本地开发」' },
+    { time: '18:02:44', ev: 'auth.login', client: 'CodeY Desktop 0.9.4', ip: '117.136.××.××', result: 'ok', desc: '桌面端令牌刷新' },
+    { time: '09:15:30', ev: 'auth.login', client: 'Safari · iPhone', ip: '223.104.××.××', result: 'ok', desc: '网页登录（二次验证通过）' },
+    { time: '昨天 22:31', ev: 'auth.login', client: '未知客户端', ip: '45.155.××.××', result: 'fail', desc: '密码错误 ×3，已锁定 10 分钟' },
+  ]
+  function renderAudit() {
+    const tbody = $('#audit-tbody')
+    tbody.textContent = ''
+    AUDITS.forEach((a) => {
+      const tr = document.createElement('tr')
+      if (a.result === 'fail') tr.className = 'row-error'
+      tr.innerHTML = `
+        <td data-th="时间">${a.time}</td>
+        <td data-th="事件"><span class="mono">${a.ev}</span></td>
+        <td data-th="客户端" class="cell-hide-m">${a.client}</td>
+        <td data-th="IP" class="cell-hide-m mono">${a.ip}</td>
+        <td data-th="结果"><span class="badge ${a.result === 'ok' ? 'ok' : 'danger'}">${a.result === 'ok' ? '成功' : '失败'}</span></td>
+        <td class="ring-cell"></td>`
+      tr.addEventListener('click', (e) => {
+        if (e.target.closest('.ring-anchor')) return
+        openDetail({
+          title: '审计详情',
+          rows: [
+            ['时间', a.time], ['事件', a.ev], ['说明', a.desc],
+            ['客户端', a.client], ['IP', a.ip], ['结果', a.result === 'ok' ? '成功' : '失败'],
+            ['操作者', 'goya（自己）'],
+          ],
+        })
+      })
+      P.rippleRow(tr)
+      P.mountRing($('.ring-cell', tr), [
+        { icon: 'receipt-text', label: '详情', onClick: () => tr.click() },
+        { icon: 'copy', label: '复制请求 ID', onClick: () => toast('请求 ID 已复制', { icon: 'copy-check' }) },
+        { icon: 'user-round', label: '按此用户过滤', onClick: () => toast('过滤：goya——演示环境只有自己的记录', { icon: 'info' }) },
+        { icon: 'globe', label: '按此 IP 过滤', onClick: () => toast(`过滤 ${a.ip}（演示从略）`, { icon: 'info' }) },
+      ])
+      tbody.append(tr)
+    })
+  }
+
+  /* ══ 详情抽屉 ═════════════════════════════════════════ */
+  function openDetail({ title, rows }) {
+    $('#detail-title').textContent = title
+    $('#detail-rows').innerHTML = rows.map(([k, v]) => `<div class="dr"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')
+    P.openOverlay($('#detail-scrim'))
+  }
+  $('#detail-close').addEventListener('click', () => P.closeTopOverlay())
+
+  /* ══ 启动 ═════════════════════════════════════════════ */
+  routeApply()
+  P.mountDemoPill()
+  P.hydrateIcons()
+
+  window.__proto = { go, state: () => D.load(), openKeyDrawer, renderKeys }
+})()
+</script>
+</body>
+</html>

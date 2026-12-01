@@ -1,0 +1,259 @@
+/* ui-component 演示页共用骨架（Web 版）。
+   组件样式写在自己的页面里，只引用 tokens.css 的语义角色。
+   骨架内容：字体、页顶栏（返回 / 三端切换 / 主题滑杆）、设备演示框、
+   说明卡、演示小按钮、焦点环、触屏命中区工具类、reduced-motion 循环停摆。 */
+
+@font-face {
+  font-family: "Public Sans Variable";
+  /* base.css 在 ui-component/shared/ 下：回到 design/ 再进 ui-system */
+  src: url("../../ui-system/media/public-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font: var(--type-body);
+  color: var(--text-1);
+  background: var(--bg-window);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+input, textarea, select { font: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* ── 页顶栏 ─────────────────────────────────────────────── */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-height: 56px;
+  padding: 8px 20px;
+  background: var(--glass-thick);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: 0 0.5px 0 var(--border-1);
+}
+.bar-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  font: var(--type-body-strong);
+  color: var(--text-2);
+  flex: none;
+}
+.bar-back:hover { color: var(--text-1); background: var(--fill-hover); text-decoration: none; }
+.bar-back svg { width: 15px; height: 15px; }
+
+.bar-title { display: flex; align-items: baseline; gap: 9px; flex: 1; min-width: 0; }
+.bar-title h1 { font: var(--type-title-3); margin: 0; letter-spacing: -0.008em; }
+.bar-title .bar-sub {
+  font: var(--type-footnote);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.bar-tools { display: flex; align-items: center; gap: 10px; flex: none; }
+
+/* 壳层分段（三端切换与主题滑杆共用）：滑块静态近似，
+   与标本页顶栏的 theme-slider 同一写法 */
+.bar-seg {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-full);
+  background: var(--fill-1);
+}
+.bar-seg button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 9px;
+  border: none;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-3);
+  font: var(--type-caption);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--spring-toggle), color var(--dur-instant), box-shadow var(--spring-toggle);
+}
+.bar-seg button svg { width: 15px; height: 15px; flex: none; }
+.bar-seg button[aria-pressed="true"] {
+  background: var(--bg-raised);
+  color: var(--text-1);
+  box-shadow: var(--shadow-control);
+}
+/* 主题滑杆的三个图标档更窄，不带文字 */
+.bar-seg.theme button { padding: 0; width: 34px; }
+
+/* ── 主体布局 ───────────────────────────────────────────── */
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-8);
+  padding: var(--s-8) var(--s-5) var(--s-16);
+}
+
+/* ── 设备演示框 ─────────────────────────────────────────── */
+.stage-sec {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.vp-scroll {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  display: flex;
+  justify-content: center;
+}
+.vp-scroll::-webkit-scrollbar { height: 4px; }
+.vp-scroll::-webkit-scrollbar-thumb { border-radius: var(--r-full); background: var(--fill-3); }
+
+.vp {
+  flex: none;
+  width: min(880px, 100%);
+  border-radius: var(--r-xl);
+  background: var(--bg-content);
+  box-shadow: 0 0 0 0.5px var(--border-2), var(--shadow-1);
+  transition: width var(--dur-morph) var(--ease-standard);
+}
+.vp[data-device="tablet"] { width: 640px; }
+.vp[data-device="mobile"] { width: 343px; }
+/* 真实窄视口下框架不得超过屏幕，超出部分交给 vp-scroll 横滚 */
+@media (max-width: 700px) {
+  .vp[data-device="tablet"], .vp[data-device="mobile"] { width: 640px; }
+  .vp[data-device="mobile"] { width: 343px; }
+}
+
+.vp-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  min-height: 220px;
+  padding: var(--s-8) var(--s-5);
+}
+
+.vp-meta {
+  font: var(--type-caption);
+  color: var(--text-3);
+  text-align: center;
+}
+.vp-meta b { color: var(--text-2); font-weight: 500; }
+
+/* ── 演示小按钮（重播、模拟事件） ────────────────────────── */
+.demo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2);
+}
+.demo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--h-s);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-full);
+  font: var(--type-footnote);
+  color: var(--text-2);
+  background: var(--fill-1);
+  cursor: pointer;
+  transition: background-color var(--dur-instant) var(--ease-standard), transform var(--spring-press);
+}
+.demo-btn:hover { background: var(--fill-2); color: var(--text-1); }
+.demo-btn:active { transform: scale(var(--press-scale)); }
+.demo-btn:disabled { opacity: 0.45; cursor: default; pointer-events: none; }
+
+/* ── 说明卡（设计稿 / 落地要点 / 无障碍） ────────────────── */
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--s-4);
+  width: min(880px, 100%);
+}
+.note-card {
+  background: var(--bg-group);
+  border-radius: var(--r-l);
+  padding: var(--s-4) var(--s-5);
+}
+.note-card h2 {
+  font: var(--type-caption);
+  font-weight: 600;
+  color: var(--text-3);
+  margin: 0 0 8px;
+  letter-spacing: 0.02em;
+}
+.note-card p { font: var(--type-body); color: var(--text-2); margin: 0; }
+.note-card ul {
+  font: var(--type-body);
+  color: var(--text-2);
+  margin: 0;
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.note-card li::marker { color: var(--text-3); }
+.note-card code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--fill-1);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* ── 触屏模拟（三端演示的手机档在 html 上打 data-touch） ──
+   组件页自己用 [data-touch] 选择器放大触达；这里给通用件。 */
+[data-touch] .demo-btn { min-height: 36px; padding: 0 16px; }
+
+/* 触屏命中区工具类：视觉尺寸不变，命中区域扩到 44px。
+   用在视觉高度小于 44px 的可点控件上（页码、台阶按钮、热力格）。 */
+.hit { position: relative; }
+.hit::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: inherit;
+}
+
+/* ── 减少动态效果 ─────────────────────────────────────────
+   tokens.css 已把时长与弹簧压到 1ms；这里再保证循环动画停下。
+   组件脚本里的位移/形变由 UIK.reduced() 实时读取降级。 */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .loop {
+    animation-play-state: paused !important;
+  }
+}
+[data-motion="reduce"] .loop {
+  animation-play-state: paused !important;
+}

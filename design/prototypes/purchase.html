@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>购买全链路 · CodeGuys 原型</title>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/proto.css">
+<style>
+/* purchase 页私有：市场页头与票券双栏 */
+.mk-head { display: flex; flex-direction: column; gap: 4px; padding-top: var(--s-4); }
+.mk-head .sec-kicker { font: var(--type-caption); font-weight: 600; letter-spacing: 0.08em; color: var(--text-3); }
+.mk-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mk-filter .mtags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.mk-count { margin-left: auto; font: var(--type-footnote); color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mk-pager { display: flex; justify-content: center; padding-top: 2px; }
+
+/* 桌面端：el-search 躺在筛选行里；手机端：同一份 DOM 绝对定位到顶栏右侧 */
+@media (max-width: 767px) {
+  .mk-filter .es-box {
+    position: fixed;
+    top: 10px;
+    right: 64px;
+    z-index: 60;
+    width: 214px;
+    height: 36px;
+  }
+  .mk-filter .es-results { position: fixed; top: 52px; left: 12px; right: 12px; width: auto; }
+}
+
+/* 交易票双栏：桌面左供给右票据，手机单栏（变形后自然堆叠） */
+.tk-cols { display: flex; gap: var(--s-4); min-height: 0; }
+.tk-cols .tk-supply { flex: 1.1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tk-cols .tk-bill { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 767px) {
+  .tk-cols { flex-direction: column; }
+  .tk-supply .supply-detail { display: none; }
+  .tk-supply .supply-detail.open { display: block; }
+}
+.wf-label { font: var(--type-caption); font-weight: 600; letter-spacing: 0.04em; color: var(--text-3); }
+.consent-list { display: flex; flex-direction: column; gap: 5px; }
+.consent-list label {
+  display: flex; gap: 7px; align-items: flex-start;
+  font: var(--type-caption); color: var(--text-2); cursor: pointer;
+}
+.consent-list input { width: 14px; height: 14px; margin-top: 1px; flex: none; accent-color: var(--brand); }
+.balance-short {
+  display: flex; align-items: center; gap: 6px;
+  font: var(--type-caption); color: var(--warn-text);
+  background: var(--warn-tint);
+  border-radius: var(--r-s);
+  padding: 6px 9px;
+}
+.balance-short a { color: var(--warn-text); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.linklike { color: var(--link); font: var(--type-footnote); cursor: pointer; border: none; background: none; padding: 0; }
+
+/* 钱包 */
+.wallet-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.wallet-stats .stat { flex: 1; min-width: 140px; }
+.recharge-tiers { display: flex; gap: 8px; flex-wrap: wrap; }
+.recharge-tiers .tag { font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+  .recharge-tiers { display: grid; grid-template-columns: 1fr 1fr; }
+  .recharge-tiers .tag { justify-content: center; min-height: 44px; }
+}
+.recharge-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pay-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rp-sum { font: var(--type-footnote); color: var(--text-2); }
+.rp-sum b { color: var(--text-1); font-variant-numeric: tabular-nums; }
+
+/* 订单记录 */
+.order-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; font: var(--type-footnote); color: var(--text-2); }
+.order-row + .order-row { box-shadow: 0 -0.5px 0 var(--border-1); }
+.order-row .o-amt { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-1); }
+
+/* key 揭示卡补充 */
+.key-reveal .kr-line { display: flex; align-items: center; gap: 8px; }
+.key-reveal .kr-line code {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12.5px;
+}
+.redeem-row { display: flex; align-items: center; gap: 10px; }
+.redeem-row input {
+  flex: 1; max-width: 200px; min-height: 32px;
+  border: none; border-radius: var(--r-s);
+  background: var(--fill-1); padding: 0 10px;
+  font: var(--type-footnote); color: var(--text-1);
+}
+.redeem-row input:focus { outline: 2px solid var(--focus); }
+
+/* 权益页 */
+.ent-actions { display: flex; gap: 8px; margin-left: auto; }
+.ent-actions button {
+  border: none; background: none; color: var(--link);
+  font: var(--type-footnote); cursor: pointer; padding: 2px 0;
+}
+.empty-note { padding: var(--s-5); text-align: center; color: var(--text-3); font: var(--type-body); }
+.seller-line { display: flex; align-items: center; gap: 12px; }
+
+/* 成功弹窗 */
+.success-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: var(--s-2) 0; }
+.success-hero .sh-ring {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--brand); color: var(--on-brand);
+  display: grid; place-items: center;
+}
+.success-hero .sh-ring .icon { width: 26px; height: 26px; }
+.success-actions { display: flex; flex-direction: column; gap: 8px; }
+.success-actions .btn { width: 100%; }
+
+/* 更多模型筛选的浮层 */
+.model-pick { display: flex; flex-direction: column; gap: 2px; }
+.model-pick .mp-row {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  min-height: 38px; padding: 0 8px;
+  border: none; border-radius: var(--r-s); background: none;
+  font: var(--type-body); color: var(--text-1); cursor: pointer; text-align: left;
+}
+.model-pick .mp-row:hover { background: var(--fill-hover); }
+.model-pick .mp-row .mp-count { margin-left: auto; font: var(--type-caption); color: var(--text-3); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<!-- ══ 壳 1：公开站（市场）═══════════════════════════════ -->
+<div class="app" id="shell-public" hidden>
+  <header class="topbar">
+    <a class="crumb" href="index.html" style="color:inherit;text-decoration:none">
+      <img src="../ui-system/media/codeguys-mark.png" alt="" width="24" height="24" style="border-radius:7px">
+      <b>CodeGuys</b>
+    </a>
+    <nav class="pubnav-wrap" aria-label="公开站导航">
+      <div class="pubnav">
+        <button class="pn-link" data-dead>模型与价格</button>
+        <button class="pn-link" aria-current="page">Token 包市场</button>
+        <button class="pn-link" data-dead>产品</button>
+        <button class="pn-link" data-dead>文档</button>
+        <a class="btn accent s" href="onboarding.html" style="margin-left:4px;text-decoration:none">开始使用</a>
+      </div>
+    </nav>
+    <span class="spacer"></span>
+    <button class="btn ghost s" id="pub-console-btn">进入控制台</button>
+    <div class="mm-wrap" id="pub-mm-wrap" style="display:none">
+      <button class="mm-btn" id="pub-mm-btn" aria-expanded="false" aria-label="展开导航菜单">
+        <svg class="mm-icon" viewBox="0 0 18 18" aria-hidden="true">
+          <line class="mm-line top" x1="2" y1="4" x2="16" y2="4"></line>
+          <line class="mm-line mid" x1="2" y1="9" x2="16" y2="9"></line>
+          <line class="mm-line bot" x1="2" y1="14" x2="16" y2="14"></line>
+        </svg>
+      </button>
+      <div class="mm-menu" id="pub-mm-menu" hidden>
+        <button class="mm-item" data-dead><span class="dot"></span>模型与价格</button>
+        <button class="mm-item" aria-current="page"><span class="dot"></span>Token 包市场</button>
+        <button class="mm-item" data-dead><span class="dot"></span>产品</button>
+        <button class="mm-item" data-dead><span class="dot"></span>文档</button>
+        <button class="mm-item" data-href="onboarding.html"><span class="dot"></span>开始使用<span class="meta">接入三步</span></button>
+        <button class="mm-item" data-act="console"><span class="dot"></span>进入控制台</button>
+      </div>
+    </div>
+  </header>
+  <main class="stage public">
+    <div class="stage-inner">
+      <div class="mk-head">
+        <span class="sec-kicker">TOKEN MARKET</span>
+        <h1 style="margin:0;font:var(--type-title-1)">Token 包市场</h1>
+        <p class="t-body" style="margin:0;color:var(--text-2)">卖家自己的渠道，打包成按量额度。平台托管结算，消耗才释放。</p>
+      </div>
+      <div class="mk-filter">
+        <div class="es-box" id="mk-search">
+          <span class="es-capsule"></span>
+          <span class="es-field"><input type="text" placeholder="搜包名、卖家、模型" aria-label="搜索市场"></span>
+          <button class="es-btn" aria-expanded="false" aria-label="搜索"></button>
+        </div>
+        <div class="mtags" id="mk-mtags" role="group" aria-label="按模型筛选"></div>
+        <span class="mk-count" id="mk-count"></span>
+      </div>
+      <div class="pk-grid" id="mk-grid"></div>
+      <div class="mk-pager">
+        <nav class="pg" id="mk-pager" aria-label="市场分页">
+          <button class="pg-arrow prev" aria-label="上一页"></button>
+          <span class="pg-pages"></span>
+          <button class="pg-arrow next" aria-label="下一页"></button>
+        </nav>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══ 壳 2：控制台（钱包 / 我的 Token 包）════════════════ -->
+<div class="app" id="shell-console" hidden>
+  <header class="topbar">
+    <span class="crumb"><b>控制台</b><span id="con-crumb">钱包</span></span>
+    <span class="spacer"></span>
+    <button class="btn ghost s" id="con-market-btn">去市场</button>
+    <button class="btn-icon bell-btn" id="con-bell" aria-label="通知"></button>
+  </header>
+  <div class="body-row">
+    <nav class="side" aria-label="控制台导航">
+      <div class="sgroup">常用</div>
+      <button class="side-item" data-nav="play"><i data-i="square-terminal"></i>Playground</button>
+      <div class="sgroup">概览</div>
+      <button class="side-item" data-nav="overview"><i data-i="gauge"></i>总览</button>
+      <button class="side-item" data-nav="logs"><i data-i="receipt-text"></i>用量日志</button>
+      <div class="sgroup">账户</div>
+      <button class="side-item" data-nav="wallet"><i data-i="wallet"></i>钱包</button>
+      <button class="side-item" data-nav="keys"><i data-i="key-round"></i>API 密钥</button>
+      <button class="side-item" data-nav="packages"><i data-i="blocks"></i>我的 Token 包<span class="count" id="nav-pkg-count"></span></button>
+    </nav>
+    <nav class="rail" aria-label="控制台导航（窄轨）">
+      <button class="rail-btn" data-nav="play" aria-label="Playground"><i data-i="square-terminal"></i></button>
+      <button class="rail-btn" data-nav="overview" aria-label="总览"><i data-i="gauge"></i></button>
+      <button class="rail-btn" data-nav="logs" aria-label="用量日志"><i data-i="receipt-text"></i></button>
+      <button class="rail-btn" data-nav="wallet" aria-label="钱包"><i data-i="wallet"></i></button>
+      <button class="rail-btn" data-nav="keys" aria-label="API 密钥"><i data-i="key-round"></i></button>
+      <button class="rail-btn" data-nav="packages" aria-label="我的 Token 包"><i data-i="blocks"></i></button>
+    </nav>
+    <main class="stage">
+      <div class="stage-inner">
+
+        <!-- ── 钱包屏 ── -->
+        <section id="screen-wallet" hidden>
+          <div class="wallet-stats">
+            <div class="stat">
+              <span class="stat-label">当前余额</span>
+              <span class="stat-value t-num" id="w-balance">¥96.00</span>
+              <span class="stat-foot">购买 Token 包与 API 调用共用</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">累计消耗</span>
+              <span class="stat-value t-num">¥1,204</span>
+              <span class="stat-foot">324 次请求</span>
+            </div>
+          </div>
+          <div class="card" style="padding:var(--s-4) var(--s-5);display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="t-headline" style="flex:1">充值</span>
+              <span class="t-footnote" style="color:var(--text-3)">订单记录</span>
+            </div>
+            <div class="recharge-tiers" id="rc-tiers" role="group" aria-label="充值档位">
+              <button class="tag" data-tier="50" aria-pressed="false">¥50</button>
+              <button class="tag" data-tier="200" aria-pressed="true">¥200 · 省 ¥6</button>
+              <button class="tag" data-tier="500" aria-pressed="false">¥500 · 省 ¥25</button>
+              <button class="tag" data-tier="custom" aria-pressed="false">自定义</button>
+            </div>
+            <div class="pay-row" id="rc-channels" role="group" aria-label="支付方式">
+              <span class="t-caption" style="color:var(--text-3)">支付方式</span>
+              <button class="tag" data-ch="alipay" aria-pressed="true">支付宝</button>
+              <button class="tag" data-ch="wechat" aria-pressed="false">微信</button>
+              <button class="tag" data-ch="stripe" aria-pressed="false">Stripe</button>
+              <span style="flex:1"></span>
+              <span class="rp-sum t-footnote">实付 <b class="t-num" id="rc-pay">¥194.00</b> · 到账 <b class="t-num" id="rc-get">¥200 额度</b></span>
+            </div>
+            <div class="recharge-foot">
+              <button class="btn brand" id="rc-go">去支付 ¥194</button>
+              <span class="t-caption" style="color:var(--text-3)">跳转第三方支付页，回调后余额自动入账</span>
+            </div>
+          </div>
+          <div class="tray redeem-row" style="padding:10px 14px">
+            <span class="t-footnote" style="color:var(--text-2);flex:1">有兑换码？</span>
+            <input type="text" placeholder="输入兑换码" aria-label="兑换码" id="redeem-input">
+            <button class="btn s" id="redeem-btn">兑换</button>
+          </div>
+          <div class="tray" style="padding:4px 14px">
+            <div class="order-row"><span>11/28 充值</span><span class="badge ok">已到账</span><span class="o-amt t-num">+ ¥100.00</span></div>
+            <div class="order-row"><span>11/12 充值</span><span class="badge ok">已到账</span><span class="o-amt t-num">+ ¥50.00</span></div>
+          </div>
+        </section>
+
+        <!-- ── 我的 Token 包屏 ── -->
+        <section id="screen-packages" hidden>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="t-title-3" style="flex:1">我的 Token 包</span>
+            <div class="gn" role="tablist" aria-label="视角" id="pkg-gn">
+              <span class="gn-goo"><i class="gn-blob" data-role="main"></i><i class="gn-blob" data-role="tail"></i></span>
+              <span class="gn-tabs">
+                <button class="gn-tab" role="tab" aria-selected="true" aria-controls="pkg-bought" id="tab-bought">我购买的</button>
+                <button class="gn-tab" role="tab" aria-selected="false" aria-controls="pkg-created" id="tab-created">我创建的</button>
+              </span>
+            </div>
+            <button class="btn accent s" id="pkg-gomarket">逛市场</button>
+          </div>
+          <div id="pkg-bought" role="tabpanel" aria-labelledby="tab-bought"></div>
+          <div id="pkg-created" role="tabpanel" hidden aria-labelledby="tab-created">
+            <div class="tray" style="display:flex;flex-direction:column;gap:8px;padding:10px">
+              <div class="ent-card">
+                <div class="ent-head"><span class="eh-title">图像创作包</span><span class="badge warn"><span class="dot"></span>v4 待审核</span></div>
+                <div class="ent-meta"><span>连接检查已通过 · 排队审核中</span></div>
+                <div class="progress" style="background:var(--fill-2)"><i style="width:66%;background:var(--warn)"></i></div>
+                <div class="ent-meta"><span>提交于 2 小时前 · 审核期间在售版本不受影响</span></div>
+              </div>
+              <div class="ent-card">
+                <div class="ent-head"><span class="eh-title">长文本写作包</span><span class="badge danger"><span class="dot"></span>v2 被驳回</span></div>
+                <div class="ent-meta"><span>驳回原因：gpt-5.2 上游返回了不同模型</span></div>
+              </div>
+            </div>
+            <div class="card seller-line" style="padding:var(--s-3) var(--s-4)">
+              <span class="t-footnote" style="color:var(--text-2);flex:1">卖家收入在钱包结算：待确认 ¥384 · 冻结中 ¥512 · 已结算 ¥2,048</span>
+              <button class="linklike" data-dead>钱包流水 →</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+  <nav class="bottombar" aria-label="控制台导航（底部）">
+    <button class="bb-item" data-nav="overview"><i data-i="gauge"></i>总览</button>
+    <button class="bb-item" data-nav="market"><i data-i="store"></i>市场</button>
+    <button class="bb-item" data-nav="keys"><i data-i="key-round"></i>密钥</button>
+    <button class="bb-item" data-nav="packages"><i data-i="blocks"></i>Token包</button>
+    <button class="bb-item" data-nav="wallet"><i data-i="wallet"></i>钱包</button>
+  </nav>
+</div>
+
+<!-- ══ 浮层：交易票（同一 DOM，桌面弹窗 / 手机底抽屉）══════ -->
+<div class="scrim morph" id="ticket-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="购买 Token 包" style="width:min(620px,100%)">
+    <div class="morph-grab"></div>
+    <div>
+      <div class="t-caption" style="font-weight:600;letter-spacing:0.02em;color:var(--text-3)">交易票 · TRADE TICKET</div>
+      <div class="modal-title" id="tk-name" style="margin-top:2px"></div>
+      <div class="t-footnote" style="color:var(--text-2);margin-top:2px" id="tk-sub"></div>
+    </div>
+    <div class="tk-cols">
+      <div class="tk-supply">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="wf-label" style="flex:1">支持模型 · multiplier</span>
+          <button class="linklike" id="tk-supply-toggle" style="display:none">展开</button>
+        </div>
+        <div class="supply-detail open" id="tk-supply-detail">
+          <div class="table-soft" style="font-size:12px">
+            <table>
+              <thead><tr><th>模型</th><th class="num">计费倍率</th></tr></thead>
+              <tbody id="tk-models"></tbody>
+            </table>
+          </div>
+          <div class="t-caption" style="color:var(--text-3);margin-top:4px">倍率相对平台参考价，无用户组折扣</div>
+        </div>
+      </div>
+      <div class="tk-bill">
+        <span class="wf-label">选档 · SKU</span>
+        <div id="tk-skus" role="radiogroup" aria-label="选档"></div>
+        <div class="ticket" style="background:var(--bg-group)">
+          <div class="tk-row"><span class="k">钱包余额</span><span class="v" id="tk-balance"></span></div>
+          <div class="tk-row"><span class="k">合计</span><span class="v" id="tk-total" style="color:var(--brand-text);font-size:15px"></span></div>
+        </div>
+        <div class="balance-short" id="tk-short" hidden>
+          <i data-i="triangle-alert" style="width:13px;height:13px;flex:none"></i>
+          <span style="flex:1">余额不足，充值后才能支付</span>
+          <a id="tk-gowallet">去充值</a>
+        </div>
+        <div class="consent-list" id="tk-consents">
+          <label><input type="checkbox" data-consent="risk">款项从钱包扣除，额度只用于此包、与余额分账</label>
+          <label><input type="checkbox" data-consent="noRefund">到期未用完不退；包被终止时未用部分按比例退</label>
+        </div>
+        <div class="slide-track" data-kind="brand" data-hint="按住滑到右边支付" data-done-hint="已支付" id="tk-slide">
+          <span class="slide-fill"></span>
+          <span class="slide-hint">按住滑到右边支付</span>
+          <button type="button" class="slide-thumb" role="slider" aria-label="滑动确认支付"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="未确认">
+            <svg class="icon chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <svg class="icon check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:0"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 浮层：实名门槛（插入弹层，不是页面跳转）════════════ -->
+<div class="scrim" id="rn-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="实名认证" style="width:min(400px,100%)">
+    <div class="modal-title" id="rn-title">先完成实名认证</div>
+    <p class="modal-desc" id="rn-desc">购买 Token 包需要实名认证（监管要求，一次性）。认证信息仅用于交易合规，脱敏展示。</p>
+    <div id="rn-form">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <input type="text" id="rn-name" placeholder="姓名" aria-label="姓名" autocomplete="off" style="min-height:38px;padding:0 10px;border:none;border-radius:var(--r-s);background:var(--fill-1)">
+        <input type="text" id="rn-id" placeholder="身份证号" aria-label="身份证号" inputmode="numeric" autocomplete="off" style="min-height:38px;padding:0 10px;border:none;border-radius:var(--r-s);background:var(--fill-1)">
+        <label style="display:flex;gap:6px;align-items:flex-start;font:var(--type-caption);color:var(--text-2)">
+          <input type="checkbox" id="rn-consent" style="margin-top:1px;accent-color:var(--brand)">
+          <span>已阅读并同意《实名信息收集与使用授权》<span style="color:var(--text-3)">v2026-11-18.3</span></span>
+        </label>
+      </div>
+    </div>
+    <div id="rn-pending" hidden>
+      <div class="tray" style="padding:var(--s-4);display:flex;align-items:center;gap:10px">
+        <i data-i="clock" style="width:16px;height:16px;color:var(--warn-text);flex:none"></i>
+        <div style="flex:1;min-width:0">
+          <div class="t-body-strong">认证审核中</div>
+          <div class="t-caption" style="color:var(--text-3)">通常几分钟内完成。演示环境已快进，约 4 秒后自动通过。</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" id="rn-cancel">稍后再说</button>
+      <button class="btn accent" id="rn-submit">去认证</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 浮层：模拟支付（第三方跳转的诚实替身）══════════════ -->
+<div class="scrim" id="pay-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="支付" style="width:min(380px,100%);align-items:center;text-align:center">
+    <div class="modal-title">模拟支付</div>
+    <p class="modal-desc">生产环境这里跳转第三方支付页。<br>演示环境用这张卡代替回调。</p>
+    <div class="tray" style="width:100%;padding:var(--s-4);display:flex;flex-direction:column;gap:6px;align-items:center">
+      <span class="t-caption" style="color:var(--text-3)" id="pay-channel-label">支付宝</span>
+      <span class="t-title-1 t-num" id="pay-amount" style="font-size:34px"></span>
+      <span class="t-footnote" style="color:var(--text-2)" id="pay-get"></span>
+    </div>
+    <div style="display:flex;gap:8px;width:100%">
+      <button class="btn" style="flex:1" id="pay-cancel">取消支付</button>
+      <button class="btn accent" style="flex:1" id="pay-ok">模拟支付成功</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 浮层：成交成功 ════════════════════════════════════ -->
+<div class="scrim" id="win-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="购买成功" style="width:min(400px,100%)">
+    <div class="success-hero">
+      <span class="sh-ring"><i data-i="check"></i></span>
+      <div class="modal-title">购买成功</div>
+      <p class="modal-desc" id="win-desc"></p>
+    </div>
+    <div class="ticket" style="background:var(--bg-group)" id="win-ticket"></div>
+    <div class="success-actions">
+      <button class="btn accent" id="win-makekey">创建 API 密钥</button>
+      <button class="btn" id="win-viewpkg">查看我的 Token 包</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 浮层：创建密钥抽屉 ════════════════════════════════ -->
+<div class="scrim" id="key-scrim" hidden>
+  <div class="drawer-wrap on" id="key-drawer-wrap">
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="创建 API 密钥">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="modal-title" style="flex:1">创建 API 密钥</span>
+        <button class="btn-icon" id="key-close" aria-label="关闭"><i data-i="x"></i></button>
+      </div>
+      <div id="key-form-body" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <label class="t-footnote" style="color:var(--text-2)" for="key-name">名称</label>
+          <input type="text" id="key-name" placeholder="比如：本地开发" autocomplete="off" style="min-height:38px;padding:0 10px;border:none;border-radius:var(--r-s);background:var(--fill-1)">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <span class="t-footnote" style="color:var(--text-2)">分组</span>
+          <div class="tray" style="padding:9px 11px;display:flex;align-items:center;gap:8px">
+            <i data-i="lock" style="width:13px;height:13px;color:var(--text-3);flex:none"></i>
+            <span class="t-mono" style="font-size:12px">pkg:12 · Package #12</span>
+          </div>
+          <span class="t-caption" style="color:var(--text-3)">包密钥分组由包决定（pkg:&lt;id&gt; 保留前缀），不可手改；模型范围限在包内。</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="t-footnote" style="color:var(--text-2);flex:1">无限额度</span>
+          <button class="el-sw" role="switch" aria-checked="false" id="key-unlimited" aria-label="无限额度"><span class="thumb"></span></button>
+        </div>
+      </div>
+      <div id="key-reveal-card" hidden>
+        <div class="key-reveal">
+          <div style="display:flex;align-items:center;gap:8px">
+            <i data-i="shield-check" style="width:16px;height:16px;color:var(--brand);flex:none"></i>
+            <span class="t-body-strong">密钥已创建——只完整展示这一次</span>
+          </div>
+          <div class="kr-line">
+            <code id="key-full"></code>
+            <button class="btn s" id="key-copy">复制</button>
+          </div>
+          <span class="t-caption" style="color:var(--text-3)">关闭后只能看到掩码。请妥善保管，不要提交进仓库。</span>
+        </div>
+      </div>
+      <div style="margin-top:auto;display:flex;gap:8px" id="key-actions">
+        <button class="btn" style="flex:1" id="key-cancel">取消</button>
+        <button class="btn accent" style="flex:1" id="key-create">创建</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 浮层：更多模型筛选 ════════════════════════════════ -->
+<div class="scrim morph" id="mp-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="按模型筛选" style="width:min(340px,100%)">
+    <div class="morph-grab"></div>
+    <div class="modal-title" style="font-size:16px">按模型筛选</div>
+    <div class="model-pick" id="mp-list"></div>
+  </div>
+</div>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/proto.js"></script>
+<script src="shared/demo-data.js"></script>
+<script>
+(() => {
+  const P = window.PROTO
+  const D = window.DEMO
+  const { $, $$, wait, toast, reduced } = P
+
+  /* ══ 路由：公开站壳 vs 控制台壳（双壳单文件）══════════ */
+  const ROUTES = ['market', 'wallet', 'packages']
+  const shellPublic = $('#shell-public')
+  const shellConsole = $('#shell-console')
+  function currentRoute() {
+    const h = window.location.hash.replace(/^#\/?/, '')
+    return ROUTES.includes(h) ? h : 'market'
+  }
+  function go(name) { window.location.hash = `/${name}` }
+  function routeApply() {
+    const cur = currentRoute()
+    const pub = cur === 'market'
+    shellPublic.hidden = !pub
+    shellConsole.hidden = pub
+    if (!pub) {
+      $('#con-crumb').textContent = cur === 'wallet' ? '钱包' : '我的 Token 包'
+      P.syncNav('data-nav', cur)
+      $('#screen-wallet').hidden = cur !== 'wallet'
+      $('#screen-packages').hidden = cur !== 'packages'
+      if (cur === 'packages' && pkgGn && pkgGn._gnSetTab) {
+        // gooey-nav 在隐藏态初始化量不到几何：露面后重对齐
+        requestAnimationFrame(() => {
+          const idx = $('#tab-created').getAttribute('aria-selected') === 'true' ? 1 : 0
+          pkgGn._gnSetTab(idx, true)
+        })
+      }
+    }
+    const stage = pub ? $('.stage', shellPublic) : $('.stage', shellConsole)
+    if (stage) stage.scrollTop = 0
+  }
+  window.addEventListener('hashchange', routeApply)
+
+  /* ══ 控制台导航：跨页路由表 ═══════════════════════════ */
+  const NAV_LINKS = {
+    play: 'onboarding.html#/playground',
+    overview: 'console.html#/overview',
+    logs: 'console.html#/logs',
+    keys: 'console.html#/keys',
+    wallet: '#/wallet',
+    packages: '#/packages',
+    market: '#/market',
+  }
+  $$('.side-item[data-nav], .rail-btn[data-nav], .bb-item[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = NAV_LINKS[btn.dataset.nav]
+      if (!target) return
+      if (target.startsWith('#')) go(target.slice(2))
+      else window.location.href = target
+    })
+  })
+  $('#con-market-btn').addEventListener('click', () => go('market'))
+  $('#pub-console-btn').addEventListener('click', () => go('wallet'))
+  $('#pkg-gomarket').addEventListener('click', () => go('market'))
+
+  // menu-morph 只在手机端露脸
+  const mmWrap = $('#pub-mm-wrap')
+  const mmQuery = window.matchMedia('(max-width: 767px)')
+  function syncMm() {
+    mmWrap.style.display = mmQuery.matches ? '' : 'none'
+    $('#pub-console-btn').style.display = mmQuery.matches ? 'none' : ''
+  }
+  if (mmQuery.addEventListener) mmQuery.addEventListener('change', syncMm)
+  syncMm()
+  P.initMenuMorph($('#pub-mm-btn'), $('#pub-mm-menu'), {
+    onSelect(item) {
+      if (item.dataset.href) window.location.href = item.dataset.href
+      else if (item.dataset.act === 'console') go('wallet')
+    },
+  })
+
+  // 死链统一话术
+  document.addEventListener('click', (e) => {
+    const dead = e.target.closest('[data-dead]')
+    if (dead) toast('演示范围外：本原型聚焦购买链路', { icon: 'info' })
+  })
+
+  /* ══ 市场：筛选 + 卡片 + 分页 ════════════════════════ */
+  const PAGE_SIZE = 6
+  const MODEL_TAGS = ['gpt-5.2', 'claude-opus-5-5', 'gemini-3-pro']
+  const MORE_MODELS = ['gpt-5-mini', 'o3', 'seedream-4', 'whisper-1', 'text-embedding-4']
+  let filterModel = 'all'
+  let filterText = ''
+  let curPage = 0
+
+  function skusOf(pkg) {
+    if (pkg.skus) return pkg.skus
+    return [{ id: 'std', name: '标准档', tokensWan: pkg.tokensWan, price: pkg.price, days: pkg.days }]
+  }
+  function modelCountOf(pkg) {
+    let n = 0
+    pkg.models.forEach((m) => {
+      if (m.startsWith('+')) n += parseInt(m.slice(1), 10) || 0
+      else n += 1
+    })
+    return n
+  }
+
+  function pkgMatches(pkg) {
+    if (filterModel !== 'all' && !pkg.models.includes(filterModel)) return false
+    if (filterText) {
+      const q = filterText.toLowerCase()
+      const hay = `${pkg.name} ${pkg.seller} ${pkg.models.join(' ')}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  }
+  function filtered() { return D.PACKAGES.filter(pkgMatches) }
+
+  function renderModelTags() {
+    const box = $('#mk-mtags')
+    box.textContent = ''
+    const cap = document.createElement('span')
+    cap.className = 't-caption'
+    cap.style.color = 'var(--text-3)'
+    cap.textContent = '按模型'
+    box.append(cap)
+    const mk = (label, value) => {
+      const b = document.createElement('button')
+      b.className = 'tag'
+      b.type = 'button'
+      b.textContent = label
+      b.setAttribute('aria-pressed', String(filterModel === value))
+      b.addEventListener('click', () => {
+        filterModel = filterModel === value && value !== 'all' ? 'all' : value
+        curPage = 0
+        renderAll()
+      })
+      return b
+    }
+    box.append(mk('全部', 'all'))
+    MODEL_TAGS.forEach((m) => box.append(mk(m, m)))
+    const more = document.createElement('button')
+    more.className = 'tag'
+    more.type = 'button'
+    more.textContent = MORE_MODELS.includes(filterModel) ? filterModel : '更多…'
+    more.setAttribute('aria-pressed', String(MORE_MODELS.includes(filterModel)))
+    more.addEventListener('click', () => { mpEntry = P.openOverlay($('#mp-scrim')) })
+    box.append(more)
+  }
+
+  let mpEntry = null
+  function renderModelPick() {
+    const list = $('#mp-list')
+    list.textContent = ''
+    MORE_MODELS.forEach((m) => {
+      const n = D.PACKAGES.filter((p) => p.models.includes(m)).length
+      const row = document.createElement('button')
+      row.className = 'mp-row'
+      row.type = 'button'
+      row.innerHTML = `<span>${m}</span><span class="mp-count">${n} 个包</span>`
+      row.addEventListener('click', () => {
+        filterModel = m
+        curPage = 0
+        P.closeTopOverlay()
+        renderAll()
+      })
+      list.append(row)
+    })
+  }
+
+  function avatarOf(seller) {
+    const map = { 渠道老王: '渠', 深海计算: '深', 新星坊: '新', 像素仓库: '像', 文枢社: '文', 平台自营: '官' }
+    return map[seller] || seller[0]
+  }
+
+  function pkgCard(pkg) {
+    const card = document.createElement('div')
+    card.className = 'pkg-card'
+    const certBadge = pkg.certified
+      ? '<span class="badge ok" style="margin-left:auto"><span class="dot"></span>认证卖家</span>'
+      : '<span class="badge warn" style="margin-left:auto"><span class="dot"></span>部分模型不可用</span>'
+    card.innerHTML = `
+      <div class="pk-seller"><span class="avatar">${avatarOf(pkg.seller)}</span>${pkg.seller}${certBadge}</div>
+      <span class="pk-title">${pkg.name}</span>
+      <div class="pk-models">${pkg.models.map((m) => `<span class="tag">${m}</span>`).join('')}</div>
+      <div class="pk-foot">
+        <span class="pk-price">¥${pkg.price}<small> / ${pkg.tokensWan} 万 tokens</small></span>
+        <span class="spacer"></span>
+        <button class="btn accent s" type="button">选档购买</button>
+      </div>`
+    card.querySelector('.btn').addEventListener('click', () => openTicket(pkg))
+    return card
+  }
+
+  function renderGrid() {
+    const grid = $('#mk-grid')
+    const list = filtered()
+    const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE))
+    curPage = Math.min(curPage, pages - 1)
+    const slice = list.slice(curPage * PAGE_SIZE, curPage * PAGE_SIZE + PAGE_SIZE)
+    grid.textContent = ''
+    if (!slice.length) {
+      const empty = document.createElement('div')
+      empty.className = 'empty-note'
+      empty.style.gridColumn = '1/-1'
+      empty.textContent = '没有匹配的包，换个关键词或模型试试。'
+      grid.append(empty)
+    } else {
+      slice.forEach((pkg) => grid.append(pkgCard(pkg)))
+    }
+    $('#mk-count').textContent = `${list.length} 个在售`
+    if (!reduced()) P.M.enterList($$('.pkg-card', grid), 'fade')
+    return pages
+  }
+
+  function buildPager(pages) {
+    const wrap = $('#mk-pager')
+    // 重建整个分页 DOM（页数随筛选变化，旧监听器随节点一并丢弃）
+    wrap.innerHTML = `
+      <button class="pg-arrow prev" aria-label="上一页"></button>
+      <span class="pg-pages"></span>
+      <button class="pg-arrow next" aria-label="下一页"></button>`
+    P.initPager(wrap, {
+      count: pages,
+      start: curPage,
+      onPage(p) { curPage = p; renderGrid() },
+    })
+  }
+  function renderAll() {
+    renderModelTags()
+    const pages = renderGrid()
+    buildPager(pages)
+  }
+
+  /* ══ 市场搜索：elastic-search 真实展开 + 结果浮层 ══════ */
+  const esBox = $('#mk-search')
+  let esResults = null
+  function renderSearchHits(q) {
+    if (!esResults) {
+      esResults = document.createElement('div')
+      esResults.className = 'es-results'
+      esResults.hidden = true
+      esBox.append(esResults)
+    }
+    const qq = q.trim().toLowerCase()
+    if (!qq) { esResults.hidden = true; return }
+    const hits = D.PACKAGES.filter((pkg) =>
+      `${pkg.name} ${pkg.seller} ${pkg.models.join(' ')}`.toLowerCase().includes(qq)).slice(0, 5)
+    esResults.textContent = ''
+    if (!hits.length) {
+      const none = document.createElement('div')
+      none.className = 't-caption'
+      none.style.cssText = 'padding:8px 10px;color:var(--text-3)'
+      none.textContent = '没有匹配'
+      esResults.append(none)
+    } else {
+      hits.forEach((pkg) => {
+        const b = document.createElement('button')
+        b.className = 'es-hit'
+        b.type = 'button'
+        b.innerHTML = `<span>${pkg.name}</span><span class="es-hit-sub">¥${pkg.price}</span>`
+        b.addEventListener('click', () => {
+          esResults.hidden = true
+          openTicket(pkg)
+        })
+        esResults.append(b)
+      })
+    }
+    esResults.hidden = false
+  }
+  P.initElasticSearch(esBox, {
+    onInput(v) {
+      filterText = v
+      curPage = 0
+      renderAll()
+      renderSearchHits(v)
+    },
+    onSubmit() { if (esResults) esResults.hidden = true },
+  })
+  document.addEventListener('pointerdown', (e) => {
+    if (esResults && !esResults.hidden && !esBox.contains(e.target)) esResults.hidden = true
+  })
+
+  /* ══ 交易票 ═══════════════════════════════════════════ */
+  let tkPkg = null
+  let tkSkuId = 'std'
+  let tkEntry = null
+  let slider = null
+
+  function sku() { return skusOf(tkPkg).find((s) => s.id === tkSkuId) || skusOf(tkPkg)[0] }
+
+  function refreshTicket() {
+    const state = D.load()
+    const sk = sku()
+    $('#tk-total').textContent = D.fmt.money(sk.price)
+    $('#tk-balance').textContent = D.fmt.money(state.balance)
+    const short = state.balance < sk.price
+    $('#tk-short').hidden = !short
+    const allConsent = $$('#tk-consents input').every((c) => c.checked)
+    $('#tk-slide').setAttribute('aria-disabled', String(short || !allConsent))
+    const hint = $('.slide-hint', $('#tk-slide'))
+    if (!$('#tk-slide').classList.contains('done')) {
+      if (short) hint.textContent = '余额不足，先去充值'
+      else if (!allConsent) hint.textContent = '先勾选上面的两条规则'
+      else hint.textContent = `按住滑到右边支付 ¥${sk.price}`
+    }
+  }
+
+  function openTicket(pkg) {
+    const state = D.load()
+    if (state.realname !== 'verified') {
+      openRealname(pkg)
+      return
+    }
+    tkPkg = pkg
+    if (pkg.id === 12 && state.sku) tkSkuId = state.sku
+    else tkSkuId = 'std'
+    $('#tk-name').textContent = pkg.name
+    $('#tk-sub').textContent = `${pkg.seller} · ${modelCountOf(pkg)} 个模型 · 按量计费`
+    const rows = []
+    if (pkg.id === 12) {
+      rows.push(['gpt-5.2', '平台价 80%'], ['claude-opus', '平台价 90%'], ['gemini-3-pro', '平台价'], ['其余 5 个模型', '明细见包页'])
+    } else {
+      pkg.models.filter((m) => !m.startsWith('+')).slice(0, 3).forEach((m) => rows.push([m, pkg.multiplier]))
+    }
+    $('#tk-models').innerHTML = rows.map(([m, r]) => `<tr><td>${m}</td><td class="num">${r}</td></tr>`).join('')
+    const skuBox = $('#tk-skus')
+    skuBox.textContent = ''
+    skusOf(pkg).forEach((sk) => {
+      const opt = document.createElement('div')
+      opt.className = 'sku-opt' + (sk.id === tkSkuId ? ' on' : '')
+      opt.setAttribute('role', 'radio')
+      opt.setAttribute('aria-checked', String(sk.id === tkSkuId))
+      opt.tabIndex = 0
+      opt.innerHTML = `
+        <input class="radio" type="radio" ${sk.id === tkSkuId ? 'checked' : ''} tabindex="-1" aria-hidden="true">
+        <span class="so-body"><b>${sk.name}</b><span>${sk.tokensWan} 万 tokens · ${sk.days} 天</span></span>
+        <span class="so-price">¥${sk.price}</span>`
+      const pick = () => {
+        tkSkuId = sk.id
+        if (pkg.id === 12) D.update((s) => { s.sku = sk.id })
+        $$('.sku-opt', skuBox).forEach((o) => {
+          const on = o === opt
+          o.classList.toggle('on', on)
+          o.setAttribute('aria-checked', String(on))
+          $('input', o).checked = on
+        })
+        refreshTicket()
+      }
+      opt.addEventListener('click', pick)
+      opt.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick() }
+      })
+      skuBox.append(opt)
+    })
+    $$('#tk-consents input').forEach((c) => { c.checked = false })
+    if (slider) slider.reset()
+    else slider = P.initSlideConfirm($('#tk-slide'), {
+      disabled: () => $('#tk-slide').getAttribute('aria-disabled') === 'true',
+      onConfirm: completePurchase,
+    })
+    refreshTicket()
+    tkEntry = P.openOverlay($('#ticket-scrim'))
+  }
+
+  $$('#tk-consents input').forEach((c) => c.addEventListener('change', refreshTicket))
+  $('#tk-gowallet').addEventListener('click', (e) => {
+    e.preventDefault()
+    if (tkEntry) P.closeOverlay(tkEntry)
+    go('wallet')
+    toast('充完值回来，选档会保留', { icon: 'info' })
+  })
+  const supplyToggle = $('#tk-supply-toggle')
+  function syncSupplyToggle() {
+    supplyToggle.style.display = mmQuery.matches ? '' : 'none'
+    $('#tk-supply-detail').classList.toggle('open', !mmQuery.matches)
+  }
+  if (mmQuery.addEventListener) mmQuery.addEventListener('change', syncSupplyToggle)
+  syncSupplyToggle()
+  supplyToggle.addEventListener('click', () => {
+    const detail = $('#tk-supply-detail')
+    detail.classList.toggle('open')
+    supplyToggle.textContent = detail.classList.contains('open') ? '收起' : '展开'
+  })
+
+  /* ══ 实名门槛 ═════════════════════════════════════════ */
+  let rnEntry = null
+  let rnPendingPkg = null
+  function openRealname(pkg) {
+    rnPendingPkg = pkg
+    const state = D.load()
+    if (state.realname === 'pending') {
+      $('#rn-form').hidden = true
+      $('#rn-pending').hidden = false
+      $('#rn-submit').hidden = true
+      $('#rn-title').textContent = '认证审核中'
+      $('#rn-desc').textContent = '提交已收到，审核完成前不能购买 Token 包。'
+    } else {
+      $('#rn-form').hidden = false
+      $('#rn-pending').hidden = true
+      $('#rn-submit').hidden = false
+      $('#rn-title').textContent = '先完成实名认证'
+      $('#rn-desc').textContent = '购买 Token 包需要实名认证（监管要求，一次性）。认证信息仅用于交易合规，脱敏展示。'
+    }
+    rnEntry = P.openOverlay($('#rn-scrim'))
+  }
+  $('#rn-cancel').addEventListener('click', () => { if (rnEntry) P.closeOverlay(rnEntry) })
+  $('#rn-submit').addEventListener('click', async () => {
+    const name = $('#rn-name').value.trim()
+    const idno = $('#rn-id').value.trim()
+    if (!name || idno.length < 15) {
+      toast('请填写姓名与身份证号（演示环境不会上传）', { icon: 'triangle-alert' })
+      return
+    }
+    if (!$('#rn-consent').checked) {
+      toast('请先同意《实名信息收集与使用授权》', { icon: 'info' })
+      return
+    }
+    D.update((s) => { s.realname = 'pending' })
+    $('#rn-form').hidden = true
+    $('#rn-pending').hidden = false
+    $('#rn-submit').hidden = true
+    $('#rn-title').textContent = '认证审核中'
+    $('#rn-desc').textContent = '提交已收到，审核完成前不能购买 Token 包。'
+    // 演示快进：约 4 秒后自动通过，回到原票（选档保留）
+    await wait(4000)
+    if (D.load().realname !== 'pending') return
+    D.update((s) => { s.realname = 'verified' })
+    if (rnEntry) { P.closeOverlay(rnEntry); rnEntry = null }
+    toast('实名认证已通过', { icon: 'shield-check' })
+    if (rnPendingPkg) {
+      const pkg = rnPendingPkg
+      rnPendingPkg = null
+      setTimeout(() => openTicket(pkg), 350)
+    }
+  })
+
+  /* ══ 成交 ═════════════════════════════════════════════ */
+  function completePurchase() {
+    const sk = sku()
+    const state = D.update((s) => {
+      s.balance = Math.round((s.balance - sk.price) * 100) / 100
+      s.purchased = true
+      s.purchaseTime = Date.now()
+      s.packages.push({
+        pkgId: tkPkg.id, skuId: sk.id, name: `${tkPkg.name} · ${sk.name}`,
+        totalWan: sk.tokensWan, usedWan: 0, price: sk.price, days: sk.days,
+      })
+    })
+    setTimeout(() => {
+      if (tkEntry) { P.closeOverlay(tkEntry); tkEntry = null }
+      $('#win-desc').textContent = `${sk.tokensWan} 万 tokens 已到账，${sk.days} 天内有效`
+      $('#win-ticket').innerHTML = `
+        <div class="tk-row"><span class="k">${tkPkg.name} · ${sk.name}</span><span class="v">${D.fmt.money(sk.price)}</span></div>
+        <div class="tk-row"><span class="k">钱包余额</span><span class="v">${D.fmt.money(state.balance)}</span></div>`
+      P.openOverlay($('#win-scrim'))
+      renderEntitlements()
+      bell.ring(1)
+    }, 320)
+  }
+  $('#win-makekey').addEventListener('click', () => {
+    P.closeTopOverlay()
+    openKeyDrawer()
+  })
+  $('#win-viewpkg').addEventListener('click', () => {
+    P.closeTopOverlay()
+    go('packages')
+  })
+
+  /* ══ 钱包：充值 ═══════════════════════════════════════ */
+  const TIER_INFO = {
+    50: { pay: 50, get: 50, save: 0 },
+    200: { pay: 194, get: 200, save: 6 },
+    500: { pay: 475, get: 500, save: 25 },
+  }
+  let rcTier = '200'
+  let rcChannel = 'alipay'
+  const CH_LABEL = { alipay: '支付宝', wechat: '微信', stripe: 'Stripe' }
+  function refreshRecharge() {
+    const info = TIER_INFO[rcTier] || TIER_INFO[200]
+    $('#rc-pay').textContent = D.fmt.money(info.pay)
+    $('#rc-get').textContent = `¥${info.get} 额度`
+    $('#rc-go').textContent = `去支付 ¥${info.pay}`
+  }
+  $$('#rc-tiers .tag').forEach((tag) => {
+    tag.addEventListener('click', () => {
+      if (tag.dataset.tier === 'custom') {
+        toast('自定义金额：演示环境固定三档', { icon: 'info' })
+        return
+      }
+      rcTier = tag.dataset.tier
+      $$('#rc-tiers .tag').forEach((t) => t.setAttribute('aria-pressed', String(t === tag)))
+      refreshRecharge()
+    })
+  })
+  $$('#rc-channels .tag').forEach((tag) => {
+    tag.addEventListener('click', () => {
+      rcChannel = tag.dataset.ch
+      $$('#rc-channels .tag').forEach((t) => t.setAttribute('aria-pressed', String(t === tag)))
+    })
+  })
+  refreshRecharge()
+
+  let payEntry = null
+  $('#rc-go').addEventListener('click', () => {
+    const info = TIER_INFO[rcTier]
+    $('#pay-channel-label').textContent = CH_LABEL[rcChannel]
+    $('#pay-amount').textContent = D.fmt.money(info.pay)
+    $('#pay-get').textContent = `到账 ¥${info.get} 额度${info.save ? ` · 已省 ¥${info.save}` : ''}`
+    payEntry = P.openOverlay($('#pay-scrim'))
+  })
+  $('#pay-cancel').addEventListener('click', () => { if (payEntry) P.closeOverlay(payEntry) })
+  $('#pay-ok').addEventListener('click', async () => {
+    if (payEntry) P.closeOverlay(payEntry)
+    const info = TIER_INFO[rcTier]
+    const before = D.load().balance
+    const state = D.update((s) => {
+      s.balance = Math.round((s.balance + info.get) * 100) / 100
+      s.recharges.push({ amount: info.get, paid: info.pay, time: Date.now() })
+    })
+    rollBalance(before, state.balance)
+    toast(`充值到账 ${D.fmt.money(info.get)}`, { icon: 'check' })
+  })
+
+  // 余额入账的数字滚动：金额是钱，按「数据诚实」裁决只用入场后的一次性
+  // 计数动画表达「到账了」（200–500ms 内完成），不做常驻滚动特效
+  function rollBalance(from, to) {
+    const el = $('#w-balance')
+    if (reduced()) { el.textContent = D.fmt.money(to); return }
+    const { animate } = window.Motion
+    animate(from, to, {
+      duration: 0.5, ease: [0.32, 0.72, 0, 1],
+      onUpdate(v) { el.textContent = D.fmt.money(v) },
+    })
+  }
+  $('#w-balance').textContent = D.fmt.money(D.load().balance)
+
+  $('#redeem-btn').addEventListener('click', () => {
+    const v = $('#redeem-input').value.trim()
+    if (!v) return
+    toast('兑换码无效或已使用（演示环境无有效码）', { icon: 'info' })
+    $('#redeem-input').value = ''
+  })
+
+  /* ══ 创建密钥抽屉 ═════════════════════════════════════ */
+  P.initElasticSwitch($('#key-unlimited'))
+  function openKeyDrawer() {
+    $('#key-reveal-card').hidden = true
+    $('#key-form-body').hidden = false
+    $('#key-create').hidden = false
+    $('#key-cancel').textContent = '取消'
+    P.openOverlay($('#key-scrim'))
+  }
+  function closeKeyDrawer() {
+    P.closeTopOverlay()
+  }
+  $('#key-close').addEventListener('click', closeKeyDrawer)
+  $('#key-cancel').addEventListener('click', closeKeyDrawer)
+  function genKey() {
+    const chars = 'abcdef0123456789'
+    let tail = ''
+    for (let i = 0; i < 16; i++) tail += chars[Math.floor(Math.random() * chars.length)]
+    return `sk-cg-demo-${tail}`
+  }
+  $('#key-create').addEventListener('click', () => {
+    const name = $('#key-name').value.trim() || '未命名密钥'
+    const full = genKey()
+    D.update((s) => {
+      s.keys.push({
+        id: `k-${Date.now()}`, name, source: 'purchase', full,
+        masked: `sk-····················${full.slice(-4)}`,
+        group: 'pkg:12', groupLabel: 'Package #12',
+        unlimited: $('#key-unlimited').getAttribute('aria-checked') === 'true',
+      })
+    })
+    $('#key-form-body').hidden = true
+    $('#key-create').hidden = true
+    $('#key-cancel').textContent = '完成'
+    $('#key-full').textContent = full
+    $('#key-reveal-card').hidden = false
+    if (!reduced()) P.M.enter($('#key-reveal-card'), 'surface')
+  })
+  $('#key-copy').addEventListener('click', async () => {
+    const text = $('#key-full').textContent
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch (e) {
+      const range = document.createRange()
+      range.selectNodeContents($('#key-full'))
+      const sel = window.getSelection()
+      sel.removeAllRanges()
+      sel.addRange(range)
+    }
+    toast('密钥已复制', { icon: 'copy-check' })
+  })
+
+  /* ══ 我的 Token 包：gooey 双视角 ══════════════════════ */
+  const pkgGn = $('#pkg-gn')
+  P.initGooeyNav(pkgGn)
+  function renderEntitlements() {
+    const box = $('#pkg-bought')
+    box.textContent = ''
+    const state = D.load()
+    $('#nav-pkg-count').textContent = state.packages.length ? String(state.packages.length) : ''
+    if (!state.packages.length) {
+      const tray = document.createElement('div')
+      tray.className = 'tray'
+      tray.innerHTML = `<div class="empty-note">还没有持有任何 Token 包。<br>去市场挑一个——消费只走包内额度，与余额分账。</div>`
+      box.append(tray)
+      return
+    }
+    const tray = document.createElement('div')
+    tray.className = 'tray'
+    tray.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:10px'
+    const title = document.createElement('div')
+    title.className = 'tray-title'
+    title.textContent = `生效中 · ${state.packages.length}`
+    tray.append(title)
+    state.packages.forEach((ent) => {
+      const card = document.createElement('div')
+      card.className = 'ent-card'
+      const pct = ent.totalWan ? Math.round((ent.usedWan / ent.totalWan) * 100) : 0
+      const endDate = new Date((state.purchaseTime || Date.now()) + ent.days * 86400000)
+      const endLabel = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`
+      card.innerHTML = `
+        <div class="ent-head">
+          <span class="eh-title">${ent.name}</span>
+          <span class="badge ok"><span class="dot"></span>生效中</span>
+        </div>
+        <div class="ent-meta"><span>剩余 <b>${ent.totalWan - ent.usedWan} 万</b> / ${ent.totalWan} 万 tokens</span><span>至 ${endLabel} · ${ent.days} 天</span></div>
+        <div class="progress"><i style="width:${Math.max(pct, 1)}%"></i></div>
+        <div class="ent-meta"><span>已用 ${pct}% · 调用只走绑定的包密钥</span></div>
+        <div class="ent-actions">
+          <button type="button" data-act="usage">用量明细 →</button>
+          <button type="button" data-act="rebuy">再购一档</button>
+        </div>`
+      card.querySelector('[data-act="usage"]').addEventListener('click', () => {
+        window.location.href = 'console.html#/logs'
+      })
+      card.querySelector('[data-act="rebuy"]').addEventListener('click', () => {
+        const pkg = D.PACKAGES.find((p) => p.id === ent.pkgId)
+        if (pkg) openTicket(pkg)
+      })
+      tray.append(card)
+    })
+    box.append(tray)
+  }
+  renderEntitlements()
+
+  /* ══ 顶栏铃铛 ═════════════════════════════════════════ */
+  const bellBtn = $('#con-bell')
+  bellBtn.innerHTML = `
+    <svg class="bell-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g class="bell-body"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/></g>
+      <g class="bell-clapper"><path d="M10 20a2 2 0 0 0 4 0"/></g>
+    </svg>
+    <span class="bell-badge"></span>`
+  const bell = P.initBell(bellBtn, {
+    body: $('.bell-body', bellBtn),
+    clapper: $('.bell-clapper', bellBtn),
+    badge: $('.bell-badge', bellBtn),
+    mode: 'clear',
+    onClick() {
+      toast('购买成功或审核结果会在这里提醒', { icon: 'bell' })
+    },
+  })
+  if (D.load().purchased) bell.set(1)
+
+  /* ══ 启动 ═════════════════════════════════════════════ */
+  renderAll()
+  renderModelPick()
+  routeApply()
+  P.mountDemoPill()
+  P.hydrateIcons()
+
+  // 调试与验收钩子
+  window.__proto = {
+    go, openTicket, state: () => D.load(),
+    forceVerified() { D.update((s) => { s.realname = 'verified' }) },
+  }
+})()
+</script>
+</body>
+</html>

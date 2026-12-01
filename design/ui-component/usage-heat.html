@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用量热力 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 用量热力 usage-heat ────────────────────────────────────
+   设计稿：控制台用量统计的节奏视图。周列 × 日行网格，周一开头，近 16 周；
+   色阶是 --brand 的 alpha 阶梯按秩四分位铺开（不是数值比例——
+   用量分布天然集中在中高位，任何线性/开方量程都会让一半日子顶格）。
+   滚进视口按周列 stagger 长出来；hover 提示反色面板，顶部两行反转朝下；
+   点选格子看当日明细。格子不带数：节奏视图不是精度视图，精度归 chart-tabs。
+   三维度切换（小号 gooey-nav 靠右站）：每天 / 每周 / 累计总量——
+   每周整列同色看项目节奏，累计看烧速的加速段。
+   移植自 CodeY 桌面端 ui-system/micro 集成件（同源裁决见注释）。 */
+
+.uh-card {
+  width: min(720px, 100%);
+  padding: var(--s-4) var(--s-5) var(--s-4);
+  border-radius: var(--r-l);
+  background: var(--bg-group);
+}
+
+.uh-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.uh-title { font: var(--type-body-strong); color: var(--text-1); }
+.uh-head .spacer { flex: 1; }
+
+/* 维度切换：小号分段（gooey-nav 的 .gn.s 静态近似——它是辅助控制，
+   靠右站不与标题抢视线；本页演示其视觉规格，goo 轨迹见 gooey-nav 页） */
+.uh-dim {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-full);
+  background: var(--fill-2);
+}
+.uh-dim button {
+  border: 0;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-2);
+  font: var(--type-caption);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur-instant) var(--ease-standard), background var(--spring-toggle), box-shadow var(--spring-toggle);
+}
+.uh-dim button:hover { color: var(--text-1); }
+.uh-dim button[aria-pressed="true"] {
+  background: var(--bg-raised);
+  color: var(--text-1);
+  box-shadow: var(--shadow-control);
+}
+[data-touch] .uh-dim button { height: 32px; padding: 0 12px; }
+
+.usage-heat {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 2px; /* 近 16 周窗口的密度：3px 缝会把格子挤到 6px 以下 */
+  width: 100%;
+}
+[data-touch] .usage-heat { gap: 3px; }
+.uh-cell {
+  position: relative;
+  width: auto;
+  aspect-ratio: 1;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text-1) 6%, transparent);
+  cursor: pointer;
+  transform: scale(0);
+  transition:
+    transform var(--spring-pop),
+    outline-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-base) var(--ease-standard);
+}
+.usage-heat.revealed .uh-cell { transform: scale(1); }
+html[data-motion="reduce"] .uh-cell { transform: scale(1); transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .uh-cell { transform: scale(1); transition: none; }
+}
+.uh-spacer { visibility: hidden; pointer-events: none; }
+.uh-cell.lv1 { background: color-mix(in srgb, var(--brand) 28%, transparent); }
+.uh-cell.lv2 { background: color-mix(in srgb, var(--brand) 50%, transparent); }
+.uh-cell.lv3 { background: color-mix(in srgb, var(--brand) 74%, transparent); }
+.uh-cell.lv4 { background: var(--brand); }
+.uh-cell:hover {
+  outline: 2px solid color-mix(in srgb, var(--brand) 55%, transparent);
+  outline-offset: 1px;
+  z-index: 7; /* 格子整体抬起来，否则 hover 提示被右边/下边的兄弟格子压住 */
+}
+.uh-cell:active { transform: scale(0.86); }
+.uh-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.uh-cell.sel {
+  outline: 1.5px solid var(--brand);
+  outline-offset: 0.5px;
+}
+
+/* hover 提示：反色面板浮在格子上方，不截获指针 */
+.uh-cell::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  translate: -50% 4px;
+  padding: 4px 9px;
+  border-radius: var(--r-s);
+  background: var(--inverse-bg);
+  color: var(--inverse-text);
+  font: var(--type-caption);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-fast) var(--ease-standard),
+    translate var(--dur-fast) var(--ease-standard);
+  z-index: 6;
+}
+.uh-cell:hover::after,
+.uh-cell:focus-visible::after {
+  opacity: 1;
+  translate: -50% 0;
+}
+/* 顶部两行反转到格子下方：格子贴卡片上沿，朝上弹会被裁掉 */
+.uh-cell.tip-flip::after {
+  bottom: auto;
+  top: calc(100% + 7px);
+  translate: -50% -4px;
+}
+.uh-cell.tip-flip:hover::after,
+.uh-cell.tip-flip:focus-visible::after { translate: -50% 0; }
+html[data-motion="reduce"] .uh-cell::after { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .uh-cell::after { transition: none; }
+}
+/* 触屏语境：没有 hover，提示让位给点选后的明细行 */
+[data-touch] .uh-cell::after { content: none; }
+
+.uh-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.uh-detail {
+  flex: 1;
+  min-width: 0;
+  font: var(--type-footnote);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.uh-legend { display: flex; align-items: center; gap: 3px; font: var(--type-caption); color: var(--text-3); flex: none; }
+.uh-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text-1) 6%, transparent);
+}
+.uh-legend i.lv1 { background: color-mix(in srgb, var(--brand) 28%, transparent); }
+.uh-legend i.lv2 { background: color-mix(in srgb, var(--brand) 50%, transparent); }
+.uh-legend i.lv3 { background: color-mix(in srgb, var(--brand) 74%, transparent); }
+.uh-legend i.lv4 { background: var(--brand); }
+
+/* 宿主绝不能给热力图容器加 overflow-x:auto——它把 overflow-y 也算成 auto，
+   tooltip 全被裁。窄容器里格子自然变小（aspect-ratio 保持正方形）。 */
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>用量热力</h1><span class="bar-sub">usage-heat</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner">
+          <div class="uh-card">
+            <div class="uh-head">
+              <span class="uh-title">用量节奏 · 近 16 周</span>
+              <span class="spacer"></span>
+              <div class="uh-dim" id="dim" role="group" aria-label="热力图维度">
+                <button type="button" data-dim="day" aria-pressed="true">每天</button>
+                <button type="button" data-dim="week" aria-pressed="false">每周</button>
+                <button type="button" data-dim="total" aria-pressed="false">累计总量</button>
+              </div>
+            </div>
+            <div class="usage-heat" id="heat" role="group" aria-label="近 16 周每日用量热力图"></div>
+            <div class="uh-foot">
+              <span class="uh-detail" id="detail" aria-live="polite">点选格子看当日用量</span>
+              <span class="uh-legend">少<i></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i>多</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>控制台用量统计的节奏视图：周列 × 日行、周一开头、近 16 周（年度窗口糊成一片色点，总量交给数字区）。色阶是品牌红 alpha 阶梯按<strong>秩四分位</strong>铺开——用量分布天然集中在中高位，数值比例量程会让一半日子顶格。lv0 只留给接近零的日子。网格首尾补 spacer 对齐周一列，恰好整数列。三维度：每天看分布、每周看项目节奏（整列同色）、累计总量看烧速加速段。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：控制台 · 用量统计「什么时候凶」区块，与 number-reel 概览、chart-tabs 明细配套。</li>
+        <li>维度切换用小号分段靠右站（gooey-nav .gn.s 规格），辅助控制不与标题抢视线。</li>
+        <li>宿主<strong>绝不能</strong>给容器加 <code>overflow-x:auto</code>——它把 overflow-y 也算成 auto，tooltip 全被裁；窄容器里格子自然变小。</li>
+        <li>空容器即可：脚本按 data-weeks 自己生成格子与首尾 spacer。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>每格是 button + aria-label（日期与用量），键盘可聚焦，提示在 focus 同样出现。</li>
+        <li>触屏没有 hover：点选格子选中（.sel）并在下方明细行读数，提示条不出现。</li>
+        <li>格子级交互是补充查看，精确数字归 chart-tabs 表格视图——热力格子不做 44px 触达。</li>
+        <li>减少动态：取消周列 stagger 直接显形（900ms 兜底——隐藏页签里 rAF 不发车，格子不能永远隐形）。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { $, $$ } = window.UIK
+
+  const grid = $('#heat')
+  const detail = $('#detail')
+  const dimBtns = $$('#dim button')
+
+  // ── 生成格子：空容器自动铺 16 周 + 首尾对齐 spacer ────────
+  const WEEKS = 16
+  const total = WEEKS * 7
+  const today = new Date()
+  const lastDow = (today.getDay() + 6) % 7 // 周一=0
+  const first = new Date(today)
+  first.setDate(today.getDate() - (total - 1))
+  const lead = (first.getDay() + 6) % 7
+  const trail = 6 - lastDow
+  const frag = document.createDocumentFragment()
+  for (let i = 0; i < lead; i += 1) {
+    const sp = document.createElement('i')
+    sp.className = 'uh-cell uh-spacer'
+    sp.setAttribute('aria-hidden', 'true')
+    frag.append(sp)
+  }
+  for (let i = 0; i < total; i += 1) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'uh-cell'
+    frag.append(b)
+  }
+  for (let i = 0; i < trail; i += 1) {
+    const sp = document.createElement('i')
+    sp.className = 'uh-cell uh-spacer'
+    sp.setAttribute('aria-hidden', 'true')
+    frag.append(sp)
+  }
+  grid.append(frag)
+
+  const cells = $$('.uh-cell', grid).filter((c) => !c.classList.contains('uh-spacer'))
+
+  // 确定性伪随机：标本每次打开一致
+  let seed = 20261201 >>> 0
+  const rand = () => {
+    seed |= 0
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+
+  // 逐周强度因子先行：项目周/休假周的起伏
+  const wf = []
+  for (let w = 0; w < WEEKS + 1; w += 1) wf.push(0.72 + rand() * 0.58)
+  const vals = cells.map((c, i) => {
+    const row = i % 7
+    const weekend = row === 5 || row === 6
+    let v = weekend ? 0.14 + rand() * 0.22 : 0.42 + rand() * 0.5
+    if (rand() < 0.11) v *= 1.9 + rand() * 0.7 // 爆发日
+    v *= wf[Math.floor(i / 7)] || 1 // 逐周强度
+    return v
+  })
+  // 三维度的数值序列：每天原值 / 每周列总和 / 累计总量
+  const weekTotals = []
+  for (let w = 0; w < WEEKS; w += 1) {
+    let sum = 0
+    for (let d = 0; d < 7; d += 1) sum += vals[w * 7 + d] || 0
+    weekTotals.push(sum)
+  }
+  const cumulative = []
+  vals.reduce((acc, v, i) => {
+    cumulative[i] = acc + v
+    return acc + v
+  }, 0)
+
+  const tokens = (v) => `${(Math.round(v * 260) / 10).toFixed(1)} 万 tokens`
+  const dateOf = (i) => {
+    const d = new Date(today)
+    d.setDate(d.getDate() - (cells.length - 1 - i))
+    return d
+  }
+  const thisYear = String(today.getFullYear())
+  const dateLabel = (d) => {
+    const yy = String(d.getFullYear())
+    const md = `${d.getMonth() + 1}/${d.getDate()}`
+    return yy === thisYear ? md : `${yy}/${md}`
+  }
+
+  // 通用：把一组数按秩四分位刷到格子上。lv0 只留给接近零的日子。
+  function paintLevels(series, tipFmt) {
+    const sorted = [...series].sort((a, b) => a - b)
+    const peak = sorted[sorted.length - 1] || 1
+    cells.forEach((c, i) => {
+      const v = series[i]
+      const ratio = v / peak
+      const rank = sorted.indexOf(v)
+      const lv = ratio <= 0.005 ? 0 : Math.min(4, 1 + Math.floor((rank / series.length) * 4))
+      c.classList.remove('lv0', 'lv1', 'lv2', 'lv3', 'lv4')
+      if (lv > 0) c.classList.add(`lv${lv}`)
+      const tip = tipFmt(i, v)
+      c.dataset.tip = tip
+      c.setAttribute('aria-label', tip)
+    })
+  }
+
+  const DIMS = {
+    day: {
+      series: vals,
+      tip: (i, v) => `${dateLabel(dateOf(i))} · ${tokens(v)}`,
+    },
+    week: {
+      // 每周：整列同色，列内每一天显示的都是这周的总量
+      series: vals.map((v, i) => weekTotals[Math.floor(i / 7)]),
+      tip: (i, v) => {
+        const d = dateOf(i)
+        const monday = new Date(d)
+        monday.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+        return `${dateLabel(monday)} 起这一周 · ${tokens(v)}`
+      },
+    },
+    total: {
+      series: cumulative,
+      tip: (i, v) => `截至 ${dateLabel(dateOf(i))} 累计 ${tokens(v)}`,
+    },
+  }
+
+  let dim = 'day'
+  function applyDim(next) {
+    dim = next
+    dimBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dim === next)))
+    const d = DIMS[next]
+    paintLevels(d.series, d.tip)
+    detail.textContent = '点选格子看当日用量'
+    cells.forEach((c) => c.classList.remove('sel'))
+  }
+
+  dimBtns.forEach((b) => b.addEventListener('click', () => applyDim(b.dataset.dim)))
+
+  // 点选：选中格 + 明细行读数（触屏语境下的主要查看方式）
+  cells.forEach((c, i) => {
+    c.addEventListener('click', () => {
+      const wasSel = c.classList.contains('sel')
+      cells.forEach((x) => x.classList.remove('sel'))
+      if (wasSel) {
+        detail.textContent = '点选格子看当日用量'
+        return
+      }
+      c.classList.add('sel')
+      detail.textContent = c.dataset.tip
+    })
+  })
+
+  // 周列 stagger：grid-auto-flow column + 7 行，第 i 格落在第 floor(i/7) 列
+  cells.forEach((c, i) => {
+    c.style.transitionDelay = `${Math.floor(i / 7) * 14}ms`
+    if (i % 7 < 2) c.classList.add('tip-flip') // 顶部两行朝下弹
+  })
+  // 初始上色
+  applyDim('day')
+  // 下一帧再加 revealed，让 stagger 真的播一遍而不是直接终态；
+  // 900ms 兜底——隐藏页签里 rAF 不发车，格子不能永远隐形
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    grid.classList.add('revealed')
+    // stagger 播完后清零：按压反馈不该等几百 ms 的遗留延迟
+    setTimeout(() => cells.forEach((c) => { c.style.transitionDelay = '' }), (WEEKS - 1) * 14 + 600)
+  }))
+  setTimeout(() => grid.classList.add('revealed'), 900)
+})()
+</script>
+</body>
+</html>

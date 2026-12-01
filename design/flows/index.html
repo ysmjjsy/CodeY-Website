@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>核心流程线框 · CodeGuys UI</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+.intro-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--s-3);
+  width: min(1180px, 100%);
+}
+.flow-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 14px;
+  border-radius: var(--r-l);
+  background: var(--bg-group);
+  text-decoration: none;
+  color: var(--text-1);
+  transition: background-color var(--dur-fast) var(--ease-standard), transform var(--spring-press);
+}
+.flow-link:hover { background: var(--fill-hover); }
+.flow-link:active { transform: scale(0.985); }
+
+.flow-link .name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.flow-link .zh { font: var(--type-title-3); letter-spacing: -0.008em; }
+.flow-link .slug {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+}
+.flow-link .desc {
+  font: var(--type-body);
+  color: var(--text-2);
+  margin: 0;
+}
+.flow-link .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  font: var(--type-caption);
+  color: var(--text-3);
+}
+.flow-link .meta .routes {
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.flow-link .go {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+  transition: color var(--dur-instant), transform var(--dur-fast) var(--ease-standard);
+}
+.flow-link:hover .go { color: var(--text-1); transform: translate(1px, -1px); }
+
+.legend {
+  width: min(1180px, 100%);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-l);
+  background: var(--bg-group);
+}
+.legend .lg-col { display: flex; flex-direction: column; gap: 8px; }
+.legend h3 {
+  font: var(--type-caption);
+  font-weight: 600;
+  color: var(--text-3);
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+.legend .lg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--type-footnote);
+  color: var(--text-2);
+}
+.legend .lg-row code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--fill-1);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="../ui-component/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>核心流程线框</h1><span class="bar-sub">flows · 5</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h2>五条核心流程</h2>
+    <p>每条流程一页：以真实路由与业务事实为底的目标态线框。粒度是关键页面的区块级布局 + 状态流转 + 三端差异标注；骨架用 <code>../ui-system/</code> 的真实 token 与组件类名表达，颜色只引用语义 token。线框不是高保真视觉稿——视觉在 prototypes 阶段。</p>
+    <p class="facts">表达目标态而非现状：现状的组件名与数据字段以 <code>web/src</code> 为据，布局秩序、微交互落点与三端契约以 <code>design-direction.md</code> 与 <code>ui-component/</code> 的裁决为据；两者冲突处在各页「落地要点」标明。</p>
+  </div>
+
+  <div class="legend">
+    <div class="lg-col">
+      <h3>标记语言</h3>
+      <div class="lg-row"><span class="cta-pin">CTA</span>一屏唯一的朱砂首要转化点（品牌红额度）</div>
+      <div class="lg-row"><span class="ix">micro</span>微交互落点：此处用 ui-component 组件库的哪个件</div>
+      <div class="lg-row"><span class="wf-label">.class-name</span>区块级骨架上标注的真实组件类名</div>
+    </div>
+    <div class="lg-col">
+      <h3>视口框</h3>
+      <div class="lg-row"><b style="font-weight:500">桌面 880</b> 控制台侧栏 + 主舞台 / 公开站通栏</div>
+      <div class="lg-row"><b style="font-weight:500">平板 700</b> 68px 图标窄轨（仅导航机制变化时画出）</div>
+      <div class="lg-row"><b style="font-weight:500">手机 343</b> 压缩顶栏 + 玻璃底栏 + 底部抽屉，触达 ≥44px</div>
+    </div>
+    <div class="lg-col">
+      <h3>状态流转图</h3>
+      <div class="lg-row"><span class="fm-node st-warn">等待处理</span>橙 = 在等你处理</div>
+      <div class="lg-row"><span class="fm-node st-ok">正常态</span><span class="fm-node st-danger">异常态</span><span class="fm-node st-mute">终结/沉默</span></div>
+    </div>
+  </div>
+
+  <div class="intro-cards">
+    <a class="flow-link" href="purchase.html">
+      <span class="name-row"><span class="zh">购买流程</span><span class="slug">purchase</span></span>
+      <p class="desc">从市场逛包到支付成交：Token 包市场浏览筛选 → 包详情 → 余额支付（slide-confirm）→ 到账与我的 Token 包；含卖家上架与分成的旁观视角。</p>
+      <div class="meta"><span>6 屏</span><span class="routes">/market · /my-packages · /wallet</span></div>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="flow-link" href="onboarding.html">
+      <span class="name-row"><span class="zh">接入流程</span><span class="slug">onboarding</span></span>
+      <p class="desc">新用户从落地页到第一次调用成功：注册登录 → 创建 API 密钥 → 复制端点与密钥 → Playground/文档验证 → 计费感知。</p>
+      <div class="meta"><span>6 屏</span><span class="routes">/sign-up · /keys · /docs · /playground</span></div>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="flow-link" href="console.html">
+      <span class="name-row"><span class="zh">控制台流程</span><span class="slug">console</span></span>
+      <p class="desc">日常控制台：导航骨架三端换形 → 总览大盘 → 用量统计（usage-heat + chart-tabs）→ 用量日志明细 → 审计日志 scope 降级。</p>
+      <div class="meta"><span>5 屏</span><span class="routes">/dashboard · /usage-logs/common · /usage-logs/audit</span></div>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="flow-link" href="reviews.html">
+      <span class="name-row"><span class="zh">审核流程</span><span class="slug">reviews</span></span>
+      <p class="desc">管理员两条审核队列：Token 包上架审核与用户卖家认证审核——队列 → 详情比对 → 通过/驳回（橙色语义全程在场）。</p>
+      <div class="meta"><span>4 屏</span><span class="routes">/package-reviews · /verification-reviews</span></div>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <a class="flow-link" href="mobile-remote.html">
+      <span class="name-row"><span class="zh">移动端遥控流程</span><span class="slug">mobile-remote</span></span>
+      <p class="desc">手机浏览器遥控桌面端 CodeY：配对连接 → 会话列表 → 查看进行中的任务 → 发送指令/批准操作——全程移动优先的单手持握布局。</p>
+      <div class="meta"><span>5 屏</span><span class="routes">/chat/:id · 目标态新增路由</span></div>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+  </div>
+</main>
+
+<script src="shared/base.js"></script>
+</body>
+</html>

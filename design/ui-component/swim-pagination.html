@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>游动页码 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 游动页码 swim-pagination ───────────────────────────────
+   设计稿：搜索与市场列表翻页时，当前页的胶囊不是换位置，是游过去：
+   路径带一点下潜的弧线，中途身体压扁拉长，到位回弹；
+   被它越过的页码轻轻让一下又回来。像在水里游，不是平移。
+   移植自 CodeY 桌面端同名组件。
+   触屏语境页码与箭头抬到 40px 并保持 8px 命中外扩（.hit 工具类凑满 44）。 */
+
+.pg-caption {
+  font: var(--type-footnote);
+  color: var(--text-3);
+}
+
+.pg {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pg-arrow {
+  position: relative; /* prototypes 阶段实证修复：命中区 ::before 必须相对按钮自身外扩，static 会逃逸到 .pg-pages 造成页级横向溢出 */
+  display: grid;
+  place-items: center;
+  width: var(--h-s);
+  height: var(--h-s);
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color var(--dur-instant) var(--ease-standard), color var(--dur-instant) var(--ease-standard), transform var(--spring-press);
+}
+.pg-arrow:hover { background: var(--fill-hover); color: var(--text-1); }
+.pg-arrow:active { transform: scale(var(--press-scale-s)); }
+.pg-arrow:disabled { color: var(--text-disabled); pointer-events: none; }
+.pg-arrow .icon { width: 15px; height: 15px; }
+
+.pg-pages { position: relative; display: flex; }
+
+.pg-ind {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  z-index: 0;
+  will-change: transform;
+}
+
+.pg-num {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  font: var(--type-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: color var(--dur-instant) var(--ease-standard);
+  will-change: transform;
+}
+.pg-num:hover { color: var(--text-1); }
+.pg-num[aria-current="page"] { color: var(--on-accent); font-weight: 500; }
+
+/* 触屏语境：页码与箭头抬到 40px，伪元素外扩命中区凑满 44px 触达 */
+[data-touch] .pg-num { width: 40px; height: 40px; }
+[data-touch] .pg-ind { width: 40px; height: 40px; }
+[data-touch] .pg-arrow { width: 40px; height: 40px; }
+[data-touch] .pg-num::before,
+[data-touch] .pg-arrow::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>游动页码</h1><span class="bar-sub">swim-pagination</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner" style="gap: var(--s-3)">
+          <span class="pg-caption">Token 包市场 · 共 5 页</span>
+          <nav class="pg" aria-label="市场列表分页">
+            <button class="pg-arrow" id="prev" type="button" aria-label="上一页" disabled></button>
+            <div class="pg-pages" id="pages">
+              <i class="pg-ind" id="ind" aria-hidden="true"></i>
+              <button class="pg-num" type="button" aria-label="第 1 页" aria-current="page">1</button>
+              <button class="pg-num" type="button" aria-label="第 2 页">2</button>
+              <button class="pg-num" type="button" aria-label="第 3 页">3</button>
+              <button class="pg-num" type="button" aria-label="第 4 页">4</button>
+              <button class="pg-num" type="button" aria-label="第 5 页">5</button>
+            </div>
+            <button class="pg-arrow" id="next" type="button" aria-label="下一页"></button>
+          </nav>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>搜索结果与 Token 包市场列表的翻页。当前页的胶囊带着水感游过去：spring 位移 + 下潜 5px 的弧线 + 中途 scaleX 1.3 / scaleY 0.82 压扁拉长，到位回弹；被它越过的页码 x ±3 轻轻让开又回来，按被越过的顺序错开 50ms。指示块用结构强调色（墨黑/暖白），不占品牌红额度。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：搜索结果分页、Token 包市场列表分页（超过一页时）。</li>
+        <li>触屏语境页码抬到 40px，命中区伪元素外扩 6px 凑满 44px 触达，演示里切手机档可见。<strong>（prototypes 阶段实证修复回写：外扩伪元素要求按钮自身 <code>position: relative</code>——.pg-arrow 原为 static，::before 逃逸到 .pg-pages 定位，贴右时撑出 6px 页级横向溢出；已修复参考实现与移植版。）</strong></li>
+        <li>translateX 与 aria-current 必须同步——指示块是纯视觉，选中态以 aria 为准。</li>
+        <li>页数多于 7 时省略中段（…），生产按列表 API 总数动态生成；本组件只管 5 颗页码的游动语言。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>nav + aria-label，页码 aria-current="page"，前后箭头有名称与禁用态。</li>
+        <li>减少动态：指示块直接切位，无弧线无压扁。</li>
+        <li>当前页有字重与颜色双重提示，不靠指示块底色单独区分。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { animate } = window.Motion
+  const { $, $$, reduced, spring, icon } = window.UIK
+
+  const pagesWrap = $('#pages')
+  const ind = $('#ind')
+  const nums = $$('.pg-num', pagesWrap)
+  const prev = $('#prev')
+  const next = $('#next')
+
+  prev.append(icon('chevron-left'))
+  next.append(icon('chevron-right'))
+
+  let cur = 0
+  let indX = nums[0].offsetLeft
+  ind.style.transform = `translateX(${indX}px)`
+
+  function sync() {
+    nums.forEach((n, i) => {
+      if (i === cur) n.setAttribute('aria-current', 'page')
+      else n.removeAttribute('aria-current')
+    })
+    prev.disabled = cur === 0
+    next.disabled = cur === nums.length - 1
+  }
+
+  function go(to) {
+    if (to === cur || to < 0 || to >= nums.length) return
+    const from = cur
+    cur = to
+    const dir = to > from ? 1 : -1
+    const target = nums[to].offsetLeft
+    sync()
+
+    if (reduced()) {
+      indX = target
+      ind.style.transform = `translateX(${target}px)`
+      return
+    }
+
+    const start = indX
+    indX = target
+    // 游过去：弹簧位移 + 下潜的弧线 + 中途压扁拉长，三路并进
+    animate(ind, { x: [start, target] }, spring.toggle)
+    animate(ind, { y: [0, 5, 0] }, { duration: 0.42, ease: 'easeInOut', times: [0, 0.5, 1] })
+    animate(ind, { scaleX: [1, 1.3, 1], scaleY: [1, 0.82, 1] }, { duration: 0.42, ease: 'easeInOut', times: [0, 0.45, 1] })
+
+    // 被越过的页码（严格在两页之间的）：让一下又回来，按被越过的顺序错开
+    const lo = Math.min(from, to)
+    const hi = Math.max(from, to)
+    const passed = nums.slice(lo + 1, hi)
+    passed.forEach((n, k) => {
+      animate(
+        n,
+        { x: [0, dir * 3, 0] },
+        { duration: 0.4, ease: [0.32, 0.72, 0, 1], times: [0, 0.45, 1], delay: 0.05 + k * 0.05 },
+      )
+    })
+  }
+
+  nums.forEach((n, i) => n.addEventListener('click', () => go(i)))
+  prev.addEventListener('click', () => go(cur - 1))
+  next.addEventListener('click', () => go(cur + 1))
+
+  // 触屏模拟切换会改变页码宽度：重排指示块，直接到位
+  window.addEventListener('uik-device', () => {
+    indX = nums[cur].offsetLeft
+    ind.style.transform = `translateX(${indX}px)`
+  })
+
+  sync()
+})()
+</script>
+</body>
+</html>

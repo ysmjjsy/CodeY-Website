@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图表页签 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 图表页签 chart-tabs ────────────────────────────────────
+   设计稿：控制台用量统计的三视图——表格 / 柱状 / 趋势。
+   切换时不是整个面板淡入淡出，是数据自己在变形：柱子重排到新值，
+   压扁了让位给转置表格，或者退成陪衬亮出趋势线。同一组数据，三种看法。
+   移植自 CodeY 桌面端同名组件。
+   注意：内部分段用系统 seg（带滑动选中块），不换 gooey-nav——
+   它的滑丸编排与图表数据变形动画耦合，换 gooey 会打断 count-up/趋势联动，
+   这是全站唯一裁决例外（design-direction.md §7）。
+   柱状主序列用品牌朱砂，趋势线用结构强调（墨黑/暖白），
+   双序列图表才引入青蓝（图例必须同行）。 */
+
+.chart-card {
+  width: min(520px, 100%);
+  padding: 12px 14px 13px;
+  border-radius: var(--r-l);
+  background: var(--bg-group);
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.chart-title { font: var(--type-body-strong); color: var(--text-1); }
+
+/* 画图区：plot 承载柱子，line-layer 覆盖趋势线，两者几何完全重合 */
+.plot-zone { position: relative; overflow: hidden; }
+
+.plot {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 118px;
+  border-bottom: 1px solid var(--border-1);
+}
+[data-touch] .plot { gap: 4px; }
+
+.col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 数值：柱上的滚字。三视图都不露面——表格视图已转置成逐日行，
+   留着只是为了切换时数字滚动的动效素材 */
+.val {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7px;
+  text-align: center;
+  font: var(--type-caption);
+  font-weight: 600;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 柱子撑满整列高，用 scaleY 从基线长出来；
+   宽度收敛在列宽内，窄容器里不互相压叠。
+   命名 .ct-bar 不裸用 .bar：壳层页顶栏是 .bar，裸名会撞碎它（验收实证）。 */
+.ct-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 26px;
+  height: 100%;
+  border-radius: 4px 4px 2px 2px;
+  background: var(--brand);
+  transform-origin: bottom center;
+  transform: scaleY(0.035);
+  will-change: transform;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+/* 趋势和表格视图里柱子退成陪衬 */
+.chart-card[data-view="trend"] .ct-bar,
+.chart-card[data-view="table"] .ct-bar { background: var(--fill-3); }
+.chart-card[data-view="table"] .ct-bar { border-radius: 2px 2px 1px 1px; }
+
+.line-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.line-layer polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.line-layer circle { fill: var(--accent); }
+
+.x-axis {
+  display: flex;
+  gap: 8px;
+  padding-top: 5px;
+}
+[data-touch] .x-axis { gap: 4px; }
+.x-axis span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font: var(--type-caption);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 表格视图：x 轴刻度藏起来但占位，三种视图的卡片几何不变形 */
+.chart-card[data-view="table"] .x-axis { visibility: hidden; }
+
+/* 分段页签的行高在触屏语境抬到 32px：分段本身不是 44px 主操作，
+   但手指必须能稳定点中 */
+[data-touch] .chart-card .seg-item { min-height: 32px; }
+
+/* 内部分段的滑动选中块（initSeg 注入 .seg-thumb）：
+   选中块在文字层底下，选中项自己的底色让位给滑块——
+   这是 chart-tabs 的私有变体，与 gooey-nav 的液体轨迹刻意不同（裁决例外） */
+#seg { position: relative; }
+#seg .seg-item { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; }
+.seg-thumb {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  height: 22px;
+  border-radius: var(--r-full);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-control);
+  z-index: 0;
+  pointer-events: none;
+  transition: transform var(--spring-toggle), width var(--spring-toggle);
+}
+[data-touch] .seg-thumb { height: 32px; }
+
+/* 转置表格：柱间叠字超过十来列糊成黑带——表格是查准确数的地方。
+   固定表头行 + 滚动区一行一天（新→旧）、值右对齐千分位、meta 第三列；
+   滚动区两端 mask 淡隐（行被硬裁成半截读起来像故障），细滚动条保留可发现。
+   它盖在 plot-zone 上，透明底下压扁的柱子细条留着，「让位」的变形语言不断裂。
+   结构是 div + 完整 ARIA table 角色（见脚本）：固定表头在 mask 滚动区外
+   是裁决的视觉，原生 <table> 装不下，用 role 表达同一语义；
+   非表格视图由 inert 接管隐藏。 */
+.chart-table {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+.chart-card[data-view="table"] .chart-table { opacity: 1; pointer-events: auto; }
+.chart-table .ct-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: none;
+  padding: 1px 0 4px;
+  font: var(--type-caption);
+  font-weight: 500;
+  color: var(--text-3);
+}
+.chart-table .ct-head-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+}
+.chart-table .ct-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-1) 18%, transparent) transparent;
+  mask-image: linear-gradient(to bottom, transparent, black 22px, black calc(100% - 20px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 22px, black calc(100% - 20px), transparent);
+}
+.chart-table .ct-scroll::-webkit-scrollbar { width: 4px; }
+.chart-table .ct-scroll::-webkit-scrollbar-thumb {
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--text-1) 18%, transparent);
+}
+.chart-table .ct-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 20px;
+  font: var(--type-caption);
+  color: var(--text-2);
+}
+.chart-table .ct-row > b,
+.chart-table .ct-h-d {
+  flex: none;
+  width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-table .ct-row > b { font-weight: 500; color: var(--text-1); }
+.chart-table .ct-v,
+.chart-table .ct-h-v {
+  flex: none;
+  min-width: 56px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.chart-table .ct-v { font-weight: 600; color: var(--text-1); }
+.chart-table .ct-sp { flex: 1 1 auto; }
+.chart-table .ct-m,
+.chart-table .ct-h-m { flex: none; color: var(--text-3); text-align: right; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>图表页签</h1><span class="bar-sub">chart-tabs</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner">
+          <div class="chart-card" id="card" data-view="bar">
+            <div class="chart-head">
+              <span class="chart-title">本周用量 · 千 tokens</span>
+              <div class="seg s" id="seg" role="tablist" aria-label="图表视图">
+                <button class="seg-item" role="tab" aria-selected="false" aria-controls="zone" data-view="table">表格</button>
+                <button class="seg-item" role="tab" aria-selected="true" aria-controls="zone" data-view="bar">柱状</button>
+                <button class="seg-item" role="tab" aria-selected="false" aria-controls="zone" data-view="trend">趋势</button>
+              </div>
+            </div>
+            <!-- 三枚页签共享一块 tabpanel：切换时 aria-label 跟着视图更新（见脚本） -->
+            <div class="plot-zone" id="zone" role="tabpanel" aria-label="本周用量 · 柱状">
+              <div class="plot" id="plot"></div>
+              <svg class="line-layer" id="lineLayer" aria-hidden="true">
+                <polyline id="trendLine" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" opacity="0" points=""></polyline>
+              </svg>
+            </div>
+            <div class="x-axis" id="xAxis"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>控制台用量统计的三视图：表格（转置逐日行，新→旧，值右对齐千分位）/ 柱状（品牌朱砂主序列）/ 趋势（移动平均趋势线，结构强调色，柱子退成陪衬）。切换时数据自己变形：柱子一根接一根重排（stagger 30ms spring），趋势线用 pathLength 画出追认已落定的数据，表格行逐行浮起。卡片几何三视图不变，x 轴在表格视图 visibility 隐藏但占位。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：控制台 · 用量统计「花在哪儿」区块，与 usage-heat 节奏视图配套；按模型/按 Bot 双序列时第二序列用青蓝 + 图例同行。</li>
+        <li>趋势线必须是<strong>同量程的移动平均</strong>——逐日累计塞进同一量程会把柱子顶穿卡片。</li>
+        <li>柱宽 <code>width:100%; max-width:26px</code> 收敛在列宽内；刻度超 10 根要稀疏化（每五留一）。</li>
+        <li>plot-zone 要 <code>overflow:hidden</code> 防柱子变形期探出卡片；宿主别给图表卡写死宽度。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>tablist 模式 + 共享 tabpanel，面板 aria-label 跟着视图更新；方向键在页签间移动。</li>
+        <li>表格视图用完整 ARIA table 角色（row/columnheader/cell），非表格视图 inert 接管。</li>
+        <li>减少动态：直接替换数值与形态，无 stagger、无画线编排。</li>
+        <li>内部分段是全站唯一不换 gooey-nav 的裁决例外——滑丸与变形编排耦合。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { animate } = window.Motion
+  const { $, $$, reduced, spring, wait } = window.UIK
+  const M = window.CodeYMotion
+  const NS = 'http://www.w3.org/2000/svg'
+
+  const card = $('#card')
+  const seg = $('#seg')
+  const zone = $('#zone')
+  const plot = $('#plot')
+  const xAxis = $('#xAxis')
+  const lineLayer = $('#lineLayer')
+  const trendLine = $('#trendLine')
+  const tabs = $$('button', seg)
+
+  const LABELS = ['周一', '周二', '周三', '周四', '周五', '周六']
+  // 三种视图是同一周数据的三种看法：柱状看分布，表格看明细，趋势看移动平均
+  const DATA = {
+    bar: [38, 62, 45, 80, 58, 92],
+    table: [38, 62, 45, 80, 58, 92],
+    trend: [24, 41, 52, 66, 78, 90],
+  }
+  const MAX = 100
+
+  // ── 建柱子和刻度 ───────────────────────────────────────
+  const cols = []
+  LABELS.forEach((label) => {
+    const col = document.createElement('div')
+    col.className = 'col'
+    const val = document.createElement('span')
+    val.className = 'val'
+    val.textContent = '0'
+    const bar = document.createElement('i')
+    bar.className = 'ct-bar'
+    col.append(val, bar)
+    plot.append(col)
+    const tick = document.createElement('span')
+    tick.textContent = label
+    xAxis.append(tick)
+    cols.push({ col, val, bar })
+  })
+
+  // 转置表格：固定表头行 + 滚动区一行一天（新→旧）、值右对齐、meta 第三列。
+  // div 结构 + 完整 ARIA table 角色：固定表头在 mask 滚动区外是裁决的视觉，
+  // 原生 <table> 装不下，用 role 表达同一语义；非表格视图由 inert 接管隐藏。
+  const TABLE_HEADERS = ['日期', '千 tokens', '缓存命中']
+  const TABLE_META = ['58%', '66%', '52%', '71%', '63%', '76%']
+  const chartTitle = '本周用量'
+  const tableWrap = document.createElement('div')
+  tableWrap.className = 'chart-table'
+  tableWrap.setAttribute('role', 'table')
+  tableWrap.setAttribute('aria-label', chartTitle)
+  tableWrap.inert = true
+  const head = document.createElement('div')
+  head.className = 'ct-head'
+  head.setAttribute('role', 'rowgroup')
+  const headRow = document.createElement('div')
+  headRow.className = 'ct-head-row'
+  headRow.setAttribute('role', 'row')
+  const hd = document.createElement('span')
+  hd.className = 'ct-h-d'
+  hd.setAttribute('role', 'columnheader')
+  hd.textContent = TABLE_HEADERS[0]
+  const hv = document.createElement('span')
+  hv.className = 'ct-h-v'
+  hv.setAttribute('role', 'columnheader')
+  hv.textContent = TABLE_HEADERS[1]
+  const hsp = document.createElement('span')
+  hsp.className = 'ct-sp'
+  hsp.setAttribute('aria-hidden', 'true')
+  const hm = document.createElement('span')
+  hm.className = 'ct-h-m'
+  hm.setAttribute('role', 'columnheader')
+  hm.textContent = TABLE_HEADERS[2]
+  headRow.append(hd, hv, hsp, hm)
+  head.append(headRow)
+  tableWrap.append(head)
+  const scroll = document.createElement('div')
+  scroll.className = 'ct-scroll'
+  scroll.setAttribute('role', 'rowgroup')
+  const rows = []
+  for (let i = LABELS.length - 1; i >= 0; i -= 1) {
+    const row = document.createElement('div')
+    row.className = 'ct-row'
+    row.setAttribute('role', 'row')
+    const b = document.createElement('b')
+    b.setAttribute('role', 'rowheader')
+    b.textContent = LABELS[i]
+    const v = document.createElement('span')
+    v.className = 'ct-v'
+    v.setAttribute('role', 'cell')
+    v.textContent = DATA.table[i].toLocaleString()
+    const sp = document.createElement('span')
+    sp.className = 'ct-sp'
+    sp.setAttribute('aria-hidden', 'true')
+    const m = document.createElement('span')
+    m.className = 'ct-m'
+    m.setAttribute('role', 'cell')
+    m.textContent = TABLE_META[i]
+    row.append(b, v, sp, m)
+    scroll.append(row)
+    rows.push(row)
+  }
+  tableWrap.append(scroll)
+  zone.append(tableWrap)
+
+  /** 表格行入场：逐行浮起；离场淡出 */
+  function animateRows(entering) {
+    rows.forEach((row, i) => {
+      if (reduced()) return
+      if (entering) {
+        animate(row, { opacity: [0, 1], y: [5, 0] }, { duration: 0.22, ease: [0.16, 1, 0.3, 1], delay: 0.08 + i * 0.018 })
+      } else {
+        animate(row, { opacity: 0, y: 5 }, { duration: 0.13, ease: 'easeIn' })
+      }
+    })
+  }
+
+  let view = 'bar'
+  let gen = 0 // 快速连点时用代数废弃过期的异步画线
+  let dots = []
+
+  /** 数字滚动到目标值（减少动态时直接跳）。 */
+  function rollNum(el, to) {
+    const from = Number.parseFloat(el.textContent) || 0
+    if (reduced()) {
+      el.textContent = String(to)
+      return
+    }
+    animate(from, to, {
+      duration: 0.32,
+      ease: [0.32, 0.72, 0, 1],
+      onUpdate: (v) => (el.textContent = String(Math.round(v))),
+    })
+  }
+
+  /** 趋势线：按柱子的实际布局量出每个点的 x，y 由数据算出。 */
+  function layoutTrend() {
+    const zr = zone.getBoundingClientRect()
+    lineLayer.setAttribute('viewBox', `0 0 ${zr.width} ${zr.height}`)
+    const data = DATA.trend
+    const pts = cols.map((c, i) => {
+      const r = c.bar.getBoundingClientRect()
+      const x = r.left + r.width / 2 - zr.left
+      const y = zr.height - (data[i] / MAX) * zr.height
+      return [x, Math.max(5, y)]
+    })
+    trendLine.setAttribute('points', pts.map((p) => p.join(',')).join(' '))
+    return pts
+  }
+
+  function clearDots() {
+    dots.forEach((d) => d.remove())
+    dots = []
+  }
+
+  function showTrend() {
+    const pts = layoutTrend()
+    clearDots()
+    if (reduced()) {
+      trendLine.style.opacity = '1'
+      trendLine.setAttribute('stroke-dashoffset', '0')
+      pts.forEach((pt) => {
+        const dot = document.createElementNS(NS, 'circle')
+        dot.setAttribute('cx', String(pt[0]))
+        dot.setAttribute('cy', String(pt[1]))
+        dot.setAttribute('r', '2.5')
+        lineLayer.append(dot)
+        dots.push(dot)
+      })
+      return
+    }
+    // 柱子还在重排，折线晚一点开始画，像追认已经落定的数据
+    trendLine.style.opacity = '1'
+    animate(1, 0, {
+      duration: 0.45,
+      delay: 0.16,
+      ease: [0.32, 0.72, 0, 1],
+      onUpdate: (v) => trendLine.setAttribute('stroke-dashoffset', String(v)),
+    })
+    pts.forEach((pt, i) => {
+      const dot = document.createElementNS(NS, 'circle')
+      dot.setAttribute('cx', String(pt[0]))
+      dot.setAttribute('cy', String(pt[1]))
+      dot.setAttribute('r', '2.5')
+      dot.style.opacity = '0'
+      lineLayer.append(dot)
+      dots.push(dot)
+      animate(dot, { opacity: [0, 1] }, { duration: 0.15, delay: 0.16 + (i / (pts.length - 1)) * 0.4 })
+    })
+  }
+
+  function hideTrend() {
+    const myGen = gen
+    if (reduced()) {
+      trendLine.style.opacity = '0'
+      trendLine.setAttribute('stroke-dashoffset', '1')
+      clearDots()
+      return
+    }
+    animate(trendLine, { opacity: 0 }, { duration: 0.13, ease: 'easeIn' }).then(() => {
+      // 可能淡出期间又切回了趋势视图，那时不要重置 dash
+      if (myGen === gen && view !== 'trend') trendLine.setAttribute('stroke-dashoffset', '1')
+    })
+    const old = dots
+    dots = []
+    old.forEach((d) => animate(d, { opacity: 0 }, { duration: 0.1 }).then(() => d.remove()))
+  }
+
+  async function applyView(next) {
+    if (next === view) return
+    view = next
+    card.dataset.view = next
+    const myGen = ++gen
+
+    // 三枚页签共享一块 tabpanel：面板的可访问名跟着视图更新
+    const tab = tabs.find((t) => t.dataset.view === next)
+    zone.setAttribute('aria-label', `${chartTitle} · ${tab ? tab.textContent : ''}`)
+
+    if (next !== 'trend') hideTrend()
+
+    const data = DATA[next]
+    const isTable = next === 'table'
+    cols.forEach((c, i) => {
+      const target = isTable ? 0.035 : data[i] / MAX
+      if (reduced()) {
+        c.bar.style.transform = `scaleY(${target})`
+        c.val.style.opacity = '0'
+        c.val.textContent = String(data[i])
+        return
+      }
+      // 柱子一根接一根地重排，像被一只手顺过去
+      animate(c.bar, { scaleY: target }, { ...spring.toggle, delay: i * 0.03 })
+      // 数值滚到新值；柱间叠字任何视图都不露面——表格视图是转置的逐日行
+      rollNum(c.val, data[i])
+      animate(c.val, { opacity: 0, y: 5 }, { duration: 0.13, ease: 'easeIn' })
+    })
+    // 表格行逐行浮起进场 / 淡出离场；inert 同步接管可访问性树的显隐
+    animateRows(isTable)
+    tableWrap.inert = !isTable
+
+    if (next === 'trend') {
+      if (reduced()) showTrend()
+      else {
+        // 等柱子基本到位再量位置画线；中途又切走就作废
+        await wait(230)
+        if (myGen === gen && view === 'trend') showTrend()
+      }
+    }
+  }
+
+  // ── 页签 ─────────────────────────────────────────────
+  function select(tab) {
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)))
+    applyView(tab.dataset.view)
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab))
+    tab.addEventListener('keydown', (e) => {
+      let j = -1
+      if (e.key === 'ArrowRight') j = (i + 1) % tabs.length
+      else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length
+      if (j >= 0) {
+        e.preventDefault()
+        tabs[j].focus()
+        select(tabs[j])
+      }
+    })
+  })
+
+  // 系统分段控件：滑动的选中块（内部分段不换 gooey-nav 是裁决例外）。
+  // initSeg 注入 .seg-thumb 并用 MutationObserver/ResizeObserver 跟随。
+  M.initSeg(seg)
+  window.addEventListener('uik-device', () => {
+    // 触屏档改变行高与字宽，重新对齐但不播动画——initSeg 的 ResizeObserver 会接住，
+    // 这里补一帧强制回流后的对齐，防止字体未变宽时漏排
+    requestAnimationFrame(() => placeThumb(false))
+  })
+  function placeThumb(moving) {
+    const thumb = seg.querySelector('.seg-thumb')
+    const on = seg.querySelector('button[aria-selected="true"]')
+    if (!thumb || !on || !on.offsetWidth) return
+    thumb.style.transition = moving ? '' : 'none'
+    thumb.style.width = `${on.offsetWidth}px`
+    thumb.style.transform = `translateX(${on.offsetLeft}px)`
+  }
+
+  // 初始：柱状视图的柱子依次长出来
+  if (reduced()) {
+    cols.forEach((c, i) => {
+      c.bar.style.transform = `scaleY(${DATA.bar[i] / MAX})`
+      c.val.textContent = String(DATA.bar[i])
+    })
+  } else {
+    cols.forEach((c, i) => {
+      rollNum(c.val, DATA.bar[i])
+      animate(c.bar, { scaleY: DATA.bar[i] / MAX }, { ...spring.toggle, delay: 0.05 + i * 0.04 })
+    })
+  }
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接入流程线框 · CodeGuys UI flows</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 接入流程页局部件 ───────────────────────────────────── */
+
+/* Hero 区（公开站密度） */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--s-8) 4px var(--s-4);
+  align-items: flex-start;
+}
+.hero .hero-ctas { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+
+/* auth 弹窗：左品牌 rail + 右表单 */
+.auth-frame {
+  width: min(560px, 100%);
+  display: flex;
+  background: var(--bg-content);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-3);
+  overflow: hidden;
+  max-height: 100%;
+}
+.auth-rail {
+  width: 168px;
+  flex: none;
+  background: var(--bg-group);
+  padding: var(--s-5) var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.auth-rail .ar-logo {
+  width: 30px; height: 30px; border-radius: 9px;
+  background: var(--brand);
+}
+.auth-rail .ar-line { font: var(--type-footnote); color: var(--text-3); }
+.auth-form {
+  flex: 1;
+  min-width: 0;
+  padding: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.auth-form .af-input {
+  min-height: var(--h-xl);
+  border-radius: var(--r-m);
+  background: var(--fill-1);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font: var(--type-message);
+  color: var(--text-3);
+}
+.auth-form .af-input.filled { color: var(--text-1); }
+
+/* setup guide 清单卡 */
+.setup-card {
+  background: var(--bg-group);
+  border-radius: var(--r-xl);
+  padding: var(--s-4) var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.setup-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r-m);
+  background: var(--bg-content);
+}
+.setup-step .ss-n {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: var(--type-caption); font-weight: 600;
+  background: var(--fill-1); color: var(--text-2);
+  flex: none;
+}
+.setup-step.done .ss-n { background: var(--ok-tint); color: var(--ok-text); }
+.setup-step .ss-body { flex: 1; min-width: 0; }
+.setup-step .ss-title { font: var(--type-body-strong); }
+.setup-step .ss-desc { font: var(--type-caption); color: var(--text-3); }
+
+/* 终端 curl 卡 */
+.term {
+  background: var(--inverse-bg);
+  color: var(--inverse-text);
+  border-radius: var(--r-l);
+  overflow: hidden;
+}
+.term .term-head {
+  display: flex; align-items: center; gap: 5px;
+  padding: 8px 12px;
+}
+.term .term-head i {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--fill-3);
+}
+.term .term-head .spacer { flex: 1; }
+.term pre {
+  margin: 0;
+  padding: 4px 14px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.term pre .tk-k { opacity: 0.65; }
+
+/* key 一次性揭示卡 */
+.key-reveal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-m);
+  background: var(--ok-tint);
+}
+.key-reveal code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ok-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* playground 消息泡 */
+.msg {
+  max-width: 82%;
+  padding: 9px 13px;
+  border-radius: var(--r-l);
+  font: var(--type-message);
+}
+.msg.user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-bottom-right-radius: var(--r-xs);
+}
+.msg.bot {
+  align-self: flex-start;
+  background: var(--bg-group);
+  color: var(--text-1);
+  border-bottom-left-radius: var(--r-xs);
+}
+.pg-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-l);
+  background: var(--fill-1);
+}
+.pg-input .pg-text { flex: 1; font: var(--type-message); color: var(--text-3); padding: 4px 6px; }
+.pg-input .pg-send {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent);
+  display: grid; place-items: center; flex: none;
+}
+.vp-mobile .pg-input .pg-send { width: 40px; height: 40px; }
+
+/* starter prompts */
+.starters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.starter {
+  padding: 9px 14px;
+  border-radius: var(--r-full);
+  background: var(--bg-group);
+  font: var(--type-body-strong);
+  color: var(--text-2);
+  border: none;
+  cursor: pointer;
+}
+
+/* 代码样本页签 */
+.code-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-full);
+  background: var(--fill-1);
+  width: fit-content;
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>流程目录</a>
+  <div class="bar-title"><h1>接入流程</h1><span class="bar-sub">onboarding · 从落地到第一次调用</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h2>接入流程</h2>
+    <p>新用户从落地页到「第一次调用成功」的链路。现状已有骨架：Setup guide 三步清单（Create API Key → Add credits → Send a request）+ 终端 curl 卡自动拼真实密钥。目标态补齐三个断点：注册后自动登录、创建密钥的一次性完整揭示、quickstart 从四处分散收拢进文档步骤件。</p>
+    <p class="facts">事实源：<code>features/auth/</code>（AuthDialogs 双栏弹窗）· <code>features/dashboard/components/overview/</code>（setup guide + RequestPreview）· <code>features/keys/</code>（创建抽屉与零决策默认值）· <code>features/playground/</code>（session 鉴权免 key）· <code>features/pricing/</code>（模型详情 API tab 四语言样本）。计费事实：<code>1 USD = 500,000 quota</code>，展示层可配 ¥。</p>
+  </div>
+
+  <!-- ══ 流转总图 ══════════════════════════════════════════ -->
+  <section class="screen">
+    <div class="screen-head"><h3>流程总图</h3><span class="zh">含倒置路径与分支</span></div>
+    <div class="flowmap">
+      <span class="fm-node">落地页<b>/</b></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">开始使用</span></span>
+      <span class="fm-node st-brand">注册弹窗<b>不跳路由</b></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">目标态:自动登录</span></span>
+      <span class="fm-node st-info">Overview 中枢<b>setup guide</b></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">①</span></span>
+      <span class="fm-node">创建密钥<b>一次性揭示</b></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">②</span></span>
+      <span class="fm-node">充值<b>/wallet</b></span>
+      <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">③</span></span>
+      <span class="fm-node st-ok">第一次调用<b>curl / playground</b></span>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key">倒置径</span><span>Playground 走浏览器 session 鉴权<b>不需要先有密钥</b>——「先玩再造 key」在技术上成立。目标态把顺序显式化：setup guide 第③步可先于第①步完成，清单不按序锁定。</span></div>
+      <div class="a-row"><span class="a-key">分支</span><span>登录可能触发二次验证（TOTP / Passkey / OAuth 绑定，同一 SecureVerificationDialog）；self-use 模式下注册入口与计费面整隐——线框按默认多用户计费模式。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 1：落地页与注册入口 ════════════════════════════ -->
+  <section class="screen" id="s1">
+    <div class="screen-head"><h3>屏 1 · 落地页：品牌叙事与转化入口</h3><span class="route">/</span><span class="zh">公开站密度</span></div>
+    <p class="screen-desc">首屏讲清两件事：平台是什么（统一接入 + 计量结算）、怎么开始。品牌红额度只给「开始使用」；次转化「进模型市场」用结构强调色。计费透明（每次调用记账）是叙事主线不是装饰。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 880</span>
+        <div class="vp vp-desktop" style="min-height:480px">
+          <div class="vp-scrollbox" style="padding-top:0">
+            <div class="pub-nav">
+              <span class="pn-logo"><i></i>CodeGuys</span>
+              <span class="pn-link">模型与价格</span>
+              <span class="pn-link">Token 包市场</span>
+              <span class="pn-link">产品</span>
+              <span class="pn-link">文档</span>
+              <span style="width:6px"></span>
+              <button class="btn ghost s">登录</button>
+              <button class="btn brand s">开始使用</button>
+            </div>
+            <div class="hero">
+              <span class="sec-kicker">CODEGUYS PLATFORM</span>
+              <span class="hero-title" style="font-size:38px;line-height:44px">模型接入<br>与计量交易平台</span>
+              <span class="hero-sub" style="max-width:420px">供应方接入服务、自主定价；调用方随用随付。每一次调用都记账，账单完全可查。</span>
+              <div class="hero-ctas">
+                <button class="btn brand l">开始使用</button>
+                <span class="cta-pin">CTA</span>
+                <button class="btn l">进模型市场</button>
+              </div>
+              <div style="display:flex;gap:14px;margin-top:14px;flex-wrap:wrap">
+                <span class="t-footnote t-3">40+ 模型在售</span>
+                <span class="t-footnote t-3">输入价低至 ¥0.4 / 1M</span>
+                <span class="t-footnote t-3">随用随付 · 无订阅绑架</span>
+                <span class="t-footnote t-3">完整账本</span>
+              </div>
+            </div>
+            <div class="term" style="margin:0 4px">
+              <div class="term-head"><i></i><i></i><i></i><span class="spacer"></span><span class="wf-label" style="color:inherit;opacity:0.55">第一次调用长这样</span></div>
+              <pre><span class="tk-k">curl</span> https://api.codeguys.example/v1/chat/completions \
+  -H <span class="tk-k">"Authorization: Bearer $CODEGUYS_KEY"</span> \
+  -d <span class="tk-k">'{"model":"gpt-5.2","messages":[{"role":"user","content":"你好"}]}'</span></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 343 · 菜单浮层态</span>
+        <div class="vp vp-mobile" style="min-height:480px">
+          <div class="m-topbar">
+            <span class="pn-logo"><i></i></span>
+            <span class="mt-title">CodeGuys</span>
+            <button class="btn-icon" aria-label="菜单" aria-expanded="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div style="margin:10px 12px;border-radius:var(--r-xl);padding:8px;background:var(--glass-thick);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);box-shadow:var(--shadow-2),var(--glass-edge);display:flex;flex-direction:column;gap:2px">
+            <div style="padding:12px 14px;border-radius:var(--r-l);font:var(--type-headline);font-weight:500">模型与价格</div>
+            <div style="padding:12px 14px;border-radius:var(--r-l);font:var(--type-headline);font-weight:500;display:flex;align-items:center;gap:8px">Token 包市场<span class="badge brand" style="height:18px">新</span></div>
+            <div style="padding:12px 14px;border-radius:var(--r-l);font:var(--type-headline);font-weight:500">产品</div>
+            <div style="padding:12px 14px;border-radius:var(--r-l);font:var(--type-headline);font-weight:500">文档</div>
+            <hr class="hairline" style="margin:6px 10px">
+            <div style="display:flex;gap:8px;padding:6px 10px 10px">
+              <button class="btn ghost" style="flex:1">登录</button>
+              <button class="btn brand" style="flex:1.4">开始使用</button>
+            </div>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-4);opacity:0.55">
+            <span class="hero-title" style="font-size:30px;line-height:36px">模型接入与计量交易平台</span>
+          </div>
+          <div style="position:absolute;bottom:10px;right:12px"><span class="ix">menu-morph</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>「开始使用」在胶囊导航与 Hero 各出现一次——同一动作的两个入口，算同一个转化点（额度按动作不按元素计）。「进模型市场」是次转化用结构强调色大按钮。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>未登录点「开始使用/充值」<b>弹注册弹窗不跳路由</b>（auth-dialog-store），回跳目标随弹窗带上；整页 /sign-up 同时存在（深链与 SEO）。<code>?aff=</code> 邀请码全站生效存 localStorage 随注册上报。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>胶囊收成 logo + menu-morph 钮，菜单是毛玻璃浮层：导航项 44px 行 + 底部登录/开始使用双钮（品牌红仍在）。终端卡窄屏自然折行。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>menu-morph</code> 手机菜单钮 · <code>number-reel</code> 统计数字入场一次（模型数/最低价，只入场滚一次不常驻）。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 2：注册与登录 ═══════════════════════════════════ -->
+  <section class="screen" id="s2">
+    <div class="screen-head"><h3>屏 2 · 注册 / 登录：双栏弹窗</h3><span class="route">弹窗（/sign-up 整页同构）</span><span class="zh">720px 双栏</span></div>
+    <p class="screen-desc">现状的 AuthDialogFrame 已经是正确形态：左品牌 rail 右表单，登录/注册/找回三视图同框切换。目标态改动只有一处但很关键：<b>注册成功直接登录落地 overview</b>，不再要求二次手动登录。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 弹窗 560</span>
+        <div class="vp vp-desktop" style="min-height:440px;position:relative">
+          <div class="vp-scrollbox" style="opacity:0.5">
+            <div class="hero"><span class="hero-title" style="font-size:32px">模型接入与计量交易平台</span></div>
+          </div>
+          <div class="vp-scrim">
+            <div class="auth-frame" role="dialog" aria-label="注册">
+              <div class="auth-rail">
+                <span class="ar-logo"></span>
+                <span class="t-headline" style="margin-top:4px">CodeGuys</span>
+                <span class="ar-line">统一接入</span>
+                <span class="ar-line">每次调用都记账</span>
+                <span class="ar-line">随用随付</span>
+                <span style="flex:1"></span>
+                <span class="ar-line">完整账本 · 2026</span>
+              </div>
+              <div class="auth-form">
+                <div class="seg" role="tablist" aria-label="登录或注册" style="align-self:flex-start">
+                  <button class="seg-item" role="tab" aria-selected="false">登录</button>
+                  <button class="seg-item" role="tab" aria-selected="true">注册</button>
+                </div>
+                <div class="af-input filled">goya</div>
+                <div class="af-input filled">••••••••••<span style="margin-left:auto;font:var(--type-caption);color:var(--ok-text)">强度 良好</span></div>
+                <div class="af-input">邮箱（用于找回与通知）</div>
+                <div style="display:flex;gap:8px">
+                  <div class="af-input" style="flex:1">邮箱验证码</div>
+                  <button class="btn s" style="align-self:center">发送验证码</button>
+                </div>
+                <label style="display:flex;gap:7px;align-items:flex-start;font:var(--type-caption);color:var(--text-2)">
+                  <input type="checkbox" class="checkbox" style="width:14px;height:14px;margin-top:1px" checked>
+                  已阅读并同意《用户协议》与《隐私政策》
+                </label>
+                <button class="btn accent" style="width:100%">创建账号</button>
+                <div class="t-caption t-3" style="text-align:center">或用以下方式继续</div>
+                <div style="display:flex;gap:8px;justify-content:center">
+                  <button class="btn s">GitHub</button>
+                  <button class="btn s">微信扫码</button>
+                  <button class="btn s">Passkey</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 全屏表单</span>
+        <div class="vp vp-mobile" style="min-height:480px">
+          <div class="m-topbar">
+            <span class="pn-logo"><i></i></span>
+            <span class="mt-title">创建账号</span>
+            <button class="btn-icon" aria-label="关闭"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-4)">
+            <div class="seg" role="tablist" aria-label="登录或注册" style="align-self:flex-start">
+              <button class="seg-item" role="tab" aria-selected="false">登录</button>
+              <button class="seg-item" role="tab" aria-selected="true">注册</button>
+            </div>
+            <div class="af-input filled">goya</div>
+            <div class="af-input filled">••••••••••</div>
+            <div class="af-input">邮箱（用于找回与通知）</div>
+            <label style="display:flex;gap:7px;align-items:flex-start;font:var(--type-caption);color:var(--text-2)">
+              <input type="checkbox" class="checkbox" style="width:14px;height:14px;margin-top:2px" checked>
+              已阅读并同意《用户协议》与《隐私政策》
+            </label>
+            <button class="btn accent" style="width:100%">创建账号</button>
+            <div class="t-caption t-3" style="text-align:center">或用以下方式继续</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" style="flex:1">GitHub</button>
+              <button class="btn" style="flex:1">微信</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>弹窗主按钮一律结构强调色——转化朱砂已经花在触发入口「开始使用」上，弹窗内是履约不是二次转化。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>① 现状注册成功后要求<b>再手动登录一次</b>——目标态自动登录直落 overview（OWASP 会话轮换在服务端做，前端无感）。② 邮箱验证码段、Turnstile、OAuth 提供方均由后台开关控制，线框画全开态；全关时表单只剩用户名+密码+同意。</span></div>
+      <div class="a-row"><span class="a-key">安全面</span><span>登录可触发二次验证：<code>SecureVerificationDialog</code> 多方式 Tabs（TOTP 6 位/备用码 XXXX-XXXX · Passkey · 已绑 OAuth · 密码），登录 scope 标题「Complete sign-in」。找回密码现状是<b>服务端生成随机新密码</b>+复制展示——目标态改为带有时效的重置链接流程（OWASP 对齐，标注为裁决待办）。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>品牌 rail 整隐，表单全屏页化（不是抽屉——它是主任务）；输入控件 44px；键盘弹出时提交钮跟随安全区。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 3：Overview 接入中枢 ═══════════════════════════ -->
+  <section class="screen" id="s3">
+    <div class="screen-head"><h3>屏 3 · 接入中枢：Setup guide 与第一张 curl</h3><span class="route">/dashboard/overview</span><span class="zh">控制台密度</span></div>
+    <p class="screen-desc">登录后的第一落点。Setup guide 三步清单（不按序锁定）+ RequestPreview 终端卡——复制按钮点击时才二次请求完整密钥，拼出<b>可直接运行的</b> curl。这是全站 onboarding 的心脏，现状已成型，目标态只做秩序修正。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 880 · 控制台</span>
+        <div class="vp vp-desktop" style="min-height:520px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">常用</div>
+              <div class="cs-link"><span class="csq"></span>Playground</div>
+              <div class="cs-group">概览</div>
+              <div class="cs-link on"><span class="csq"></span>总览</div>
+              <div class="cs-link"><span class="csq"></span>模型看板</div>
+              <div class="cs-link"><span class="csq"></span>用量日志</div>
+              <div class="cs-group">账户</div>
+              <div class="cs-link"><span class="csq"></span>钱包</div>
+              <div class="cs-link"><span class="csq"></span>API 密钥</div>
+            </div>
+            <div class="vp-stage">
+              <div class="setup-card">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <span class="t-headline" style="flex:1">几分钟内跑通你的第一次调用</span>
+                  <span class="t-caption t-3">1/3</span>
+                  <button class="btn accent s">创建 API 密钥</button>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <div class="setup-step done" style="flex:1;min-width:150px">
+                    <span class="ss-n"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+                    <span class="ss-body"><span class="ss-title">创建 API 密钥</span><br><span class="ss-desc">已完成</span></span>
+                  </div>
+                  <div class="setup-step" style="flex:1;min-width:150px">
+                    <span class="ss-n">2</span>
+                    <span class="ss-body"><span class="ss-title">充值额度</span><br><span class="ss-desc">去钱包 →</span></span>
+                  </div>
+                  <div class="setup-step" style="flex:1;min-width:150px">
+                    <span class="ss-n">3</span>
+                    <span class="ss-body"><span class="ss-title">发一个请求</span><br><span class="ss-desc">Playground 或 curl →</span></span>
+                  </div>
+                </div>
+                <div class="term">
+                  <div class="term-head"><i></i><i></i><i></i><span class="spacer"></span>
+                    <span style="display:inline-flex;align-items:center;gap:4px;font:var(--type-caption);color:inherit;opacity:0.8">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>复制完整命令
+                    </span>
+                  </div>
+                  <pre><span class="tk-k">curl</span> https://api.codeguys.example/v1/chat/completions \
+  -H <span class="tk-k">"Authorization: Bearer sk-xK9f…e21q"</span> \
+  -d <span class="tk-k">'{"model":"gpt-5.2","messages":[{"role":"user","content":"用一句话问好"}]}'</span></pre>
+                </div>
+                <div style="display:flex;gap:14px;flex-wrap:wrap">
+                  <span class="t-caption t-3" style="display:flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span>路由在线</span>
+                  <span class="t-caption t-3" style="display:flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span>密钥已配置 sk-xK9f…e21q</span>
+                  <span class="t-caption t-3" style="display:flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:var(--warn)"></span>余额不足，模型待充值后可用</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px">
+                <div class="stat" style="flex:1"><span class="stat-label">近 24h 消耗</span><span class="stat-value t-num">¥0.00</span><span class="stat-foot">还没有调用</span></div>
+                <div class="stat" style="flex:1"><span class="stat-label">余额</span><span class="stat-value t-num">¥0.00</span><span class="stat-foot" style="color:var(--warn-text)">需要先充值</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 343</span>
+        <div class="vp vp-mobile" style="min-height:520px">
+          <div class="m-topbar">
+            <span class="pn-logo"><i></i></span>
+            <span class="mt-title">总览</span>
+            <button class="btn-icon" aria-label="搜索"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4)">
+            <div class="setup-card" style="padding:var(--s-3)">
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="t-headline" style="flex:1">跑通第一次调用</span>
+                <span class="t-caption t-3">1/3</span>
+              </div>
+              <div class="setup-step done">
+                <span class="ss-n"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+                <span class="ss-body"><span class="ss-title">创建 API 密钥</span></span>
+              </div>
+              <div class="setup-step">
+                <span class="ss-n">2</span>
+                <span class="ss-body"><span class="ss-title">充值额度</span></span>
+              </div>
+              <div class="setup-step">
+                <span class="ss-n">3</span>
+                <span class="ss-body"><span class="ss-title">发一个请求</span></span>
+              </div>
+              <button class="btn accent" style="width:100%">继续：去充值</button>
+            </div>
+            <div class="term">
+              <div class="term-head"><i></i><i></i><i></i><span class="spacer"></span><span style="font:var(--type-caption);color:inherit;opacity:0.8">复制</span></div>
+              <pre><span class="tk-k">curl</span> https://api.codeguys.example/v1/chat/completions \
+  -H <span class="tk-k">"Authorization: Bearer sk-xK9f…"</span></pre>
+            </div>
+          </div>
+          <div class="m-bottombar">
+            <span class="bb-item on"><span class="bb-ico"></span>总览</span>
+            <span class="bb-item"><span class="bb-ico"></span>市场</span>
+            <span class="bb-item"><span class="bb-ico"></span>密钥</span>
+            <span class="bb-item"><span class="bb-ico"></span>我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂——控制台是工作面不是转化面；「创建 API 密钥/继续」都是结构强调色。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>完成条件即真实数据：有 key / 余额或消耗 &gt; 0 / request_count &gt; 0；全部完成后卡片默认收起，页头留「Setup guide」ghost 可重开（localStorage 记折叠态）。curl 卡复制按钮点击时 <code>fetchTokenKey(id)</code> 二次取完整 key——<b>不在页面上常驻明文</b>。无 key 时终端位变空态「创建密钥解锁真实请求」。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>步骤卡纵向堆叠、终端卡跟随（mono 11px 自然折行）；「继续」按钮按当前未完成步动态命名通栏 44px。平板：侧栏收 68px 窄轨（机制见控制台流程屏 1），双列变单列。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>改动很小：步骤不按序锁定（承认先玩后充）；信号行第三项从装饰变为真实状态（余额/模型可用性）。其余沿用现状——这屏是现状里最成熟的一屏。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 4：创建密钥与一次性揭示 ═════════════════════════ -->
+  <section class="screen" id="s4">
+    <div class="screen-head"><h3>屏 4 · 创建密钥：零决策默认与一次性揭示</h3><span class="route">/account/keys（抽屉）</span><span class="zh">最简路径只需一个名字</span></div>
+    <p class="screen-desc">默认值已经零决策：无限额度、永不过期、跟随用户分组、跨组重试开——必填只有名字。目标态补上现状最大的缺口：<b>创建成功的一次性完整密钥揭示卡</b>（现在只是个 toast，完整 key 要自己去行菜单里二次取）。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 抽屉 360 + 揭示卡</span>
+        <div class="vp vp-desktop" style="min-height:480px;position:relative">
+          <div class="vp-scrollbox" style="opacity:0.5">
+            <span class="t-title-3">API 密钥</span>
+            <div class="tray"><div class="row-card"><div class="fake-line" style="width:45%"></div></div></div>
+          </div>
+          <div style="position:absolute;top:0;right:0;bottom:0;width:min(360px,88%);background:var(--bg-content);box-shadow:var(--shadow-3);border-radius:var(--r-l) 0 0 var(--r-l);padding:var(--s-4);display:flex;flex-direction:column;gap:var(--s-3);z-index:var(--z-modal);overflow:hidden">
+            <span class="t-title-3">创建 API 密钥</span>
+            <div class="key-reveal">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ok-text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 6 9 17l-5-5"/></svg>
+              <code>sk-xK9fT2mQ7vR4wN8sLp3Jd6Gh1BzYe21q</code>
+              <button class="btn xs" style="flex:none">复制</button>
+            </div>
+            <div class="t-caption" style="color:var(--warn-text);display:flex;gap:5px;align-items:flex-start">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:none;margin-top:1px"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              完整密钥只在此揭示一次。关闭后只能重新生成或按枚查看（需二次验证）。
+            </div>
+            <div class="field"><label>名称</label><div class="input" style="display:flex;align-items:center">生产服务-主密钥</div></div>
+            <div class="field">
+              <label>Usage mode</label>
+              <div class="select" style="display:flex;align-items:center;justify-content:space-between;color:var(--text-1)">
+                <span>Platform balance（平台余额）</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <span class="hint">或选择已购 Token 包——见购买流程屏 4。</span>
+            </div>
+            <div class="field">
+              <label>分组</label>
+              <div class="select" style="display:flex;align-items:center;justify-content:space-between;color:var(--text-1)">
+                <span>auto · 跨组自动路由</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <span class="hint">默认跟随用户分组；auto 组带熔断跨组重试，可自定义 ≤5 组顺序。</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <span class="t-body-strong">无限额度</span>
+              <span class="switch" aria-checked="true" role="switch" aria-label="无限额度" style="pointer-events:none"></span>
+              <span class="ix" style="margin-left:auto">elastic-switch</span>
+            </div>
+            <div class="field"><label>过期时间</label><div class="input" style="display:flex;align-items:center;color:var(--text-2)">永不过期<span style="margin-left:auto" class="t-caption t-3">Never / 1M / 1D / 1H</span></div></div>
+            <div class="t-footnote t-3">高级（折叠）：模型范围 · IP 白名单 CIDR · 允许查询余额 · 批量创建数量</div>
+            <div style="flex:1"></div>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button class="btn ghost">关闭</button>
+              <button class="btn accent">完成</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>密钥行与 CC Switch</b> 表格行内操作</span>
+        <div class="vp vp-desktop" style="min-height:480px">
+          <div class="vp-scrollbox">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="t-title-3" style="flex:1">API 密钥</span>
+              <button class="btn s">API 地址</button>
+              <button class="btn accent s">创建 API 密钥</button>
+            </div>
+            <div class="tray table-adaptive">
+              <div class="table-soft">
+                <table>
+                  <thead><tr><th>名称</th><th>状态</th><th>密钥</th><th>分组</th><th class="num">用量</th><th></th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td data-th="名称">生产服务-主密钥</td>
+                      <td data-th="状态"><span class="badge ok"><span class="dot"></span>启用</span></td>
+                      <td data-th="密钥"><span class="t-mono" style="font-size:11.5px">sk-xK9f…e21q</span></td>
+                      <td data-th="分组"><span class="badge">auto</span></td>
+                      <td class="num" data-th="用量">¥12.40</td>
+                      <td><span style="display:inline-flex;align-items:center;gap:4px"><button class="btn-icon s" aria-label="更多操作" style="pointer-events:none"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="12" r="1.6"/></svg></button><span class="ix">ring-menu</span></span></td>
+                    </tr>
+                    <tr>
+                      <td data-th="名称">文本包-生产</td>
+                      <td data-th="状态"><span class="badge ok"><span class="dot"></span>启用</span></td>
+                      <td data-th="密钥"><span class="t-mono" style="font-size:11.5px">sk-pM31…99aa</span></td>
+                      <td data-th="分组"><span class="badge brand">Package #12</span></td>
+                      <td class="num" data-th="用量">¥4.02</td>
+                      <td><button class="btn-icon s" aria-label="更多操作" style="pointer-events:none"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="12" r="1.6"/></svg></button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="tray" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+              <span class="wf-label">ring-menu 扇环内容（行内快捷操作）</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <span class="tag" style="cursor:default">复制密钥</span>
+                <span class="tag" style="cursor:default">复制连接信息</span>
+                <span class="tag" style="cursor:default;background:var(--info-tint);color:var(--link)">导入 CC Switch</span>
+                <span class="tag" style="cursor:default">编辑</span>
+                <span class="tag" style="cursor:default;color:var(--danger-text)">删除</span>
+              </div>
+              <div class="t-footnote t-2">「导入 CC Switch」选客户端（Claude / Codex / Gemini）→ 命名 → 选模型槽位 → 生成 <code>ccswitch://</code> 深链一键导入——现状藏在二级菜单，目标态提为扇环一级动作。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂。页头「创建 API 密钥」是本页主按钮（结构强调色）。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>① <b>一次性揭示</b>：现状创建成功只有 toast，完整 key 永远要二次请求——目标态在抽屉顶部给绿色揭示卡（本次会话唯一一次明文展示），关闭即不可逆；行内「查看完整 key」保留但要求二次验证（审计已有 <code>token.key_view</code> 事件）。② CC Switch 从三级菜单提为扇环动作。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>key 状态机 <code>1 启用 / 2 禁用 / 3 过期 / 4 耗尽</code>；<code>expired_time -1</code> = 永不；批量创建 N 枚自动加随机后缀；包 key 分组锁定 <code>pkg:&lt;id&gt;</code> 显示 <code>Package #id</code>。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>表格转卡（容器查询已内建于 table-adaptive）；抽屉变全屏底部抽屉；揭示卡复制钮 44px。「API 地址」popover 在手机上变底部抽屉列表。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 5：发第一个请求 ════════════════════════════════ -->
+  <section class="screen" id="s5">
+    <div class="screen-head"><h3>屏 5 · 发第一个请求：Playground</h3><span class="route">/playground</span><span class="zh">免密钥的试错场</span></div>
+    <p class="screen-desc">走浏览器 session 打 <code>/pg/chat/completions</code>——不需要先创建密钥就能试任何模型，这是接入链路里最低摩擦的一步。空态四个起手 prompt 点击即发，流式输出 50ms 合帧。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 空态 → 流式</span>
+        <div class="vp vp-desktop" style="min-height:480px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">常用</div>
+              <div class="cs-link on"><span class="csq"></span>Playground</div>
+              <div class="cs-group">概览</div>
+              <div class="cs-link"><span class="csq"></span>总览</div>
+            </div>
+            <div class="vp-stage" style="justify-content:flex-end">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;align-items:center;min-height:120px">
+                <span class="t-title-2" style="color:var(--text-2)">试一个模型</span>
+                <div class="starters">
+                  <button class="starter">分析数据</button>
+                  <button class="starter">总结文本</button>
+                  <button class="starter">写代码</button>
+                  <button class="starter">给建议</button>
+                </div>
+              </div>
+              <div class="pg-input">
+                <span class="pg-text">问点什么…</span>
+                <span class="t-caption t-3" style="align-self:center">auto · gpt-5.2</span>
+                <button class="btn-icon" aria-label="参数" style="pointer-events:none"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+                <span class="pg-send"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 对话进行中 · 参数底部抽屉</span>
+        <div class="vp vp-mobile" style="min-height:480px">
+          <div class="m-topbar">
+            <button class="btn-icon" aria-label="返回"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span class="mt-title">Playground</span>
+            <span class="badge" style="font-size:10px">gpt-5.2</span>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4);justify-content:flex-end">
+            <div class="msg user">用一句话介绍 CodeGuys</div>
+            <div class="msg bot">CodeGuys 是统一模型接入与计量结算平台——40+ 模型一个 API，每次调用都记账可查。</div>
+            <div class="msg bot" style="opacity:0.6">正在输入…</div>
+            <div class="pg-input">
+              <span class="pg-text">问点什么…</span>
+              <span class="pg-send"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂。发送钮是结构强调色圆形钮。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>消息操作：复制 / 源码预览 / 重新生成 / 编辑重发 / 删除；错误态有 Retry / Edit prompt / Delete。参数面板 6 项（temperature/top_p/双 penalty 默认开，max_tokens/seed 默认关）——<b>移动端面板是底部抽屉</b>（现状已实现的范本，直接沿用）。会话只存 localStorage 不上服务端——跨设备不可见，这是它与遥控流程 chat 面的关键差异（见 mobile-remote）。</span></div>
+      <div class="a-row"><span class="a-key">边界</span><span>附件与搜索按钮现状是「开发中」toast——线框不画未实现入口（目标态裁决：要么接线要么移除，不进线框）；system prompt 类型存在但无 UI，孤儿 i18n 键证明曾是规划——标注为待决项不进骨架。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>消息泡 max-width 82%、输入区贴底随键盘；消息操作收进 44px 的 ⋯ 菜单（现状范本）。模型/分组选择器收成顶栏一颗 badge，点开是底部抽屉双列选择。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 6：计费感知与文档收口 ═══════════════════════════ -->
+  <section class="screen" id="s6">
+    <div class="screen-head"><h3>屏 6 · 收口：模型定价与可调用的文档</h3><span class="route">/pricing/$modelId · /docs/getting-started</span><span class="zh">quickstart 的锚点</span></div>
+    <p class="screen-desc">接入的最后一公里是「知道多少钱、抄得到代码」。模型详情 API tab 已是四语言代码样本的主阵地；文档站的 getting-started 现状只有两段文字——目标态升级为步骤件 + 可复制代码块，与 API tab 同源。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 模型详情 API tab</span>
+        <div class="vp vp-desktop" style="min-height:440px">
+          <div class="vp-scrollbox">
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <span class="t-title-2 t-mono" style="letter-spacing:0">gpt-5.2</span>
+              <span class="badge">OpenAI</span>
+              <span class="badge ok"><span class="dot"></span>12 个供应</span>
+              <span style="flex:1"></span>
+              <button class="btn s">复制模型名</button>
+            </div>
+            <div style="display:flex;gap:10px">
+              <div class="stat" style="flex:1"><span class="stat-label">输入</span><span class="stat-value t-num" style="font-size:18px">¥1.75<span class="t-caption t-3"> /1M</span></span></div>
+              <div class="stat" style="flex:1"><span class="stat-label">输出</span><span class="stat-value t-num" style="font-size:18px">¥14.00<span class="t-caption t-3"> /1M</span></span></div>
+              <div class="stat" style="flex:1"><span class="stat-label">24h TPS</span><span class="stat-value t-num" style="font-size:18px">42</span></div>
+              <div class="stat" style="flex:1"><span class="stat-label">成功率</span><span class="stat-value t-num" style="font-size:18px">99.8%</span></div>
+            </div>
+            <div class="seg" role="tablist" aria-label="详情视图">
+              <button class="seg-item" role="tab" aria-selected="false">概览</button>
+              <button class="seg-item" role="tab" aria-selected="true">API</button>
+              <button class="seg-item" role="tab" aria-selected="false">性能</button>
+            </div>
+            <div class="code-tabs" role="tablist" aria-label="语言">
+              <button class="seg-item" role="tab" aria-selected="true">cURL</button>
+              <button class="seg-item" role="tab" aria-selected="false">Python</button>
+              <button class="seg-item" role="tab" aria-selected="false">TypeScript</button>
+            </div>
+            <div class="codeblock" style="position:relative">
+              <span class="c-com"># 把 &lt;YOUR_API_KEY&gt; 换成密钥页创建的 key</span><br>
+              <span class="c-kw">curl</span> https://api.codeguys.example/v1/chat/completions \<br>
+              &nbsp;&nbsp;-H <span class="c-str">"Authorization: Bearer &lt;YOUR_API_KEY&gt;"</span> \<br>
+              &nbsp;&nbsp;-d <span class="c-str">'{"model":"gpt-5.2", …}'</span>
+              <button class="btn xs" style="position:absolute;top:8px;right:8px">复制</button>
+            </div>
+            <div class="tray" style="padding:10px 14px;display:flex;gap:10px;align-items:center">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--link)" stroke-width="1.75" stroke-linecap="round" style="flex:none"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              <span class="t-footnote t-2">所有请求带 <code>Authorization: Bearer</code>；Claude 端点也接受 <code>x-api-key</code>。密钥可限定模型、分组、IP 与速率。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 文档 getting-started 目标态</span>
+        <div class="vp vp-desktop" style="min-height:440px">
+          <div class="vp-body">
+            <div class="con-side" style="width:150px">
+              <div class="cs-group">CodeGuys</div>
+              <div class="cs-link"><span class="csq"></span>平台是什么</div>
+              <div class="cs-link on"><span class="csq"></span>快速开始</div>
+              <div class="cs-link"><span class="csq"></span>调用 API</div>
+              <div class="cs-link"><span class="csq"></span>计费与额度</div>
+              <div class="cs-group">CodeY</div>
+              <div class="cs-link"><span class="csq"></span>产品介绍</div>
+            </div>
+            <div class="vp-stage">
+              <span class="t-title-2">快速开始</span>
+              <span class="t-body t-2">从空账号到第一次请求，三步。</span>
+              <div class="setup-step"><span class="ss-n">1</span><span class="ss-body"><span class="ss-title">创建 API 密钥</span><br><span class="ss-desc">控制台 → API 密钥 → 创建，只需要一个名字</span></span><span style="margin-left:auto;color:var(--link)" class="t-footnote">去创建 →</span></div>
+              <div class="setup-step"><span class="ss-n">2</span><span class="ss-body"><span class="ss-title">复制可调用的命令</span><br><span class="ss-desc">用你的密钥替换占位符</span></span></div>
+              <div class="codeblock"><span class="c-kw">curl</span> https://api.codeguys.example/v1/chat/completions -H <span class="c-str">"Authorization: Bearer &lt;YOUR_API_KEY&gt;"</span> -d <span class="c-str">'…'</span></div>
+              <div class="setup-step"><span class="ss-n">3</span><span class="ss-body"><span class="ss-title">看清每一分钱</span><br><span class="ss-desc">用量日志逐条记账：模型、tokens、费用、耗时</span></span><span style="margin-left:auto;color:var(--link)" class="t-footnote">计费说明 →</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂。定价页里「充值后再调用」类入口若出现才用品牌红——那是购买流程屏 5 已覆盖的同一转化点。</span></div>
+      <div class="a-row"><span class="a-key">现状差</span><span>① quickstart 现状分散在四处（dashboard curl 卡 / 模型 API tab / 首页 developer 区 / API 地址 popover）而 docs 只有两段纯文字——目标态 docs 升级为步骤件（本屏右图），四处入口收敛为「细节在文档」的链接关系，代码样本单一事实源在模型 API tab。② 文档端点示例域名现状是占位——目标态注入真实 server address。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>价格展示单位可切 1K/1M tokens、成本价/充值价；auto 组链路在定价详情可视化 a→b→c；模型倍率与动态定价（分级/时段）在概览 tab。1 USD = 500,000 quota units 的换算对用户不可见——界面只讲货币语言。</span></div>
+      <div class="a-row"><span class="a-key dev">手机</span><span>定价统计格 2×2、代码块横向滚动、tab 横滚；文档侧栏收成顶部 gooey-nav 横条。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 说明卡 ═══════════════════════════════════════════ -->
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>接入流程的骨架是「少一步是一步」：落地页一个动作、注册不跳路由、密钥零决策默认、Playground 免密钥试错、curl 复制即跑。品牌红只站在流程入口（开始使用），之后全程结构强调色——进来的人都是干活的人。目标态的三个关键修补：注册后自动登录、密钥一次性揭示、quickstart 单源化。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>微交互落点：<code>menu-morph</code> 手机导航 · <code>elastic-switch</code> 密钥开关 · <code>ring-menu</code> 密钥行操作 · <code>number-reel</code> 落地页统计 · <code>elastic-search</code> 控制台 ⌘K 搜索。</li>
+        <li>双 mode 认证（弹窗 vs 整页路由）共享同一 AuthDialogFrame——线框按弹窗画，整页是同构放大。</li>
+        <li>密钥揭示是一次性事件：揭示卡随抽屉关闭永久消失，再查需二次验证并记审计 <code>token.key_view</code>。</li>
+        <li>setup guide 完成条件全是真实数据信号，不写假进度；完成后默认收起。</li>
+        <li>待决项记录在案：找回密码改重置链接流（OWASP）、附件/搜索入口要么接线要么移除、system prompt UI。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>密码强度、验证码倒计时都有文字状态；OAuth/Passkey 降级文案在不支持设备上明说。</li>
+        <li>终端卡复制钮有可访问名称「复制完整命令」；密钥揭示卡 aria-live 宣布复制成功。</li>
+        <li>手机端输入控件与发送钮 ≥44px；键盘弹出时输入区贴安全区。</li>
+        <li>减少动态：setup 完成勾、stat 数字直接呈现。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="shared/base.js"></script>
+</body>
+</html>

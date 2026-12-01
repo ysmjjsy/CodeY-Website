@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>滑动确认 · CodeGuys UI 组件</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 滑动确认 slide-confirm ─────────────────────────────────
+   设计稿：有真实金钱后果或无法撤回的动作，必须滑到底才确认——
+   点错一下不能成交。拖动中轨道从左填出淡淡的进度，箭头随进度淡出换成对勾，
+   文案淡去；到底时滑块吸进终点压扁，整条翻面、对勾弹出、微颤一下模拟震动。
+   没到松手：弹回起点。移植自 CodeY 桌面端同名组件。
+   Web 落地两类：Token 包购买付款（完成翻朱砂 brand，语义是「成交」）、
+   不可撤回操作（完成翻绯红 danger，语义是「没了」）——完成色跟语义走。
+   静止时轨道是 fill-1 灰，不占「一屏一个品牌红」的额度。 */
+
+.sc-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  width: min(360px, 100%);
+}
+
+.approval {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-radius: var(--r-l);
+  background: var(--bg-group);
+}
+
+.approval-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--type-body-strong);
+  color: var(--text-1);
+  user-select: none;
+}
+.approval-head .icon { width: var(--icon-m); height: var(--icon-m); flex: none; }
+.approval-head .icon.warn-icon { color: var(--danger-text); }
+.approval-head .icon.pay-icon { color: var(--brand-text); }
+.approval-head .price-now { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--brand-text); font-weight: 600; }
+.approval-sub {
+  font: var(--type-footnote);
+  color: var(--text-2);
+  user-select: none;
+}
+
+.slide-track {
+  position: relative;
+  height: 36px;
+  border-radius: var(--r-full);
+  background: var(--fill-1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-1) 9%, transparent);
+  overflow: hidden;
+  touch-action: none; /* 拖拽不被滚动抢走 */
+}
+/* 触屏语境：轨道抬到 44px，滑块 38px */
+[data-touch] .slide-track { height: 44px; }
+[data-touch] .slide-thumb {
+  top: 3px;
+  width: 38px;
+  height: 38px;
+}
+
+/* 进度填充：跟随滑块的淡淡一层；颜色跟完成语义走 */
+.slide-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--sc-color, var(--danger)) 20%, transparent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+/* 轨道文案：随进度淡出；两侧各让开滑块行程，过长省略 */
+.slide-hint {
+  position: absolute;
+  inset: 0;
+  padding: 0 46px;
+  font: var(--type-footnote);
+  line-height: 36px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+  user-select: none;
+  pointer-events: none;
+  transition: color var(--dur-instant) var(--ease-standard);
+}
+[data-touch] .slide-hint { line-height: 44px; }
+/* 完成文案直接写进翻面的轨道里 */
+.slide-track.done .slide-hint { color: var(--on-danger); font-weight: 500; }
+.slide-track.done.brand-done .slide-hint { color: var(--on-brand); }
+
+.slide-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: grab;
+  padding: 0;
+  box-shadow: var(--shadow-control);
+  will-change: transform;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.slide-thumb:active { cursor: grabbing; }
+.slide-thumb .icon { position: absolute; width: 15px; height: 15px; transition: color var(--dur-fast) var(--ease-standard); }
+.slide-thumb .check { color: var(--on-accent); }
+.slide-track.done .slide-thumb { background: var(--on-danger); }
+.slide-track.done .slide-thumb .check { color: var(--danger-solid); }
+.slide-track.done.brand-done .slide-thumb { background: var(--on-brand); }
+.slide-track.done.brand-done .slide-thumb .check { color: var(--brand); }
+
+/* 确认后整条翻面：危险动作绯红，成交动作朱砂 */
+.slide-track.done { background: var(--danger-solid); box-shadow: none; }
+.slide-track.done.brand-done { background: var(--brand); }
+.slide-track.done .slide-fill { opacity: 0; }
+
+/* 完成状态：只作 aria-live 播报，视觉隐藏（完成文案在轨道里） */
+.slide-state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>组件目录</a>
+  <div class="bar-title"><h1>滑动确认</h1><span class="bar-sub">slide-confirm</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg" id="deviceSeg" role="group" aria-label="演示容器">
+      <button type="button" data-device="desktop" aria-pressed="true" aria-label="桌面容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-device="tablet" aria-pressed="false" aria-label="平板容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+      <button type="button" data-device="mobile" aria-pressed="false" aria-label="手机容器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg></button>
+    </div>
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-sec">
+    <div class="vp-scroll">
+      <div class="vp" data-device="desktop">
+        <div class="vp-inner">
+          <div class="sc-list">
+            <div class="approval">
+              <div class="approval-head">
+                <svg class="icon pay-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17V7"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 0 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-.7.2 1.3 1.3 0 0 1-1-1z"/></svg>
+                购买「文本畅享包」<span class="price-now">¥ 128</span>
+              </div>
+              <span class="approval-sub">500 万 tokens · 90 天有效，支付后即时到账</span>
+              <div class="slide-track" data-kind="brand" data-hint="按住滑到右边支付" data-done-hint="已支付 ¥ 128">
+                <i class="slide-fill" aria-hidden="true"></i>
+                <span class="slide-hint">按住滑到右边支付</span>
+                <button class="slide-thumb" type="button" role="slider" aria-label="滑动确认支付 128 元" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="未确认">
+                  <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                  <svg class="icon check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"><path d="M20 6 9 17l-5-5"></path></svg>
+                </button>
+              </div>
+            </div>
+            <div class="approval">
+              <div class="approval-head">
+                <svg class="icon warn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+                永久删除「测试 Key」
+              </div>
+              <span class="approval-sub">删除后调用立即失效，无法找回</span>
+              <div class="slide-track" data-kind="danger" data-hint="按住滑到右边确认删除" data-done-hint="已确认删除">
+                <i class="slide-fill" aria-hidden="true"></i>
+                <span class="slide-hint">按住滑到右边确认删除</span>
+                <button class="slide-thumb" type="button" role="slider" aria-label="滑动确认永久删除" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="未确认">
+                  <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                  <svg class="icon check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="opacity:0"><path d="M20 6 9 17l-5-5"></path></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="vp-meta" id="vpMeta"></p>
+  </section>
+
+  <div class="demo-tools">
+    <button class="demo-btn" id="reset">重置两张确认卡</button>
+  </div>
+
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>有金钱后果或无法撤回的动作必须滑到底：进度填充随滑块长、箭头淡出换对勾、文案让位；到底吸进终点（snap + jelly 压扁），整条翻面、对勾弹出、微颤模拟震动。没到松手弹回起点。完成色跟语义走：成交翻朱砂（brand），销毁翻绯红（danger）；静止时轨道是灰色，不占品牌红额度。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>落点：Token 包购买付款确认、删除 Key / 注销账号等不可撤回操作（替换纯按钮确认）。</li>
+        <li>轨道 36px 加发丝内线；触屏语境抬到 44px、滑块 38px。</li>
+        <li>键盘等价操作：方向键逐格、End 直接到底、长按回车进度自涨——拖拽永远有非拖拽替代。</li>
+        <li><code>onConfirm</code> 在编排演完后回调，宿主先看到翻面与对勾再收卡。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>无障碍与降级</h2>
+      <ul>
+        <li>滑块 <code>role="slider"</code> + aria-valuenow/valuetext；完成态 aria-live 播报。</li>
+        <li>危险动作文字写明「永久删除」与后果，不靠红色单独传达。</li>
+        <li>减少动态：进度直接跳，无压扁无微颤，翻面与文案变化保留。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/base.js"></script>
+<script>
+;(() => {
+  const { animate } = window.Motion
+  const { $$, reduced, jelly, snap, spring, wait } = window.UIK
+
+  const instances = $$('.slide-track').map((track) => {
+    const thumb = track.querySelector('.slide-thumb')
+    const fill = track.querySelector('.slide-fill')
+    const hint = track.querySelector('.slide-hint')
+    const chev = thumb.querySelector('.chev')
+    const check = thumb.querySelector('.check')
+    const kind = track.dataset.kind || 'danger'
+    const hintText = track.dataset.hint
+    const doneText = track.dataset.doneHint
+
+    // aria-live 播报挂在轨道后面（视觉隐藏）
+    const state = document.createElement('span')
+    state.className = 'slide-state'
+    state.setAttribute('aria-live', 'polite')
+    track.parentElement.append(state)
+
+    let p = 0 // 0..1 进度真值
+    let dragging = false
+    let confirmed = false
+    let busy = false
+
+    const travel = () => track.clientWidth - thumb.offsetWidth - 6 // 两侧各 3px 内边距
+
+    /** 把进度写到界面：滑块位置、填充、箭头/对勾与文案的透明度。
+     *  滑块的 x 也走 motion（瞬时动画），不手写 transform——
+     *  否则确认时 motion 播 scaleX 压扁会把手写的 translateX 冲掉。 */
+    function paint(v) {
+      p = v
+      animate(thumb, { x: v * travel() }, { duration: 0 })
+      fill.style.transform = `scaleX(${v})`
+      // 箭头随进度淡出，对勾淡入；文案淡得更快
+      chev.style.opacity = String(Math.max(0, 1 - v * 1.6))
+      check.style.opacity = String(Math.max(0, (v - 0.35) / 0.6))
+      hint.style.opacity = String(Math.max(0, 1 - v * 2.2))
+      thumb.setAttribute('aria-valuenow', String(Math.min(100, Math.round(v * 100))))
+    }
+
+    // ── 拖拽 ──────────────────────────────────────────────
+    let startX = 0, startP = 0
+
+    thumb.addEventListener('pointerdown', (e) => {
+      if (confirmed || busy) return
+      dragging = true
+      startX = e.clientX
+      startP = p
+      thumb.setPointerCapture(e.pointerId)
+    })
+
+    thumb.addEventListener('pointermove', (e) => {
+      if (!dragging) return
+      const dx = e.clientX - startX
+      const t = travel()
+      // 允许略微拖过头（最多 8px），松手弹回时更有橡皮感
+      const next = Math.max(0, Math.min((t + 8) / t, startP + dx / t))
+      paint(next)
+    })
+
+    function release(e) {
+      if (!dragging) return
+      dragging = false
+      try { thumb.releasePointerCapture(e.pointerId) } catch {}
+      if (p >= 0.98) {
+        confirmIt()
+        return
+      }
+      snapBack()
+    }
+
+    thumb.addEventListener('pointerup', release)
+    thumb.addEventListener('pointercancel', release)
+
+    /** 没到终点松手：弹回起点。 */
+    function snapBack() {
+      if (reduced()) {
+        paint(0)
+        return
+      }
+      busy = true
+      const from = p
+      animate(from, 0, {
+        ...snap,
+        onUpdate: (v) => paint(v),
+      }).then(() => {
+        busy = false
+      })
+    }
+
+    /** 滑到底：吸进终点、整条翻面、对勾弹出、微颤一下。 */
+    async function confirmIt() {
+      if (confirmed || busy) return
+      busy = true
+      confirmed = true
+      thumb.setAttribute('aria-valuetext', '已确认')
+      if (reduced()) {
+        paint(1)
+        finish()
+        busy = false
+        return
+      }
+      // 吸进终点：弹簧点火即忘，编排按视觉时长走（等物理静止要 800ms+，流程会拖沓）
+      const from = p
+      animate(from, 1, {
+        ...snap,
+        onUpdate: (v) => paint(v),
+      })
+      await wait(280)
+      finish()
+      // 滑块压扁一下再回圆（弹簧不认中间帧，压扁用短 tween、回圆交给弹簧）；
+      // 对勾弹出；整条微颤模拟震动
+      animate(thumb, { scaleX: 1.22, scaleY: 0.78 }, { duration: 0.09, ease: 'easeOut' }).then(() => {
+        animate(thumb, { scaleX: 1, scaleY: 1 }, jelly)
+      })
+      animate(check, { scale: [0.4, 1] }, spring.pop)
+      await animate(track, { x: [0, 1.5, -1.5, 1, -1, 0] }, { duration: 0.26, ease: 'easeInOut' })
+      busy = false
+    }
+
+    function finish() {
+      track.classList.add('done')
+      if (kind === 'brand') track.classList.add('brand-done')
+      // 完成文案写进翻面的轨道里，外挂的 .slide-state 只留 aria-live
+      hint.textContent = doneText
+      hint.style.opacity = '1'
+      state.textContent = doneText
+      thumb.style.pointerEvents = 'none'
+    }
+
+    // ── 键盘：方向键逐格、End 直接到底 ─────────────────────
+    thumb.addEventListener('keydown', (e) => {
+      if (confirmed || busy) return
+      const step = 0.08
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        paint(Math.min(1, p + step))
+        if (p >= 0.98) confirmIt()
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault()
+        paint(Math.max(0, p - step))
+      } else if (e.key === 'End') {
+        e.preventDefault()
+        paint(1)
+        confirmIt()
+      } else if (e.key === 'Home') {
+        e.preventDefault()
+        paint(0)
+      }
+    })
+
+    // 长按回车：按住不动，进度自己涨
+    let enterHold = null
+    thumb.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || confirmed || busy || e.repeat) return
+      if (reduced()) return // reduced 下 Enter 当普通点击没有意义，留给方向键
+      enterHold = { raf: 0, start: performance.now(), from: p }
+      const tick = () => {
+        const held = performance.now() - enterHold.start
+        paint(Math.min(1, enterHold.from + held / 700))
+        if (p >= 1) {
+          stopHold()
+          confirmIt()
+          return
+        }
+        enterHold.raf = requestAnimationFrame(tick)
+      }
+      enterHold.raf = requestAnimationFrame(tick)
+    })
+    thumb.addEventListener('keyup', (e) => {
+      if (e.key === 'Enter') stopHold(true)
+    })
+    function stopHold(revert) {
+      if (!enterHold) return
+      cancelAnimationFrame(enterHold.raf)
+      enterHold = null
+      if (revert && !confirmed && p < 1) snapBack()
+    }
+
+    // 点击轨道：相当于把滑块拨到一半，不到底则弹回（非拖拽的等价操作）
+    track.addEventListener('click', (e) => {
+      if (confirmed || busy || dragging) return
+      if (e.target === thumb || thumb.contains(e.target)) return
+      if (reduced()) return
+      busy = true
+      animate(p, 0.5, {
+        duration: 0.2,
+        ease: 'easeOut',
+        onUpdate: (v) => paint(v),
+      }).then(() => {
+        busy = false
+        snapBack()
+      })
+    })
+
+    function reset() {
+      confirmed = false
+      busy = false
+      stopHold()
+      track.classList.remove('done', 'brand-done')
+      hint.textContent = hintText
+      state.textContent = ''
+      thumb.style.pointerEvents = ''
+      thumb.setAttribute('aria-valuetext', '未确认')
+      paint(0)
+      if (!reduced()) animate(thumb, { scale: [0.85, 1] }, spring.pop)
+    }
+
+    return { reset }
+  })
+
+  document.getElementById('reset').addEventListener('click', () => {
+    instances.forEach((i) => i.reset())
+  })
+})()
+</script>
+</body>
+</html>

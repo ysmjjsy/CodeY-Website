@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>审核流程线框 · CodeGuys UI flows</title>
+<script>
+// 主题引导：必须先于样式渲染，避免闪错主题
+;(() => {
+  let mode = 'system'
+  try {
+    const saved = localStorage.getItem('cg-ui-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') mode = saved
+  } catch (e) { /* file:// 下部分浏览器禁用存储，静默退回 system */ }
+  const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+})()
+</script>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* ── 审核流程页局部件 ─────────────────────────────────── */
+
+/* 审核队列卡 */
+.rv-card {
+  background: var(--bg-raised);
+  border-radius: var(--r-l);
+  box-shadow: 0 0 0 0.5px var(--border-1);
+  padding: var(--s-3) var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rv-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rv-head .t { font: var(--type-body-strong); }
+.rv-sub { font: var(--type-caption); color: var(--text-3); }
+
+/* 模型×倍率清单 */
+.mx-list { display: flex; flex-direction: column; gap: 3px; }
+.mx-row {
+  display: flex; align-items: baseline; gap: 8px;
+  font: var(--type-footnote); color: var(--text-2);
+}
+.mx-row .m { font-family: var(--font-mono); font-size: 11px; color: var(--text-1); }
+.mx-row .pct { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+
+/* 连通性检查行 */
+.ck-row {
+  display: flex; align-items: center; gap: 7px;
+  font: var(--type-footnote); color: var(--text-2);
+  padding: 5px 8px;
+  border-radius: var(--r-s);
+}
+.ck-row .m { font-family: var(--font-mono); font-size: 11px; }
+.ck-row.mismatch { background: var(--danger-tint); }
+.ck-row.mismatch .m { color: var(--danger-text); }
+
+/* diff 对照行（目标态详情视图） */
+.df-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--r-s);
+  font: var(--type-footnote); color: var(--text-2);
+}
+.df-row .m { font-family: var(--font-mono); font-size: 11px; color: var(--text-1); }
+.df-row .was { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); text-decoration: line-through; }
+.df-row .now { font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.df-row.add { background: var(--ok-tint); }
+.df-row.del { background: var(--danger-tint); }
+.df-row.chg { background: var(--warn-tint); }
+
+/* 静态 slide-confirm 参照（与 purchase 页同一画法） */
+.sc-static {
+  position: relative;
+  height: 44px;
+  border-radius: var(--r-full);
+  background: var(--fill-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex: none;
+}
+.sc-static .sc-fill {
+  position: absolute; inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: var(--r-full);
+}
+.sc-static .sc-fill.danger { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.sc-static .sc-knob {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-control);
+  display: grid; place-items: center;
+  color: var(--text-2);
+}
+.sc-static .sc-label {
+  position: relative;
+  font: var(--type-body-strong);
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.sc-static.armed .sc-label { color: var(--danger-text); }
+.vp-mobile .sc-static { height: 44px; }
+.vp-mobile .sc-static .sc-knob { width: 38px; height: 38px; }
+
+/* 反馈横幅（用户侧） */
+.fb-banner {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--r-m);
+  font: var(--type-footnote);
+}
+.fb-banner.danger { background: var(--danger-tint); color: var(--danger-text); }
+.fb-banner.warn { background: var(--warn-tint); color: var(--warn-text); }
+.fb-banner svg { flex: none; margin-top: 1px; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>流程目录</a>
+  <div class="bar-title"><h1>审核流程</h1><span class="bar-sub">reviews · 橙色是这里的主题色</span></div>
+  <div class="bar-tools">
+    <div class="bar-seg theme" id="themeSeg" role="group" aria-label="页面主题">
+      <button type="button" data-mode="light" aria-pressed="false" aria-label="浅色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button type="button" data-mode="system" aria-pressed="true" aria-label="跟随系统"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></button>
+      <button type="button" data-mode="dark" aria-pressed="false" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h2>审核流程</h2>
+    <p>两条审核线共用一套语义：<b>橙色 = 在等你处理</b>。包版本审核保上架质量（模型替换是第一嫌疑），实名审核保交易资格（证件号永不落库）。审核员的每一次决定都回灌到用户侧——驳回必须带理由，理由必须到达当事人。</p>
+    <p class="facts">事实源：<code>features/package-reviews/index.tsx</code> · <code>features/verification-reviews/index.tsx</code> · <code>features/token-package/types.ts</code>（生命周期枚举）· <code>hooks/use-sidebar-data.ts</code>（<code>admin_permissions.token_package.review</code> 细粒度门禁）。路由 <code>/package-reviews</code> 与 <code>/verification-reviews</code> 均需 role≥ADMIN。</p>
+  </div>
+
+  <!-- ══ 生命周期总图 ═══════════════════════════════════════ -->
+  <section class="screen">
+    <div class="screen-head"><h3>生命周期总图</h3><span class="zh">版本 / 实名 / 包状态三线</span></div>
+    <div class="flowmap" style="flex-direction:column;align-items:stretch;gap:10px">
+      <div class="fm-lane">
+        <span class="wf-label" style="width:52px;flex:none">版本线</span>
+        <span class="fm-node st-mute">draft</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">提交+连通检查</span></span>
+        <span class="fm-node st-info">testing</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+        <span class="fm-node st-warn">pending_review</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">批准 → 上架替换旧版</span></span>
+        <span class="fm-node st-ok">approved</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">新版上架</span></span>
+        <span class="fm-node st-mute">superseded</span>
+      </div>
+      <div class="fm-lane">
+        <span class="wf-label" style="width:52px;flex:none"></span>
+        <span class="fm-node st-warn" style="margin-left:auto">pending_review</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">驳回 · 理由必填</span></span>
+        <span class="fm-node st-danger">rejected</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">卖家修订后重新提交</span></span>
+        <span class="fm-node st-mute">回 draft</span>
+      </div>
+      <div class="fm-lane">
+        <span class="wf-label" style="width:52px;flex:none">实名线</span>
+        <span class="fm-node st-mute">unverified</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">提交+同意书</span></span>
+        <span class="fm-node st-warn">pending</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">通过</span></span>
+        <span class="fm-node st-ok">verified</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">吊销 · 理由必填</span></span>
+        <span class="fm-node st-danger">回 unverified</span>
+      </div>
+      <div class="fm-lane">
+        <span class="wf-label" style="width:52px;flex:none">包状态</span>
+        <span class="fm-node st-mute">draft</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+        <span class="fm-node st-ok">listed</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">停售/恢复</span></span>
+        <span class="fm-node st-warn">paused</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+        <span class="fm-node st-danger">stopped</span>
+        <span class="fm-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg><span class="cond">终态</span></span>
+        <span class="fm-node st-mute">terminated</span>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key">裁决</span><span>审核队列全部用橙色作「等待处理」语义——这是橙在全系唯一的含义（design-direction §1）。审核员的通过/驳回都不是转化，全程无朱砂。</span></div>
+      <div class="a-row"><span class="a-key dev">门禁</span><span>两个菜单项的显隐不看粗角色而看细粒度权限：<code>admin_permissions.token_package.review</code> 管包审核，实名审核同理；路由层另有 role≥ADMIN 兜底（403）。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 1：包审核队列 ═══════════════════════════════════ -->
+  <section class="screen" id="s1">
+    <div class="screen-head"><h3>屏 1 · 包审核队列：模型替换排最前</h3><span class="route">/package-reviews</span><span class="zh">审核员工作面</span></div>
+    <p class="screen-desc">现状已是卡片队列：版本号 + 卖家 + 模型倍率 + SKU + 连通检查 + 意见框 + 通过/驳回。目标态加三样：侧栏 pending 计数、关键词搜索、连通检查的失败行钉顶。<b>返回了别的模型</b>是最清晰的上游替换信号，destructive 徽标排序最前（现状已有此排序）。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 880 · 审核卡片队列</span>
+        <div class="vp vp-desktop" style="min-height:520px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">管理</div>
+              <div class="cs-link"><span class="csq"></span>渠道</div>
+              <div class="cs-link on"><span class="csq"></span>包审核<span style="margin-left:auto"><span class="badge warn" style="height:18px;font-size:10px">4</span></span></div>
+              <div class="cs-link"><span class="csq"></span>实名审核<span style="margin-left:auto"><span class="badge warn" style="height:18px;font-size:10px">2</span></span></div>
+              <div class="cs-link"><span class="csq"></span>用户</div>
+            </div>
+            <div class="vp-stage">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="t-title-3" style="flex:1">包审核</span>
+                <span class="badge warn">4 待审</span>
+                <div class="search-box" style="width:150px;min-height:32px"><input placeholder="搜索包 / 卖家" aria-label="搜索审核队列" style="font-size:12.5px"></div>
+              </div>
+              <div class="rv-card">
+                <div class="rv-head">
+                  <span class="t">Claude 代码量贩包</span>
+                  <span class="badge" style="height:20px">v4</span>
+                  <span class="badge warn" style="height:20px">待审核</span>
+                  <span class="rv-sub" style="margin-left:auto">卖家 青柚工作室 · 11-28 提交</span>
+                </div>
+                <div style="display:flex;gap:14px">
+                  <div style="flex:1">
+                    <div class="wf-label">模型 × 平台价倍率</div>
+                    <div class="mx-list">
+                      <div class="mx-row"><span class="m">claude-opus-5-5</span><span class="pct">82%</span></div>
+                      <div class="mx-row"><span class="m">claude-sonnet-5-5</span><span class="pct">78%</span></div>
+                    </div>
+                  </div>
+                  <div style="flex:1">
+                    <div class="wf-label">SKU</div>
+                    <div class="mx-list">
+                      <div class="mx-row"><span>轻量 ¥50 得 ¥55</span><span class="pct">30 天</span></div>
+                      <div class="mx-row"><span>标准 ¥200 得 ¥230</span><span class="pct">90 天</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="wf-label">连通检查 · 未通过</div>
+                  <div style="display:flex;flex-direction:column;gap:3px;margin-top:3px">
+                    <div class="ck-row mismatch">
+                      <span class="m">claude-opus-5-5</span>
+                      <span class="badge danger" style="height:18px;font-size:10px">返回了别的模型</span>
+                      <span class="t-caption t-3" style="margin-left:auto">渠道 #7</span>
+                    </div>
+                    <div class="ck-row">
+                      <span class="m">claude-sonnet-5-5</span>
+                      <span class="t-caption" style="color:var(--ok-text)">OK</span>
+                      <span class="t-caption t-3" style="margin-left:auto">渠道 #7</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <div class="input-wrap" style="flex:1"><input placeholder="审核意见（驳回必填）" aria-label="审核意见" style="font-size:12.5px"></div>
+                  <button class="btn accent s">通过</button>
+                  <button class="btn danger s">驳回</button>
+                </div>
+              </div>
+              <div class="rv-card" style="opacity:0.75">
+                <div class="rv-head">
+                  <span class="t">GPT 全模型通行证</span>
+                  <span class="badge" style="height:20px">v2</span>
+                  <span class="badge warn" style="height:20px">待审核</span>
+                  <span class="rv-sub" style="margin-left:auto">卖家 江舟 · 11-29 提交</span>
+                </div>
+                <div class="t-footnote t-3">连通检查全部通过 · 2 模型 · 3 SKU</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 决定进底部抽屉 + 滑动确认</span>
+        <div class="vp vp-mobile" style="min-height:520px;position:relative">
+          <div class="m-topbar">
+            <button class="btn-icon" aria-label="返回"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span class="mt-title">包审核</span>
+            <span class="badge warn" style="height:20px">4</span>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4)">
+            <div class="rv-card" style="padding:10px 12px">
+              <div class="rv-head">
+                <span class="t" style="font-size:13px">Claude 代码量贩包</span>
+                <span class="badge warn" style="height:18px;font-size:10px">待审核</span>
+              </div>
+              <div class="ck-row mismatch" style="padding:4px 6px">
+                <span class="m" style="font-size:10.5px">opus-5-5</span>
+                <span class="badge danger" style="height:18px;font-size:10px">返回了别的模型</span>
+              </div>
+              <div class="t-caption t-3">v4 · 青柚工作室 · 连通检查未通过</div>
+            </div>
+            <div class="rv-card" style="padding:10px 12px;opacity:0.75">
+              <div class="rv-head">
+                <span class="t" style="font-size:13px">GPT 全模型通行证</span>
+                <span class="badge warn" style="height:18px;font-size:10px">待审核</span>
+              </div>
+              <div class="t-caption t-3">v2 · 江舟 · 检查全部通过</div>
+            </div>
+          </div>
+          <div class="vp-scrim sheet-pos" style="background:transparent;pointer-events:none">
+            <div class="vp-sheet" style="box-shadow:var(--shadow-3)">
+              <div class="sheet-grab"></div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="t-title-3" style="font-size:15px;flex:1">驳回 v4？</span>
+                <span class="badge danger" style="height:20px">返回了别的模型</span>
+              </div>
+              <div class="input-wrap"><input placeholder="驳回理由（必填，发给卖家）" aria-label="驳回理由"></div>
+              <div class="sc-static armed">
+                <span class="sc-fill danger"></span>
+                <span class="sc-knob"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+                <span class="sc-label">右滑确认驳回</span>
+              </div>
+              <span class="cta-pin" style="position:absolute;top:10px;right:12px">CTA</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>全程无朱砂填充按钮——本页唯一 cta-pin 是<b>反例标注</b>：手机端「右滑确认驳回」用绯红（destructive）而非品牌红，二者必须肉眼可辨（暖橙红 vs 冷绯红）。桌面端通过=结构强调色、驳回=danger 普通按钮。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>驳回无理由不放行（现状前端校验）；意见进 <code>review_note</code> 直达卖家；批准即上架并替换旧 active 版本（旧版转 superseded）。连通检查来自提交时的自动 test_report，按渠道逐模型列出。</span></div>
+      <div class="a-row"><span class="a-key dev">三端</span><span>桌面队列卡双栏（模型|SKU）；手机卡压缩成头行+最严重的检查行，点卡进底部抽屉看全量并做决定——决定动作收进抽屉是为了让滑块有 44px 的空间。平板同桌面但单列。</span></div>
+      <div class="a-row"><span class="a-key">目标态</span><span>新增：侧栏导航橙色 pending 计数（API 已返回 total，能力可行）· 队列关键词搜索 · 「通过」也升舱为确认弹窗（上架即替换线上版本，影响面与驳回对称）。标注为新增能力，现状无。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>slide-confirm</code> 手机端驳回/通过的确认姿势（灰休止→绯红填充，键盘等价 ←→）· <code>bell-notify</code> 新待审到达提醒审核员。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 2：实名审核 ════════════════════════════════════ -->
+  <section class="screen" id="s2">
+    <div class="screen-head"><h3>屏 2 · 实名审核：证件号永不落库</h3><span class="route">/verification-reviews</span><span class="zh">资格与吊销</span></div>
+    <p class="screen-desc">审核员看到的永远只有脱敏姓名 + 供应商 + 追溯号——「ID numbers are never stored」是现状铁律，线框里没有任何证件字段。队列按提交先后老的在先（买家在等）。已认证Tab 的吊销是重操作，后果必须写全。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 待审 Tab</span>
+        <div class="vp vp-desktop" style="min-height:420px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">管理</div>
+              <div class="cs-link"><span class="csq"></span>包审核<span style="margin-left:auto"><span class="badge warn" style="height:18px;font-size:10px">4</span></span></div>
+              <div class="cs-link on"><span class="csq"></span>实名审核<span style="margin-left:auto"><span class="badge warn" style="height:18px;font-size:10px">2</span></span></div>
+            </div>
+            <div class="vp-stage">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="t-title-3" style="flex:1">实名审核</span>
+                <div class="seg" role="tablist" aria-label="实名队列">
+                  <button class="seg-item" role="tab" aria-selected="true">待审核 <span class="badge warn" style="height:16px;font-size:9.5px;margin-left:2px">2</span></button>
+                  <button class="seg-item" role="tab" aria-selected="false">已认证</button>
+                </div>
+                <span class="ix">gooey-nav</span>
+              </div>
+              <div class="rv-card">
+                <div class="rv-head">
+                  <span class="avatar" style="width:22px;height:22px;font-size:10px">江</span>
+                  <span class="t">jiangzhou</span>
+                  <span class="badge warn" style="height:20px">待审核</span>
+                  <span class="badge info" style="height:20px">卖家组</span>
+                  <span class="rv-sub" style="margin-left:auto">11-26 提交 · 等待 5 天</span>
+                </div>
+                <div class="mx-list">
+                  <div class="mx-row"><span>脱敏姓名</span><span class="pct">江*舟</span></div>
+                  <div class="mx-row"><span>供应商 / 追溯号</span><span class="pct">alipay · 2026…8f2a</span></div>
+                  <div class="mx-row"><span>同意书版本</span><span class="pct">v2026-11-18.3</span></div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <div class="input-wrap" style="flex:1"><input placeholder="审核意见（驳回必填）" aria-label="审核意见" style="font-size:12.5px"></div>
+                  <button class="btn accent s">通过</button>
+                  <button class="btn danger s">驳回</button>
+                </div>
+              </div>
+              <div class="rv-card" style="opacity:0.75">
+                <div class="rv-head">
+                  <span class="avatar" style="width:22px;height:22px;font-size:10px">陈</span>
+                  <span class="t">guest_chen</span>
+                  <span class="badge warn" style="height:20px">待审核</span>
+                  <span class="badge" style="height:20px">买家</span>
+                  <span class="rv-sub" style="margin-left:auto">11-29 提交</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 已认证 Tab · 吊销确认</span>
+        <div class="vp vp-desktop" style="min-height:420px;position:relative">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">管理</div>
+              <div class="cs-link on"><span class="csq"></span>实名审核</div>
+            </div>
+            <div class="vp-stage">
+              <div class="seg" role="tablist" aria-label="实名队列" style="align-self:flex-start">
+                <button class="seg-item" role="tab" aria-selected="false">待审核</button>
+                <button class="seg-item" role="tab" aria-selected="true">已认证</button>
+              </div>
+              <div class="rv-card" style="opacity:0.6">
+                <div class="rv-head">
+                  <span class="avatar" style="width:22px;height:22px;font-size:10px">青</span>
+                  <span class="t">qingyou</span>
+                  <span class="badge ok" style="height:20px">已认证</span>
+                  <span class="badge info" style="height:20px">卖家组</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="vp-scrim" style="background:var(--scrim)">
+            <div class="vp-modal" style="width:min(420px,92%)">
+              <span class="t-title-3" style="font-size:15px">吊销 qingyou 的实名认证？</span>
+              <p class="t-footnote" style="margin:0;color:var(--text-2);line-height:1.6">ta 在新认证通过前<b>不能再购买或发布</b>；已上架的包停止售卖；<b>已售出的包继续服务</b>。</p>
+              <div class="input-wrap"><input placeholder="吊销理由（必填）" aria-label="吊销理由"></div>
+              <div style="display:flex;gap:8px;justify-content:flex-end">
+                <button class="btn s">取消</button>
+                <button class="btn danger s">吊销</button>
+              </div>
+              <span class="wf-label" style="position:absolute;top:8px;right:12px">ConfirmDialog</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂。吊销确认是 danger 普通按钮 + 理由必填（现状形态）；后果文案逐字保留现状：「can no longer buy or publish until a new submission is approved. Their listed packages stop selling; packages already sold keep serving.」</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>队列字段：username · 状态徽标 · <code>seller_group</code>（卖家组/买家徽章——区分 ta 认证为了卖还是为了买）· masked_name · provider + provider_trace_id · consent_version。分页 20/页。驳回与吊销都必须填理由。</span></div>
+      <div class="a-row"><span class="a-key dev">三端</span><span>手机端卡片单列、决定同样收底部抽屉 + slide-confirm（同屏 1 手机态，不重复画）；已认证列表 mobile 可搜索（目标态）。平板同桌面。</span></div>
+      <div class="a-row"><span class="a-key">隐私</span><span>线框里故意没有证件号、姓名全字、人脸图——审核员不需要它们做决定（供应商已完成核验）。「ID numbers are never stored」写进 EmptyState 文案是现状，保留。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 3：审核详情对照（目标态新增） ═══════════════════ -->
+  <section class="screen" id="s3">
+    <div class="screen-head"><h3>屏 3 · 版本对照详情：这次改了什么</h3><span class="zh">目标态新增能力</span></div>
+    <p class="screen-desc">现状审核卡只列当前版本的内容，审核员要靠自己记住上一版。目标态详情视图回答审核的真正问题：<b>这版和线上版差在哪</b>。模型增删、倍率变化、SKU 价格变化逐项 diff，连通检查全量展开。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 详情抽屉（右开 480px）</span>
+        <div class="vp vp-desktop" style="min-height:460px;position:relative">
+          <div class="vp-body">
+            <div class="vp-stage" style="opacity:0.55">
+              <div class="rv-card"><div class="rv-head"><span class="t">Claude 代码量贩包</span><span class="badge warn" style="height:20px">待审核</span></div></div>
+              <div class="rv-card"><div class="rv-head"><span class="t">GPT 全模型通行证</span><span class="badge warn" style="height:20px">待审核</span></div></div>
+            </div>
+          </div>
+          <div style="position:absolute;top:0;right:0;bottom:0;width:400px;background:var(--bg-content);box-shadow:var(--shadow-3);padding:var(--s-4);display:flex;flex-direction:column;gap:10px;overflow:hidden">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="t-title-3" style="font-size:15px;flex:1">v4 vs v3（线上）</span>
+              <button class="btn-icon s" aria-label="关闭" style="pointer-events:none"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
+            <div>
+              <div class="wf-label">模型对照</div>
+              <div style="display:flex;flex-direction:column;gap:3px;margin-top:3px">
+                <div class="df-row chg"><span class="m">claude-opus-5-5</span><span class="was">90%</span><span class="now">82%</span><span class="badge warn" style="height:18px;font-size:10px">降价</span></div>
+                <div class="df-row add"><span class="m">claude-haiku-5-5</span><span class="was">—</span><span class="now">75%</span><span class="badge ok" style="height:18px;font-size:10px">新增</span></div>
+                <div class="df-row del"><span class="m">claude-opus-4-5</span><span class="was">85%</span><span class="now">移除</span><span class="badge danger" style="height:18px;font-size:10px">删除</span></div>
+              </div>
+            </div>
+            <div>
+              <div class="wf-label">SKU 对照</div>
+              <div style="display:flex;flex-direction:column;gap:3px;margin-top:3px">
+                <div class="df-row chg"><span>标准档</span><span class="was">¥200 得 ¥220</span><span class="now">¥200 得 ¥230</span><span class="badge warn" style="height:18px;font-size:10px">加量</span></div>
+                <div class="df-row"><span>轻量档</span><span class="was">¥50 得 ¥55</span><span class="now" style="color:var(--text-3)">不变</span><span></span></div>
+              </div>
+            </div>
+            <div>
+              <div class="wf-label">连通检查 · 2 模型全量</div>
+              <div style="display:flex;flex-direction:column;gap:3px;margin-top:3px">
+                <div class="ck-row mismatch"><span class="m">claude-opus-5-5</span><span class="badge danger" style="height:18px;font-size:10px">返回了别的模型</span></div>
+                <div class="ck-row"><span class="m">claude-sonnet-5-5</span><span class="t-caption" style="color:var(--ok-text)">OK · 412ms</span></div>
+                <div class="ck-row"><span class="m">claude-haiku-5-5</span><span class="t-caption" style="color:var(--danger-text)">上游 401 鉴权失败</span></div>
+              </div>
+            </div>
+            <div class="t-caption t-3">模型删除不影响已售出权益（快照冻结），但影响新购买者的预期——审核意见里该问。</div>
+            <div style="display:flex;gap:8px;margin-top:auto">
+              <div class="input-wrap" style="flex:1"><input placeholder="审核意见" aria-label="审核意见" style="font-size:12.5px"></div>
+              <button class="btn accent s">通过</button>
+              <button class="btn danger s">驳回</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂。</span></div>
+      <div class="a-row"><span class="a-key">目标态</span><span>整屏都是新增能力：现状无版本对照视图。diff 语义三色：新增 ok / 删除 danger / 变更 warn——注意删除用 danger 不是因为危险，是因为「线上能力消失了」；已售出权益不受版本更替影响（快照冻结，购买流程屏 6 同源事实）。</span></div>
+      <div class="a-row"><span class="a-key dev">三端</span><span>桌面右开抽屉对照；手机全屏底部抽屉（占高 85%）照样三段对照；平板抽屉收窄 380px。决定动作留在抽屉底部，审核员不用回到队列。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 屏 4：用户侧反馈环 ══════════════════════════════════ -->
+  <section class="screen" id="s4">
+    <div class="screen-head"><h3>屏 4 · 反馈环：驳回理由到达当事人</h3><span class="zh">审核的另一半</span></div>
+    <p class="screen-desc">审核不是单向动作——驳回理由必须出现在当事人下一次打开的相关页面上，并给出修订入口。卖家在「我的 Token 包」看到被拒版本与原因；买家在认证状态处看到驳回与重提路径。</p>
+    <div class="vp-row">
+      <div class="vp-col">
+        <span class="vp-tag"><b>桌面</b> 卖家视角 · /my-packages</span>
+        <div class="vp vp-desktop" style="min-height:380px">
+          <div class="vp-body">
+            <div class="con-side">
+              <div class="cs-group">概览</div>
+              <div class="cs-link on"><span class="csq"></span>我的 Token 包</div>
+            </div>
+            <div class="vp-stage">
+              <div class="fb-banner danger">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                <span style="flex:1"><b>v4 被驳回：</b>opus-5-5 连通检查返回了别的模型，请核对渠道上游后再提交。<span style="opacity:0.75">（审核于 11-30）</span></span>
+              </div>
+              <div class="tray" style="padding:var(--s-2)">
+                <div class="row-card" style="flex-direction:column;align-items:flex-start;gap:5px">
+                  <div style="display:flex;width:100%;align-items:center;gap:8px">
+                    <span class="t-body-strong">Claude 代码量贩包</span>
+                    <span class="badge ok" style="height:18px;font-size:10px">已上架 v3</span>
+                    <span class="badge danger" style="height:18px;font-size:10px">v4 被驳回</span>
+                  </div>
+                  <div class="t-caption t-3">线上版本不受影响继续售卖 · 修订 v4 草稿后重新提交进入新一轮审核</div>
+                  <div style="display:flex;gap:8px;margin-top:2px">
+                    <button class="btn accent xs">修订 v4 并重新提交</button>
+                    <button class="btn xs">查看审核详情</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vp-col">
+        <span class="vp-tag"><b>手机</b> 买家视角 · 认证被驳回</span>
+        <div class="vp vp-mobile" style="min-height:380px">
+          <div class="m-topbar">
+            <button class="btn-icon" aria-label="返回"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <span class="mt-title">实名认证</span>
+          </div>
+          <div class="vp-scrollbox" style="padding:var(--s-3) var(--s-4)">
+            <div class="fb-banner danger">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+              <span style="flex:1"><b>认证未通过：</b>供应商返回的姓名与账号信息不一致。请核对后重新提交。</span>
+            </div>
+            <div class="tray" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+              <div class="mx-row"><span>状态</span><span class="pct"><span class="badge danger" style="height:18px;font-size:10px">已驳回</span></span></div>
+              <div class="mx-row"><span>驳回理由</span><span class="pct" style="text-align:right;max-width:180px">姓名与账号信息不一致</span></div>
+              <div class="mx-row"><span>重新提交</span><span class="pct">不限次数</span></div>
+            </div>
+            <button class="btn accent" style="width:100%">重新提交认证</button>
+            <div class="t-caption t-3">认证通过前无法购买 Token 包 · review_note 原文到达（现状字段）</div>
+          </div>
+          <div class="m-bottombar">
+            <span class="bb-item"><span class="bb-ico"></span>总览</span>
+            <span class="bb-item"><span class="bb-ico"></span>市场</span>
+            <span class="bb-item"><span class="bb-ico"></span>密钥</span>
+            <span class="bb-item on"><span class="bb-ico"></span>我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotate">
+      <div class="a-row"><span class="a-key cta">CTA</span><span>无朱砂——「重新提交认证」「修订并重新提交」都是结构强调色。即使它们引向购买资格，转化额度已经在购买流程付过了。</span></div>
+      <div class="a-row"><span class="a-key">事实</span><span>买家侧 <code>VerificationStatus.review_note</code> 字段现状已存在（注释原文：what the reviewer asked to fix）；卖家侧被驳回版本在「我创建的」卡片上显示 rejected 徽标（购买流程屏 6 已画）。横幅聚合是目标态补强——把理由钉到页面顶部而不是藏在卡片里。</span></div>
+      <div class="a-row"><span class="a-key dev">三端</span><span>反馈环的形态两端一致：横幅（理由原文）+ 状态徽章 + 一个修订入口。手机端横幅全文不换行截断——驳回理由必须读得完。</span></div>
+      <div class="a-row"><span class="a-key ix">微交互</span><span><code>bell-notify</code> 审核结果到达的通知入口（目标态：驳回/通过都触发通知）。</span></div>
+    </div>
+  </section>
+
+  <!-- ══ 说明卡 ═══════════════════════════════════════════ -->
+  <section class="notes">
+    <div class="note-card">
+      <h2>设计稿</h2>
+      <p>审核流的情绪是「值班的判断力」：界面把嫌疑最大的证据（模型替换、失败行）钉到最前，把决定后果（吊销三连）写全，把理由的回路闭环到当事人。橙色在这里不是警告，是排班表——有人在等。</p>
+    </div>
+    <div class="note-card">
+      <h2>落地要点</h2>
+      <ul>
+        <li>微交互落点：<code>slide-confirm</code> 手机端审核决定 · <code>gooey-nav</code> 队列分段 · <code>bell-notify</code> 双向提醒（新待审→审核员，结果→当事人）。</li>
+        <li>目标态新增清单：侧栏 pending 计数（橙色 badge）、队列搜索、版本对照 diff 视图、通过也升舱确认、审核结果通知。</li>
+        <li><code>slide-confirm</code> 在审核语义里用绯红（destructive）不是品牌红——两类红同框时（如手机端驳回抽屉的 cta-pin 反例标注）必须肉眼可辨。</li>
+        <li>驳回/吊销理由必填是全流程硬约束，前端拦截 + 服务端校验（现状前半已有）。</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h2>隐私与无障碍</h2>
+      <ul>
+        <li>证件号永不落库、永不呈现——审核员决策只需要脱敏姓名 + 供应商结论 + 追溯号。</li>
+        <li>状态全带文字徽章；diff 三色行同时有文字标签（新增/删除/降价）不单独靠色。</li>
+        <li>吊销后果文案是纯文本列表，不用图标表意——后果必须能被逐字读到。</li>
+        <li>手机端决定动作在底部抽屉内，滑块与输入框均 ≥44px。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="shared/base.js"></script>
+</body>
+</html>
