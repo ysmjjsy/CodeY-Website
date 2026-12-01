@@ -1516,7 +1516,8 @@ func BatchSetChannelTag(ids []int, tag *string) error {
 		return err
 	}
 
-	// update ability status
+	// Read our uncommitted tag changes before rebuilding abilities
+	// (user channels excluded, INV-1, same scope as the tag update).
 	var channels []*Channel
 	if err = tx.Where("id in (?) AND owner_user_id = ?", ids, 0).Find(&channels).Error; err != nil {
 		tx.Rollback()

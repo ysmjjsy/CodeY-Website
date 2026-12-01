@@ -21,6 +21,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/plugins"
 	"github.com/QuantumNous/new-api/relay/requestplugin"
+	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/gin-gonic/gin"
@@ -919,6 +920,28 @@ func relayPaths(meta jsplugin.Meta) []string {
 	return paths
 }
 
+// relayRouteOptions lists the relay routes a channel of the plugin can switch
+// on or off, management routes left out. key is the plugin_routes key and
+// default_enabled whether a channel that has not switched it serves it.
+func relayRouteOptions(meta jsplugin.Meta) []gin.H {
+	routes := make([]gin.H, 0, len(meta.Relay))
+	for index, route := range meta.Relay {
+		path := strings.TrimSpace(route.IncomingPath)
+		if path == dto.AdvancedCustomModelListPath || path == dto.AdvancedCustomBalancePath {
+			continue
+		}
+		routes = append(routes, gin.H{
+			"key":             jsplugin.RelayRouteKey(route),
+			"incoming_path":   path,
+			"upstream_path":   route.UpstreamPath,
+			"converter":       strings.TrimSpace(route.Converter),
+			"models":          route.Models,
+			"default_enabled": meta.RelayRouteDefault(index),
+		})
+	}
+	return routes
+}
+
 func taskPluginOptions() []gin.H {
 	snapshot := jsplugin.DefaultRegistry.Snapshot()
 	seen := make(map[string]bool)
@@ -977,6 +1000,7 @@ func taskPluginOptions() []gin.H {
 				"transform_hooks": parts.TransformHooks,
 				"samples":         append([]jsplugin.Sample{}, meta.Samples...),
 				"optional":        meta.Optional,
+				"scope":           meta.Scope,
 				"login":           parts.Login,
 				"refresh":         parts.Refresh,
 
@@ -986,6 +1010,7 @@ func taskPluginOptions() []gin.H {
 				"checkKey":           loaded.HasProviderHook("checkKey"),
 				"balance":            loaded.HasProviderHook("buildBalanceRequest") && loaded.HasProviderHook("parseBalance"),
 				"relayPaths":         relayPaths(loaded.Meta),
+				"relayRoutes":        relayRouteOptions(loaded.Meta),
 				"responsesWebsocket": loaded.Meta.ServesResponsesWebSocket(""),
 			}
 			if len(loaded.Meta.KeyHint) > 0 {
@@ -1008,8 +1033,7 @@ func taskPluginOptions() []gin.H {
 }
 
 func GetTaskPluginOptions(c *gin.Context) {
-	options := taskPluginOptions()
-	common.ApiSuccess(c, options)
+	common.ApiSuccess(c, taskPluginOptions())
 }
 
 var taskPluginSyncState = struct {
