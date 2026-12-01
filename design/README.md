@@ -80,3 +80,13 @@ CodeY-Website 所有界面共用的一套设计语言：视觉方向、设计 to
 偏离线框的设计裁决（记录备查）：**手机底栏 5 席**（总览/市场/密钥/Token包/钱包）而非线框的 4 席「我的」聚合——原型无聚合hub屏，按直达高频页裁决；**流向视图桑基图简化为排行条**（页面内已注明生产用桑基）；**票券/详情/支付浮层统一 morph 契约**——桌面居中弹窗、手机底部抽屉同一 DOM（`.scrim.morph`）；**落地页胶囊导航与 Hero 双「开始使用」朱砂按钮**沿用线框裁决（同一动作两入口算同一转化点）；钱包余额不用 number-reel（金额有小数）改用 500ms 计数动画，守住「动效即状态」不违「数据诚实」。
 
 遗留与边界：验证在 headless Chrome 进行，未跑 Safari/Firefox/真实设备；三端断点为 1024/768 壳层换形，内容区容器查询行为沿用组件阶段验收；mobile-remote 桌面/平板端为同布局放大呈现（手机优先产品面，非独立桌面信息架构）；验收截图在验证机临时目录，重跑脚本可再生。未提交 git——全部改动留在工作区。
+
+### Electron 整体移除 v1 · 2026-12-01
+
+按 design-direction §9 第 6 条执行的仓库级移除，桌面端由独立的 CodeY Tauri 应用承担，官网只管网页三端。**耦合盘点**（`grep -ri electron` 全仓，排除 node_modules/dist/build）：electron/ 目录 16 个文件（含 main.js/preload.js/build.sh/图标与打包配置）、`.github/workflows/electron-build.yml`、`web/src/features/setup/components/database-step.tsx` 的 `window.electron?.isElectron`/`dataDir` 分支（L74–81、L121–132）、AGENTS.md 第 16/26 行、.gitignore 第 31–32 行、.gitattributes 第 40 行、THIRD-PARTY-LICENSES.md 范围句与 electron 依赖三行、design/design-direction.md §9-6（任务来源条目本身）。**盘点新发现的超出清单项**：THIRD-PARTY-LICENSES.md（任务清单未列）与七语言 locale 文件里 electron 分支专属的孤儿 i18n 键两条（`Data directory:` 与 `Data is stored locally on this device...`，共 14 处）。**不存在耦合的点**（逐项验证为零）：全部 Go 源码、web/package.json 依赖与脚本、其余五个 workflow、Docker/compose、makefile、bin/、docs/、web/AGENTS.md、window.electron 全局类型声明（代码里是内联类型断言，无独立声明文件）、setup 特性测试目录。
+
+**移除内容**：electron/ 目录全删；electron-build.yml 删除（其余 workflow 确认无引用）；database-step.tsx 只保留纯 Web 路径（SQLite 容器持久化警示保留，electron 数据目录两行删除，组件 props 契约不变）；AGENTS.md 两行更新为无 electron 事实；.gitignore/.gitattributes electron 条目删除；THIRD-PARTY-LICENSES.md 去掉 Electron installers/electron/package.json 范围与三行 electron 依赖（cross-env/electron/electron-builder）；七语言 locale 删除孤儿键各两条；design-direction §9-6 划线标记为已完成。**保留**：`web/bun.lock` 的 `electron-to-chromium` 是 browserslist 数据包（与 Electron 框架无关），属必需依赖。
+
+**验收方式与结果**：① `grep -ri electron` 全仓仅剩 design-direction.md 一条划线完成态历史记录（判定为「明确的历史记录说明」，符合验收标准）；② `bun install` —— 1282 installs 无变更，lockfile 一致（本就不需要改，electron 依赖只在已删除的 electron/package.json 里）；③ `bun check -b` 类型检查 1605 文件零错误；④ `bun run test` vitest **272 文件 3001 用例全部通过**；⑤ `bun run build` 生产构建成功（exit 0）；⑥ database-step.tsx 单文件 oxlint exit 0 + oxfmt 格式检查通过；⑦ 七个 locale 文件 JSON 解析全部有效。setup 向导逻辑验证：sqlite/mysql/postgres 三分支警示卡均不再引用已删除变量，SQLite 卡的容器持久化文案为唯一保留内容，`t()` 键均现存于 locale。前端 CI（typecheck + test）无 lint 门，但 `bun run lint` 全仓现存 clerk-full-logo.tsx 与 validation.ts 两处 error——对照 git diff 这两个文件任何会话都未改动，**属 HEAD 既有问题，与本次移除无关**。
+
+遗留与边界：未验证真实浏览器中 setup 向导页面（setup 向导依赖未初始化后端状态，纯前端预览无法到达该页面）；未提交 git——全部改动留在工作区。

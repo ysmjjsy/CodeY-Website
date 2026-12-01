@@ -109,4 +109,4 @@ CodeY-Website 是 **CodeGuys 官网**。CodeGuys 是母品牌：统一模型接�
 ## 9. 落地顺序（与四表面管线并行）
 
 1. `design/ui-system/` 标本验收（本轮）→ 2. `ui-component/` 微交互移植 → 3. `flows/` 五条核心流程线框（购买、接入、控制台、审核、移动端遥控）→ 4. `prototypes/` 高保真原型 → 5. `web/src` 分批生产落地：先底座（theme/布局/导航/data-table），再公开站与市场，再控制台与后台；每批带浏览器三端实测。
-6. 与生产落地并行或前置：移除 `electron/` 目录、`.github/workflows/electron-build.yml`、`setup` 向导中的 electron 分支及文档引用（耦合极浅，无后端依赖）。
+6. ~~与生产落地并行或前置：移除 `electron/` 目录、`.github/workflows/electron-build.yml`、`setup` 向导中的 electron 分支及文档引用（耦合极浅，无后端依赖）。~~ 已完成 2026-12-01：electron 相关目录、CI、向导分支、i18n 孤儿键与文档引用已全部移除。
