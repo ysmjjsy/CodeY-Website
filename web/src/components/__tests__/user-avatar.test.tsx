@@ -63,3 +63,18 @@ test('renders the uploaded avatar with its accessible name', async () => {
     )
   )
 })
+
+test('a name-only avatar renders the initial without any hash-derived inline fill', () => {
+  render(<UserAvatar user={{ username: 'root' }} />)
+  const fallback = screen.getByText('R')
+  expect(fallback.style.backgroundColor).toBe('')
+  expect(fallback.className).not.toContain('text-white')
+})
+
+test('every username resolves to the same neutral treatment rather than per-user hues', () => {
+  const { unmount } = render(<UserAvatar user={{ username: 'alice' }} />)
+  const first = screen.getByText('A').style.cssText
+  unmount()
+  render(<UserAvatar user={{ username: 'zorro' }} />)
+  expect(screen.getByText('Z').style.cssText).toBe(first)
+})

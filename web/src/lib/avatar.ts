@@ -16,30 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { CSSProperties } from 'react'
-
-export type UserAvatarStyle = Pick<CSSProperties, 'backgroundColor' | 'color'>
-
-function hashString(value: string): number {
-  let hash = 0
-  for (let i = 0; i < value.length; i++) {
-    hash = (hash * 31 + value.charCodeAt(i)) >>> 0
-  }
-  return hash
-}
-
-export function getUserAvatarStyle(name: string): UserAvatarStyle {
-  const hash = hashString(name)
-  const hue = hash % 360
-  const saturation = 54 + (hash % 8)
-  const lightness = 52 + ((hash >> 4) % 8)
-
-  return {
-    backgroundColor: `hsl(${hue} ${saturation}% ${lightness}%)`,
-    color: 'white',
-  }
-}
-
+/**
+ * Name-initial avatars render with the neutral quiet fill of AvatarFallback —
+ * no hash-derived saturated hues (random colors, vermilion included, fought
+ * the brand's red-equals-warning semantics and read as noise next to status
+ * colors). Only the initial-letter helper remains.
+ */
 export function getUserAvatarFallback(name: string): string {
   return name.trim().charAt(0).toUpperCase() || '?'
 }

@@ -235,7 +235,11 @@ function FormControl({
   return useRender({
     render: children,
     props: {
-      'data-slot': 'form-control',
+      /* No data-slot here: overwriting the child's ('input', 'textarea',
+         'select-trigger') hid every form field from the surface skins in
+         console-design.css, so settings inputs rendered framed white while
+         the rest of the console was quiet-filled. The control element keeps
+         its own styling identity; data-form-root still scopes form CSS. */
       'data-form-root': formContext?.id,
       id: formItemId,
       'aria-describedby': ariaDescribedBy,

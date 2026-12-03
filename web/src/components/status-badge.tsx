@@ -115,6 +115,13 @@ export interface StatusBadgeProps extends Omit<
   autoColor?: string
   /** Visual style. Defaults to 'badge'. Can be overridden via StatusBadgeTypeContext. */
   type?: StatusBadgeType
+  /** Defaults to true: the label ellipsizes under width pressure, which suits
+   *  arbitrary copy. Pass false for short fixed vocabularies (status names)
+   *  that must always render in full — the badge then keeps its natural width
+   *  and in auto-layout tables the column can never compress it into an
+   *  ellipsis, because truncatable overflow content negotiates a near-zero
+   *  minimum width. */
+  truncate?: boolean
 }
 
 export function StatusBadge({
@@ -129,6 +136,7 @@ export function StatusBadge({
   copyText,
   autoColor,
   type: typeProp,
+  truncate = true,
   className,
   onClick,
   ...props
@@ -152,7 +160,13 @@ export function StatusBadge({
   const content =
     children ??
     (label ? (
-      <span className='min-w-0 truncate leading-normal'>{label}</span>
+      <span
+        className={
+          truncate ? 'min-w-0 truncate leading-normal' : 'leading-normal'
+        }
+      >
+        {label}
+      </span>
     ) : null)
 
   const isBadge = type === 'badge'

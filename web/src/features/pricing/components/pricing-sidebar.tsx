@@ -101,11 +101,16 @@ function FilterChip(props: {
       title={props.option.label}
     >
       {props.option.icon && (
-        <span className='shrink-0'>{props.option.icon}</span>
+        /* Vendor icons carry their own <title> ("OpenAI"); left exposed it
+           doubles the chip's accessible name. The visible label is the
+           accessible one, so the icon is decorative here. */
+        <span className='shrink-0' aria-hidden='true'>
+          {props.option.icon}
+        </span>
       )}
       <span className='truncate'>{props.option.label}</span>
       {(props.option.suffix || props.option.count != null) && (
-        <span className='text-[11px] tabular-nums opacity-70'>
+        <span className='text-[11px] tabular-nums'>
           {props.option.suffix ?? props.option.count}
         </span>
       )}
@@ -293,7 +298,7 @@ export const PricingSidebar = memo(function PricingSidebar(
           onChange={props.onGroupChange}
         />
         <FilterSection
-          title={t('All Vendors')}
+          title={t('Vendors')}
           value={props.vendorFilter}
           options={vendorOptions}
           onChange={props.onVendorChange}

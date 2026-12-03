@@ -81,13 +81,16 @@ For commercial licensing, please contact support@quantumnous.com
     color: var(--text-3);
   }
 
+  /* Section rhythm ruling (2026-12-03): combined whitespace between sections
+     is 2 x padding-block and reads as the editorial gap. 80px (--s-16) per
+     side was a 160px canyon; 40/48px keeps 80-96px of breathing room. */
   .cg-pub-section {
-    padding-block: var(--s-16);
+    padding-block: var(--s-10);
   }
 
   @media (min-width: 768px) {
     .cg-pub-section {
-      padding-block: var(--s-20);
+      padding-block: var(--s-12);
     }
   }
 

@@ -368,10 +368,13 @@ For commercial licensing, please contact support@quantumnous.com
     background: var(--fill-2);
   }
 
+  /* Name-initial avatars are quiet neutrals, not mini brand moments: the
+     vermilion tint read as a giant red badge on profile cards and threw red
+     noise into tables where red means warning. Ruling 2026-12-03. */
   .codey-console [data-slot='avatar-fallback'],
   .codey-public [data-slot='avatar-fallback'] {
-    background: var(--brand-tint);
-    color: var(--on-brand-tint);
+    background: var(--fill-2);
+    color: var(--text-1);
     font-weight: 650;
   }
 
@@ -641,10 +644,20 @@ For commercial licensing, please contact support@quantumnous.com
     background: var(--fill-2);
   }
 
-  /* Progress is vermilion: it is a consumption meter, not a control */
   .codey-console [data-slot='progress-indicator'],
   .codey-public [data-slot='progress-indicator'] {
     border-radius: var(--r-full);
+  }
+
+  /* Progress paint: the brand fill only applies where the meter itself IS
+     the consumption story and carries no health semantics. Capacity meters
+     (quota cells, disk/cache usage) encode health through color — healthy,
+     warning, critical — and the arbitrary-variant utility
+     ([&_[data-slot=progress-indicator]]:bg-*) must win over the skin.
+     Lowering the skin's specificity with :where() keeps the vermilion
+     default for plain consumers while letting every semantic override
+     through: a plain class now out-specifies it. */
+  :where(.codey-console, .codey-public) [data-slot='progress-indicator'] {
     background: var(--brand);
   }
 

@@ -34,6 +34,16 @@ import { useTranslation } from 'react-i18next'
 import type { IconBadgeTone } from '@/components/ui/icon-badge'
 import { safeDivide } from '@/features/dashboard/lib'
 
+/* Summary card tones are semantic, not positional: money metrics wear the
+   brand hue (accent-1) and quantity metrics the chart quantity hue
+   (accent-2). Riding the array index painted money, money, requests as
+   vermilion, cyan, indigo — a three-hue rainbow with no meaning. */
+const MONEY_SUMMARY_KEYS = new Set(['todayUsage', 'usage'])
+
+export function summaryCardTone(key: string): 'accent-1' | 'accent-2' {
+  return MONEY_SUMMARY_KEYS.has(key) ? 'accent-1' : 'accent-2'
+}
+
 interface StatCardConfig {
   key: string
   title: string

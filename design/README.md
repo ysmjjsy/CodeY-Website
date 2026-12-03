@@ -210,3 +210,21 @@ CodeY-Website 所有界面共用的一套设计语言：视觉方向、设计 to
 **落地**:DataTablePage 新增 `variant` 透传;dense 十表(users/usage-logs/audit/channels/models/deployments/vendors/my-channels/redemptions/task-plugins/pricing)显式 `variant='continuous'`,keys/subscriptions 等真稀疏列表保持 auto(≤10 行卡片是规范本意);托盘根去掉 flex-1 改纯 min-h-0 clamp——稀疏表收在末行、dense 表照常满高内滚+粘性表头。回归测试 `layout/__tests__/tray-layout.test.tsx` 2 例(托盘不再拉 flex-1、显式变体胜过行数推断)。
 
 **实证**(CDP,dev server):users 4 行连续表 trayBottom=lastRowBottom=454 零灰缸;redemptions 1 行同;keys 16 行 >10 阈值自动转连续表,内滚 scrollTop 225 生效、粘性表头偏移 0px;控制台零新增错误。
+
+### 设计审计全量修复 v1 · 2026-12-03
+
+全站静态审计（桌面浅色）后的用户裁决全量落地——按「推荐方案」逐项修复九项。裁决与实现对照：
+
+1. **进度条语义色被皮肤压死（P0 真 bug）**：皮肤 `.codey-console [data-slot='progress-indicator']{background:var(--brand)}` 特异性 (0,2,1) 压过任意变体工具类 `[&_[data-slot=progress-indicator]]:bg-current` (0,1,1)——配额条的 healthy/warning/critical 逻辑一直正确却永不生效，全部渲染朱砂。修复：皮肤规则改 `:where()` 零特异性包裹，品牌色降为默认值，语义覆盖恒赢。教训：**皮肤与工具类交战时，皮肤必须用 :where() 自降身份——特异性战争在 CSS 层不在组件层**。
+2. **keys 状态列「已…」截断（P0）**：根因不是列宽参数（minSize 在非调整型表格被忽略），而是 StatusBadge 的 `truncate` 使溢出内容的 min-content 贡献归零——`table-layout: auto` 协商时该列可被压到任意窄。修复：StatusBadge 新增 `truncate` 可选 prop（默认 true 兼容存量）；状态/到期徽章传 `truncate={false}`，文字不可断行不可截，列宽协商自然保住全词——这就是「保文字设最小宽」的内在实现。实证「已启用」48px 全显 scrollW=clientW。
+3. **定价筛选芯片三缺陷**：①图标 SVG 自带 `<title>` 使可访问名称重复（"OpenAI OpenAI 2"）——芯片内图标 span 补 `aria-hidden`（标签已是可访问名，图标纯装饰）；②计数 `opacity-70` 把对比度 6.1:1 稀释到 2.6:1——去透明度；③「所有供应商」芯片与分节标题同名——分节改题「Vendors/供应商」。回归测试 filter-chips.test.tsx 3 例钉死。
+4. **头像朱砂改中性（双根因）**：①`lib/avatar.ts` 按用户名哈希派生随机饱和 HSL——色环彩票，root 恰好抽到朱红，删除整个哈希机制（用量日志三处直用点同步清理）；②皮肤本身 `avatar-fallback{background:var(--brand-tint)}`——128px 米红巨圆正是此处，改 `--fill-2` 底 `--text-1` 字（亮 5.6:1 / 暗 5.9:1 双达标）。**教训：颜色裁决要搜两条链——数据派生色与皮肤着漆各自独立作案**。
+5. **热力图密度改青阶**：micro.css 热度块内 10 处 `var(--brand)` 全改 `var(--chart-2)`（含图例、hover/sel 描边）——密度是数量不是转化，朱砂在节律视图上尖叫。`--chart-2` 主题自适应（亮 cyan-600/暗 cyan-500），实证 lv4 `rgb(1,196,244)`。
+6. **火花线语义配对**：`summaryCardTone(key)` 语义映射取代数组位序——钱（todayUsage/usage）朱砂 accent-1、量（requests）青 accent-2，靛色 accent-3 从概览绝迹；helper 落 use-dashboard-config.tsx（组件文件禁出非组件导出——react-refresh lint 抓现行）。回归测试 summary-tones.test.ts 2 例。
+7. **圆角统一**：审计原始发现「登录钮 8px」复核为误报（胶囊规则一直在生效）；真实分歧在分段控件——toggle-group 容器 8px 方盒配混角件、视图切换器 10px 盒裹 999px 件。修复：四处分段容器全胶囊化（toggle-group 容器 rounded-full + 融合件端点 rounded-l/r-full、view-mode-toggle、dashboard 两处图表分段）；主页 cg-pub 8px 体系按裁决不动。回归测试 toggle-group.test.tsx 2 例。
+8. **主页垂直留白收紧**：`.cg-pub-section` padding-block 移动 64→40px、桌面 80→48px——节间合计留白 160px+ 收至 80/96px（裁决区间 80-120）。契约测试 section-whitespace.test.ts 3 例直接解析 CSS 钉住合计值域。
+9. **设置表单 quiet-fill（P0 级一致性 bug）**：`FormControl` 用 `'data-slot':'form-control'` 覆写子组件槽位——控制台皮肤的 `[data-slot='input']` 选择器永远够不着表单字段，系统设置全页输入渲染成带框白卡。修复：FormControl 不再覆写 data-slot（仅两个测试引用该槽且都有 input 回退选择器）；实证设置页输入 slot=input、透明边框、fill-1 底 12px 半径。
+
+**验收方式与结果**：门禁全绿——`bun check -b` 1615 文件零类型错误；`bun run test` **3127/3127 全过**（新增 12 例回归：status-badge-truncation 2、filter-chips 3、user-avatar 2、summary-tones 2、toggle-group 2、form-control-slot 1，加 section-whitespace 3 CSS 契约）；`bun run lint` 零 error；`format:check` / `i18n:sync` / `design:check` / `build` 全过。**浏览器实证**（CDP 驱动 headless Chrome，明暗双态）：keys 页进度条 `rgb(95,203,115)` 绿色语义生效、状态徽章全词、头像中性灰；定价芯片 aria-hidden/opacity 1/分节「供应商」/分段胶囊 999px；概览热力图 lv4 cyan、火花线 朱朱青 无靛；设置输入 quiet-fill；主页节距 96px；零控制台错误。五页浅色截图人工复核（final-keys/pricing/dashboard/settings/home.png）。
+
+偏离与边界：审计范围是桌面浅色静态 pass——深色、移动、交互态、空/错/载态未审计；playground 与 market 空态重设计按裁决缓议（独立设计项目）；非 keys 表的状态徽章未批量加 truncate=false（裁决范围外，视觉风险自担）；验证在 headless Chrome 进行，未跑 Safari/Firefox/真实设备。未提交 git——全部改动留在工作区。

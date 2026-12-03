@@ -766,23 +766,23 @@ For commercial licensing, please contact support@quantumnous.com
   }
 
   .cg-uh-cell.lv1 {
-    background: color-mix(in srgb, var(--brand) 28%, transparent);
+    background: color-mix(in srgb, var(--chart-2) 28%, transparent);
   }
 
   .cg-uh-cell.lv2 {
-    background: color-mix(in srgb, var(--brand) 50%, transparent);
+    background: color-mix(in srgb, var(--chart-2) 50%, transparent);
   }
 
   .cg-uh-cell.lv3 {
-    background: color-mix(in srgb, var(--brand) 74%, transparent);
+    background: color-mix(in srgb, var(--chart-2) 74%, transparent);
   }
 
   .cg-uh-cell.lv4 {
-    background: var(--brand);
+    background: var(--chart-2);
   }
 
   .cg-uh-cell:hover {
-    outline: 2px solid color-mix(in srgb, var(--brand) 55%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--chart-2) 55%, transparent);
     outline-offset: 1px;
     z-index: 7; /* lift above siblings or the tooltip is crushed by neighbours */
   }
@@ -797,7 +797,7 @@ For commercial licensing, please contact support@quantumnous.com
   }
 
   .cg-uh-cell.sel {
-    outline: 1.5px solid var(--brand);
+    outline: 1.5px solid var(--chart-2);
     outline-offset: 0.5px;
   }
 
@@ -888,19 +888,19 @@ For commercial licensing, please contact support@quantumnous.com
   }
 
   .cg-uh-legend i.lv1 {
-    background: color-mix(in srgb, var(--brand) 28%, transparent);
+    background: color-mix(in srgb, var(--chart-2) 28%, transparent);
   }
 
   .cg-uh-legend i.lv2 {
-    background: color-mix(in srgb, var(--brand) 50%, transparent);
+    background: color-mix(in srgb, var(--chart-2) 50%, transparent);
   }
 
   .cg-uh-legend i.lv3 {
-    background: color-mix(in srgb, var(--brand) 74%, transparent);
+    background: color-mix(in srgb, var(--chart-2) 74%, transparent);
   }
 
   .cg-uh-legend i.lv4 {
-    background: var(--brand);
+    background: var(--chart-2);
   }
 
   /* ── chart-tabs ──────────────────────────────────────────

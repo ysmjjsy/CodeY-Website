@@ -23,9 +23,11 @@ import { useReducedMotion } from 'motion/react'
  * (design/ui-component/usage-heat.html). Contracts kept verbatim:
  *  - week columns × day rows, Monday first, 16-week window by default;
  *    lead/trail invisible spacers align the grid to whole week columns;
- *  - colour levels are vermilion alpha steps laid out by RANK quartile —
+ *  - colour levels are cyan (--chart-2) alpha steps laid out by RANK quartile —
  *    usage clusters in the upper range, any linear scale would peg half
- *    the days; lv0 is reserved for near-zero days (ratio ≤ 0.005);
+ *    the days; lv0 is reserved for near-zero days (ratio ≤ 0.005).
+ *    Density is quantity, so it paints in the chart quantity hue: red means
+ *    warning elsewhere and must not scream from a neutral rhythm view;
  *  - cells carry no numbers: this is a rhythm view, precision belongs to
  *    chart-tabs' table view (data-honesty ruling);
  *  - three dimensions: daily / weekly (whole column one colour, project

@@ -16,11 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useMemo } from 'react'
-
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
-import { cn } from '@/lib/utils'
+import { getUserAvatarFallback } from '@/lib/avatar'
 
 export type UserAvatarUser = {
   username?: string
@@ -39,7 +36,6 @@ type UserAvatarProps = {
 export function UserAvatar(props: UserAvatarProps) {
   const name = props.user?.username || props.user?.display_name || '?'
   const fallback = props.fallbackText || getUserAvatarFallback(name)
-  const fallbackStyle = useMemo(() => getUserAvatarStyle(name), [name])
 
   return (
     <Avatar className={props.className}>
@@ -49,10 +45,10 @@ export function UserAvatar(props: UserAvatarProps) {
           alt={props.alt || props.user.display_name || name}
         />
       ) : null}
-      <AvatarFallback
-        className={cn('text-white', props.fallbackClassName)}
-        style={fallbackStyle}
-      >
+      {/* Initials stay neutral: hash-derived saturated hues threw random
+          colors — vermilion included — across pages where red is reserved
+          for warnings and conversion. */}
+      <AvatarFallback className={props.fallbackClassName}>
         {fallback}
       </AvatarFallback>
     </Avatar>

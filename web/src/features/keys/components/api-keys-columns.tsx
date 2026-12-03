@@ -124,6 +124,7 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
               label={t(statusConfig.label)}
               variant={statusConfig.variant}
               copyable={false}
+              truncate={false}
               className='-ml-1.5'
             />
           )
@@ -205,6 +206,7 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
                 label={t('Never')}
                 variant='neutral'
                 copyable={false}
+                truncate={false}
                 className='-ml-1.5'
               />
             )

@@ -25,7 +25,10 @@ import { useTranslation } from 'react-i18next'
 import { StaggerContainer, StaggerItem } from '@/components/page-transition'
 import { Button } from '@/components/ui/button'
 import { getUserQuotaDates } from '@/features/dashboard/api'
-import { useSummaryCardsConfig } from '@/features/dashboard/hooks/use-dashboard-config'
+import {
+  summaryCardTone,
+  useSummaryCardsConfig,
+} from '@/features/dashboard/hooks/use-dashboard-config'
 import type { QuotaDataItem } from '@/features/dashboard/types'
 import { useStatus } from '@/hooks/use-status'
 import { getCurrencyLabel, isCurrencyDisplayEnabled } from '@/lib/currency'
@@ -234,16 +237,14 @@ export function SummaryCards() {
     todayUsageDisplay,
     currencyEnabled,
     currencyLabel,
-  }).map((config, index) => {
-    const tones = ['accent-1', 'accent-2', 'accent-3'] as const
-
+  }).map((config) => {
     return {
       key: config.key,
       title: config.title,
       value: config.value,
       desc: config.description,
       icon: config.icon,
-      tone: tones[index] ?? 'accent-3',
+      tone: summaryCardTone(config.key),
       sparkline:
         config.key === 'todayUsage'
           ? sparklineData.usage
