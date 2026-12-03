@@ -17,10 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 /*
- * Landing contracts: one conversion red per page, live market proof
- * ordered cheapest-first, the terminal card carrying this deployment's
- * own origin, and the provider steps ending in an ink button — never a
- * second brand button.
+ * Landing contracts for the restored pre-redesign homepage: the buyer
+ * conversion path is real in both auth states (market entry, wallet or
+ * sign-up gate), the embedded market keeps its full interaction (vendor
+ * chips, search, row → quote dialog), the exchange scene carries exactly
+ * one active route, publishing stays structural ink, and the receipt is
+ * labeled as an example record.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -57,8 +59,18 @@ const PRICING_RESPONSE = {
       model_ratio: 1,
       completion_ratio: 3,
     },
+    {
+      model_name: 'other-vendor-model',
+      vendor_id: 2,
+      quota_type: 0,
+      model_ratio: 3,
+      completion_ratio: 1,
+    },
   ],
-  vendors: [{ id: 1, name: 'CodeGuys', icon: '', description: '' }],
+  vendors: [
+    { id: 1, name: 'Anthropic', icon: '', description: '' },
+    { id: 2, name: 'OpenAI', icon: '', description: '' },
+  ],
   group_ratio: {},
   usable_group: {},
   supported_endpoint: {},
@@ -102,12 +114,25 @@ async function renderLanding(options: { signedIn?: boolean } = {}) {
     ),
   })
   const pricing = createRoute({ getParentRoute: () => root, path: '/pricing' })
-  const dashboard = createRoute({
+  const pricingModel = createRoute({
     getParentRoute: () => root,
-    path: '/dashboard/$section',
+    path: '/pricing/$modelId/',
   })
+  const wallet = createRoute({ getParentRoute: () => root, path: '/wallet' })
+  const myChannels = createRoute({
+    getParentRoute: () => root,
+    path: '/my-channels',
+  })
+  const docs = createRoute({ getParentRoute: () => root, path: '/docs' })
   const router = createRouter({
-    routeTree: root.addChildren([landing, pricing, dashboard]),
+    routeTree: root.addChildren([
+      landing,
+      pricing,
+      pricingModel,
+      wallet,
+      myChannels,
+      docs,
+    ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
   await router.load()
@@ -125,22 +150,55 @@ afterEach(() => {
   useAuthStore.getState().auth.reset()
 })
 
-test('anonymous visitors get exactly one conversion red that opens sign-up', async () => {
+test('the hero market entry is the buyer conversion and links to pricing', async () => {
   await renderLanding()
 
-  // The hero button is the page's one brand-styled conversion action;
-  // the provider section's button carries the structural ink override.
-  const heroButton = screen.getAllByRole('button', { name: 'Get started' })[0]
-  expect(heroButton.className).not.toContain('cg-btn-ink')
-  await userEvent.click(heroButton)
+  const entries = screen.getAllByRole('button', {
+    name: /Enter the model market/,
+  })
+  expect(entries.length).toBeGreaterThan(0)
+  expect(entries[0]).toHaveAttribute('href', '/pricing')
+})
+
+test('guest top-up opens the sign-up gate with the wallet redirect', async () => {
+  await renderLanding()
+
+  await screen.findAllByText('cheap-model')
+  const topup = screen.getAllByRole('button', { name: /Top up credit/ })[0]
+  await userEvent.click(topup)
   expect(useAuthDialogStore.getState().view).toBe('sign-up')
+  expect(useAuthDialogStore.getState().redirectTo).toBe('/wallet')
+})
+
+test('signed-in visitors get the wallet link instead of the gate', async () => {
+  await renderLanding({ signedIn: true })
+
+  await screen.findAllByText('cheap-model')
+  const topups = screen.getAllByRole('button', { name: /Top up credit/ })
+  expect(topups[0]).toHaveAttribute('href', '/wallet')
 })
 
 test('the hero stats reel announces the live model count', async () => {
   await renderLanding()
 
   await screen.findAllByText('cheap-model')
-  expect(screen.getByText('2 models live')).toBeInTheDocument()
+  expect(screen.getByText('3 models live')).toBeInTheDocument()
+})
+
+test('the exchange scene renders its nodes with exactly one active route', async () => {
+  await renderLanding()
+
+  const scene = document.querySelector('.hl-stage')
+  expect(scene).not.toBeNull()
+  expect(within(scene as HTMLElement).getByText('CLAUDE')).toBeInTheDocument()
+  expect(
+    within(scene as HTMLElement).getByText('UNIFIED API')
+  ).toBeInTheDocument()
+  expect(
+    within(scene as HTMLElement).getByText('USAGE LEDGER')
+  ).toBeInTheDocument()
+  const activePaths = document.querySelectorAll('.hl-path.active')
+  expect(activePaths.length).toBe(1)
 })
 
 test('the terminal card carries this origin and a real on-sale model', async () => {
@@ -155,7 +213,7 @@ test('the terminal card carries this origin and a real on-sale model', async () 
   expect(snippet?.textContent).toContain('cheap-model')
 })
 
-test('the market preview lists the cheapest models first and links to pricing', async () => {
+test('the market lists the cheapest models first and links to pricing', async () => {
   await renderLanding()
 
   const cheap = (await screen.findAllByText('cheap-model'))[0]
@@ -170,39 +228,102 @@ test('the market preview lists the cheapest models first and links to pricing', 
   expect(previewLink).toHaveAttribute('href', '/pricing')
 })
 
+test('vendor chips are driven by the live vendor list and narrow the rows', async () => {
+  await renderLanding()
+
+  await screen.findAllByText('cheap-model')
+  const chip = screen.getByRole('button', { name: 'OpenAI' })
+  expect(chip).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.click(chip)
+  expect(chip).toHaveAttribute('aria-pressed', 'true')
+
+  expect(screen.getByText('other-vendor-model')).toBeInTheDocument()
+  expect(screen.queryByText('expensive-model')).not.toBeInTheDocument()
+})
+
+test('searching a term with no matches shows the empty state, clearing restores rows', async () => {
+  await renderLanding()
+
+  await screen.findAllByText('cheap-model')
+  await userEvent.click(screen.getByRole('button', { name: 'Search' }))
+  const input = screen.getByRole('searchbox', {
+    name: 'Search a model or provider',
+  })
+  await userEvent.type(input, 'nothing-matches-this')
+
+  expect(await screen.findByText('No matching models')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(await screen.findAllByText('cheap-model')).not.toHaveLength(0)
+})
+
+test('a market row opens the quote dialog, and its top-up gates guests to sign-up', async () => {
+  await renderLanding()
+
+  const row = (await screen.findAllByText('cheap-model'))[0].closest('tr')
+  expect(row).not.toBeNull()
+  await userEvent.click(row as HTMLElement)
+
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).getByText('Model quote')).toBeInTheDocument()
+  expect(
+    within(dialog).getByText('Sample cost at 20K input / 4K output')
+  ).toBeInTheDocument()
+
+  await userEvent.click(
+    within(dialog).getByRole('button', { name: 'Top up then call' })
+  )
+  expect(useAuthDialogStore.getState().view).toBe('sign-up')
+})
+
 test('the billing receipt is labeled as an example record', async () => {
   await renderLanding()
 
-  expect(await screen.findByText('Example record')).toBeInTheDocument()
-  expect(screen.getByText('This call cost')).toBeInTheDocument()
-})
-
-test('signed-in visitors see the console link and no provider sign-up button', async () => {
-  await renderLanding({ signedIn: true })
-
-  // Button render={<Link>} ships role=button on the anchor, matching
-  // every other Button-link in the app.
+  await screen.findAllByText('cheap-model')
+  const ledger = document.querySelector('.hl-ledger')
+  expect(ledger).not.toBeNull()
   expect(
-    await screen.findByRole('button', { name: 'Console' })
+    within(ledger as HTMLElement).getByText('Example record')
   ).toBeInTheDocument()
   expect(
-    screen.queryByRole('button', { name: 'Get started' })
-  ).not.toBeInTheDocument()
-
-  const providers = screen.getByText('Have a model? Open it for calls.')
-  expect(providers).toBeInTheDocument()
+    within(ledger as HTMLElement).getByText('This call cost')
+  ).toBeInTheDocument()
 })
 
-test('anonymous visitors see the provider ink button, not a second brand button', async () => {
+test('guests see the sign-in guidance inside the wallet card', async () => {
   await renderLanding()
 
-  const providersSection = screen
-    .getByText('Have a model? Open it for calls.')
-    .closest('div')
-  expect(providersSection).not.toBeNull()
-  const inkButton = within(providersSection as HTMLElement).getByRole(
-    'button',
-    { name: 'Get started' }
+  expect(
+    await screen.findByText('Sign in to see your balance and top up for real.')
+  ).toBeInTheDocument()
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Sign in and top up' })
   )
-  expect(inkButton.className).toContain('cg-btn-ink')
+  expect(useAuthDialogStore.getState().view).toBe('sign-up')
+})
+
+test('the provider stepper switches the linked story and listing state', async () => {
+  await renderLanding()
+
+  await userEvent.click(screen.getByRole('button', { name: /Set pricing/ }))
+  expect(screen.getByText('Make every call’s cost clear.')).toBeInTheDocument()
+  expect(screen.getByText('Awaiting review')).toBeInTheDocument()
+})
+
+test('publish actions are structural ink and never brand conversion red', async () => {
+  await renderLanding()
+
+  const publishButtons = screen.getAllByRole('button', {
+    name: /Publish model/,
+  })
+  expect(publishButtons.length).toBeGreaterThan(0)
+  for (const button of publishButtons) {
+    expect(button.className).toContain('cg-btn-ink')
+  }
+})
+
+test('signed-in providers reach my-channels from the publish actions', async () => {
+  await renderLanding({ signedIn: true })
+
+  const publish = screen.getAllByRole('button', { name: /Publish model/ })[0]
+  expect(publish).toHaveAttribute('href', '/my-channels')
 })

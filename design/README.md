@@ -151,3 +151,36 @@ CodeY-Website 所有界面共用的一套设计语言：视觉方向、设计 to
 
 顺带修复两个同域缺陷：**导航标题双重翻译**——`useTopNavLinks` 返回的 title 已是翻译后文案，`public-header.tsx` 又套了一层 `t()`，中文界面下变 `t('主页')` 全键 missing 刷一屏控制台噪音且永远翻译不到；**页脚三键未入 locale**——'CodeGuys product family'/'API docs'/'Quick start' 在代码里 `t()` 但七语言文件都没有（i18n:sync 只比对 en 与其他语言键形，不扫源码使用面，此类缺失结构性漏网）。浏览器实证：胶囊中心命中 A 标签、点击 /market 导航成功、下拉菜单开合与 CodeY 菜单项导航成功、品牌与右侧三按钮命中正常、页脚渲染「API 文档/快速上手」。
 
+
+### 主页复兴设计稿 v1 · 2026-12-03
+
+`design/prototypes/home-revival.html`（单文件，双击即开）：按用户裁决把主页恢复为重新设计前的七节结构（hero+交换场景 / 网关板块 / 模型市场 / 充值与账单 / 供应方步进 / 开发者 / 收尾+三浮层），组件与样式全部出自新设计系统。四项用户裁决落实：①**真实交互不做演示**——访客点充值弹登录引导闸、已登录走真实充值语义（tiered-button 分档 + slide-confirm brand 轨成交），左下演示身份开关仅评审工具；②**交换场景保构图换语言**——三输入→统一入口→账本构图与包流动画保留，删装饰性格网，hairline 信号线 + 朱砂只给激活路由（轮换）与中枢光晕，回执条改票券行；③**首页内嵌市场恢复完整交互**（筛选/搜索/行点详情），接受与 /market 页重叠；④**三端适配是新工作**——浮层 morph 契约（桌面居中/移动底部抽屉同 DOM）、触屏 44px、市场窄端行变卡片（data-th 前缀）、步进器 2×2。每节附 恢复/调整/新增 三轨设计说明卡。CTA 层级裁决：朱砂只给买方转化（进市场/充值），发布模型改墨黑结构色（与生产 cg-btn-ink 同裁决）。
+
+**验收方式与结果**：CDP 驱动 headless Chrome，file:// 直开（`/tmp/cdp-verify/hr-verify.mjs`）——**行为探针 24/24 全过**：渲染完整性（7 节 7 注 5 节点）、SMIL 包 3 条 + 激活路由轮换、胶囊导航命中测试（死亡点击回归契约）、锚点滚动、筛选收窄、空态显隐、行开详情（价格+按量估算）、访客充值闸、身份切换钱包两态、tiered 换算联动、slide-confirm 真拖动成交（余额 200→400）、步进器联动、复制反馈、桌面/移动零横向溢出、深色激活路由用品牌 token、移动端胶囊收进 menu-morph/表格卡片化/hero 单列/场景标签退化/触屏检测、morph 底部抽屉几何（满宽贴底抓握槽）、浮层打开时演示工具让位、零控制台错误；移动搜索放大镜点开过滤 6→1 实证。截图 `/tmp/cdp-verify/shots/final-*.png` 明暗双态人工复核。
+
+验收中发现并修复的缺陷（教训记录）：
+
+1. **`[hidden]` 被 display:flex 压过**：`.hr-mk-empty` 自带 `display:flex`，UA 样式表的 `[hidden]{display:none}` 优先级相同且排前，空态永驻。修复：显式 `.hr-mk-empty[hidden]{display:none}` 并加回归探针。教训：**自定义 display 的元素，hidden 语义必须显式夺回**——这条 proto.css 的 .scrim 已示范（`.scrim[hidden]`），业务样式里容易漏。
+2. **Chrome 把 flex-end 序列化为 flow-end**：morph 断言 `alignItems==='flex-end'` 误报，几何断言（满宽贴底）才是真契约。教训：**对齐断言按序列化后值写宽松的「非默认」判断 + 几何双重证据**，别赌厂商序列化。
+3. **reel 行高锁死 28px 不可参数化**（proto.js 契约注释原话）：首版手写 `.reel-digit` 行高覆盖会破坏滚带对齐——字号嵌进既定行高，不改行高。
+4. **响应式容器纵横比必须锁死 viewBox**：首版 `aspect-ratio: 700/380` 而 SVG 是 `-100 0 900 380`，letterbox 后节点百分比定位全歪——容器比例 = viewBox 比例才能用「(x+100)/900」换算。
+5. **file:// 下 clipboard API 被拒**：navigator.clipboard 抛错，退 execCommand 选区复制才能「双击即开也能复制」。
+6. **验证矩阵的 localStorage 污染**：同一浏览器实例跨用例共享 file:// 源的状态（主题/身份/余额），截图叙事被污染——正式拍摄用 evaluateOnNewDocument 清存储开干净局；断言读取状态要读 PROTO.loadState() 而非界面残影。
+
+未提交 git——设计稿与记录留在工作区待评审。
+
+### 主页复兴生产落地 v1 · 2026-12-03
+
+`web/src` 的主页复兴生产实现：按评审通过的设计稿（home-revival.html）把主页恢复为重新设计前的七节结构与交互，组件与样式全部出自新设计系统——**不是设计稿的照搬，是用生产件重述同一结构**。新建 `styles/home-landing.css`（hl- 前缀页面级样式，@layer components，颜色全语义 token）与九件生产组件：`exchange-scene.tsx`（三输入→统一入口→账本构图保留、格网删除；容器纵横比锁死 SVG viewBox 900/380，节点百分比定位与矢量坐标严丝合缝；SMIL animateMotion 输入包 keyed 按激活路由重挂载重启、输出包一次生成、3800ms 轮换、reduced-motion 全静止）、`hero-section.tsx`（NumberReel 模型数与最低输入价事实带）、`gateway-plate.tsx`（静态 SVG 图版）、`market-section.tsx`（取代 market-preview：全量 quotable 目录 cheapest-first 截六行、vendor chips 只列有模型的供应方按模型数排序、ElasticSearch 复用、行点详情、空态清滤）、`billing-section.tsx`（钱包卡登录态真实余额 formatQuotaWithCurrency / 访客引导语 + 示例回执 dl 账目行）、`providers-section.tsx`（四步步进器 aria-pressed 联动 story + 模型页预览卡）、`developer-section.tsx`（TerminalCard 复用，脚注诚实改写为「本部署与在售模型——只需填入你的 API 密钥」）、`closing-section.tsx`、`model-quote-dialog.tsx`（cg-morph 复用，价格格 + 20K/4K 样本成本 + 「充值后调用」全宽转化钮）；`home-landing.tsx` 重写为组合根。market-preview.tsx 与 billing-receipt.tsx 删除。四项用户裁决逐字落实：访客点充值走真实登录引导闸（redirectTo /wallet），已登录进真实 /wallet——**全页零演示数据**；发布模型按钮统一墨版结构色（cg-btn-ink），朱砂只给买方转化。i18n 新增 70 键 × 7 语言（顺手修复 ru.json footer 三键腐坏——遗留上游残片替换为正规译文）。
+
+**验收方式与结果**：门禁全绿——`bun check -b` 1604 文件零类型错误；`bun run test` **3101/3101 用例全过**（含重写后的 landing.test.tsx 15 例：路由 href/访客闸/登录 href/ cheapest-first/筛选收窄/搜索空态清滤/行开浮层样本成本/回执标签/步进联动/发布按钮墨版）；`bun run lint` 零 error；`bun run format:check` 全绿；`bun run i18n:sync` 干净；`bun run build` exit 0；`bun run design:check` 通过。**浏览器实证**（CDP 驱动 headless Chrome，dev server + 网络层 fixture 注入 7 模型 4 供应方——真机目录为空，截图 `/tmp/hl-verify/shots/`）：**24/24 探针全过**——桌面：五节点/单激活路由/三包、统计带四事实、六行 cheapest-first（deepseek-v4→gpt-5.2-mini→cheap-model）、chips 收窄、搜索→空态→清滤恢复、行点 cg-morph 浮层含详情链、访客充值弹真实登录闸、发布钮全墨版、步进联动 story+状态、终端带本部署 origin 与 cheapest 模型、零横向溢出零控制台错误；深色：激活路由品牌朱砂 `rgb(210,52,31)` 实测着漆；移动 390×844：hero 单列、节点标签退化为图章、市场行变卡片表头隐去、步进 2×2 触达 87px、**报价浮层底部抽屉满宽贴底抓握槽**；桌面明暗与移动截图人工复核符合设计稿。
+
+验收中发现并修复的缺陷（教训记录）：
+
+1. **Tailwind v4 的 translate 独立属性陷阱——cg-morph 底部抽屉浮空半截（存量生产 bug，本批根治）**：移动视口报价浮层 rect.bottom 距视口底 210px。根因三层：①Tailwind v4 的 `-translate-x/y-1/2` 写的是独立 `translate` 属性（值为 `var(--tw-translate-x) var(--tw-translate-y)`），不是 transform——quartz.css 的 cg-morph 规则只重置 `transform: none`，位移原样生效；②源里补 `translate: none` 也没用——样式管线（tailwind/lightningcss）把它降级编译成 `transform: translate3d(0,0,0)`，而 transform 复位不了 translate 属性；③赢法是**把工具自己的变量归零**：`--tw-translate-x: 0; --tw-translate-y: 0`，任何编译模式都有效。此缺陷影响所有 cg-morph 浮层（市场页三个在内），属批二引入的存量 bug，本批修复并对全站移动端用户生效。教训：**覆盖 Tailwind v4 位移工具时，重置 transform 是假动作，必须变量归零**；几何断言（getBoundingClientRect）胜 computed-style 断言——定位元素的 top 即使层叠赢家是 auto 也返回解析后像素值。
+2. **axios 走 XHR 不走 fetch——fixture 注入 silently 无效**：首版验证脚本 wrap window.fetch 注数据，页面照拿空目录。修复：Puppeteer `page.setRequestInterception(true)` + `page.on('request')` 对 /api/pricing 与 /api/status 应答 fixture JSON。教训：**本仓前端 HTTP 栈是 axios/XHR，网络层 Mock 必须在协议层（CDP 拦截），不在 window.fetch 层**。
+3. **format-with-protected-headers 的剥-写-回贴循环一次不收敛**：format:check 反复标记同一批文件而全量 --write 后内容不变。根因：剥头→oxfmt→回贴头的循环在内容位移的文件上非幂等。修法：逐文件手工 Python 循环（剥头→npx oxfmt --write→回贴）直至 format:check exit 0。教训：**收尾阶段的格式修复要跑到 check 真绿为止，一次 --write 不等于收敛**。
+4. **测试环境渲染 i18n 文案的语言陷阱**：CDP 验收脚本按英文文案断言全灭——浏览器 UI 按 locale 检测渲染中文（「没有匹配的模型」非 "No matching models"）。教训重申批三记录：验收脚本选择器按语义 role/位置或 i18n 键，按文案则必须双语宽容。
+5. **场景与图版的文案碰撞**：'CLAUDE' 同时出现在交换场景节点与网关图版 SVG、'Example record' 同时在 hero 回执与账本头——测试断言用 `within(.hl-stage)` / `within(.hl-ledger)` 作用域收窄解决，非产品缺陷。
+
+偏离与边界：嵌入市场的行点详情浮层与 /pricing/$modelId 详情页并存（用户裁决接受重叠）；示例回执的 20K/4K 样本成本按 cheapest 模型实时计算而非固定数字；hero 统计带「最低输入价」随目录真实数据浮动；验证在 headless Chrome 进行，未跑 Safari/Firefox/真实设备；dev server 真实目录为空，fixture 注入只覆盖验收机——生产环境的真实渲染依赖后端真实目录（数据形态已由 pricing API 契约测试覆盖）。未提交 git——全部改动留在工作区。

@@ -17,41 +17,47 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 /*
- * Landing — the onboarding prototype's quiet 落地页 at public density:
- * one display hero with live stats and a real curl card, then market,
- * billing, and provider sections that prove rather than pitch. The
- * tm-* demo apparatus (exchange scene, gateway plate, demo top-up,
- * publish/model modals) is retired; everything here is live or honest
- * sample, and the page spends exactly one conversion red.
+ * Landing — the pre-redesign homepage restored on the new design system,
+ * per the approved draft design/prototypes/home-revival.html. Section
+ * order is the old one: hero with the exchange scene, gateway plate,
+ * embedded market with full interaction, billing, provider journey,
+ * developer, closing. Every interaction is real, never a demo: guests
+ * clicking top-up or publish get the sign-in dialog, signed-in visitors
+ * get /wallet and /my-channels. The page's one conversion red is the
+ * hero's buyer entry; publishing stays structural ink.
  */
-import { Link } from '@tanstack/react-router'
-import { useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useNavigate } from '@tanstack/react-router'
+import { useMemo, useState } from 'react'
 
-import { NumberReel } from '@/components/number-reel'
-import { Button } from '@/components/ui/button'
 import {
   QUOTA_TYPE_VALUES,
   DEFAULT_TOKEN_UNIT,
 } from '@/features/pricing/constants'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { calculateTokenPrice, formatPrice } from '@/features/pricing/lib/price'
+import type { PricingModel } from '@/features/pricing/types'
 import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 
-import { BillingReceipt } from './billing-receipt'
-import { MarketPreview } from './market-preview'
+import { BillingSection } from './billing-section'
+import { ClosingSection } from './closing-section'
+import { DeveloperSection } from './developer-section'
+import { GatewayPlate } from './gateway-plate'
+import { HeroSection } from './hero-section'
+import { MarketSection } from './market-section'
+import { ModelQuoteDialog } from './model-quote-dialog'
 import { ProvidersSection } from './providers-section'
-import { TerminalCard } from './terminal-card'
 
 const SAMPLE_INPUT_TOKENS = 20000
 const SAMPLE_OUTPUT_TOKENS = 4000
 
 export function HomeLanding(props: { isAuthenticated: boolean }) {
-  const { t } = useTranslation()
+  const navigate = useNavigate()
   const openAuthDialog = useAuthDialogStore((state) => state.openAuthDialog)
-  const { models, isLoading, priceRate, usdExchangeRate } = usePricingData()
+  const { models, vendors, isLoading, priceRate, usdExchangeRate } =
+    usePricingData()
+  const [detailModel, setDetailModel] = useState<PricingModel | null>(null)
 
-  // Quotable models cheapest-first: the preview, the hero stat, the
+  // Quotable models cheapest-first: the market rows, the hero stat, the
   // receipt sample, and the terminal model all read from this one list.
   const quotable = useMemo(
     () =>
@@ -93,124 +99,63 @@ export function HomeLanding(props: { isAuthenticated: boolean }) {
     )
   }, [cheapest])
 
-  const handleStart = () => {
-    if (!props.isAuthenticated) {
-      openAuthDialog('sign-up', '/')
+  const handleTopup = () => {
+    if (props.isAuthenticated) {
+      void navigate({ to: '/wallet' })
+    } else {
+      openAuthDialog('sign-up', '/wallet')
     }
   }
 
   return (
     <main className='cg-pub'>
       <section className='cg-pub-section'>
-        <p className='cg-pub-kicker cg-pub-kicker-quiet'>{t('CodeGuys')}</p>
-        <h1 className='cg-pub-display mt-2'>
-          {t('Model access')}
-          <br />
-          {t('and trading platform.')}
-        </h1>
-        <p className='cg-pub-lead mt-4 max-w-xl'>
-          {t(
-            'Providers connect their services and set prices; buyers purchase on demand and call directly; CodeGuys handles billing, records, and settlement.'
-          )}
-        </p>
-        <div className='mt-6 flex flex-wrap items-center gap-3'>
-          {/* The page's one conversion red. Both entries (the capsule
-              nav's and this button) are the same action, per the
-              wireframe ruling. */}
-          {props.isAuthenticated ? (
-            <Button
-              size='lg'
-              render={
-                <Link
-                  to='/dashboard/$section'
-                  params={{ section: 'overview' }}
-                />
-              }
-            >
-              {t('Console')}
-            </Button>
-          ) : (
-            <Button size='lg' onClick={handleStart}>
-              {t('Get started')}
-            </Button>
-          )}
-          <Button size='lg' variant='outline' render={<Link to='/pricing' />}>
-            {t('Enter the model market')}
-          </Button>
-        </div>
-        <div className='cg-pub-stats mt-7'>
-          {models.length > 0 && (
-            <span className='hs'>
-              <NumberReel
-                value={models.length}
-                digits={String(models.length).length}
-                ariaText={t('{{count}} models live', { count: models.length })}
-                className='hs-v'
-              />
-              {t('models live')}
-            </span>
-          )}
-          {cheapestInput && (
-            <span className='hs'>
-              <span className='hs-v'>{cheapestInput}</span>
-              {t('input, from')}
-            </span>
-          )}
-          <span className='hs'>
-            {t('Pay as you go · no subscription lock-in')}
-          </span>
-          <span className='hs'>{t('Every call recorded')}</span>
-        </div>
-        <div className='mt-8'>
-          <TerminalCard model={featuredModel} />
-        </div>
-      </section>
-
-      <section className='cg-pub-section' aria-labelledby='landing-market'>
-        <div className='mb-5'>
-          <p className='cg-pub-kicker cg-pub-kicker-quiet'>
-            01 · {t('Model market')}
-          </p>
-          <h2 id='landing-market' className='cg-pub-title mt-1'>
-            {t('Model market')}
-          </h2>
-        </div>
-        <MarketPreview
-          models={quotable}
-          isLoading={isLoading}
-          priceRate={priceRate ?? 1}
-          usdExchangeRate={usdExchangeRate}
+        <HeroSection
+          isAuthenticated={props.isAuthenticated}
+          modelCount={models.length}
+          cheapestInput={cheapestInput}
         />
       </section>
 
-      <section className='cg-pub-section' aria-labelledby='landing-billing'>
-        <div className='mb-5'>
-          <p className='cg-pub-kicker cg-pub-kicker-quiet'>
-            02 · {t('Credit & billing')}
-          </p>
-          <h2 id='landing-billing' className='cg-pub-title mt-1'>
-            {t('Credit & billing')}
-          </h2>
-        </div>
-        <BillingReceipt
-          model={featuredModel}
-          costUsd={sampleCostUsd}
-          inputTokens={SAMPLE_INPUT_TOKENS}
-          outputTokens={SAMPLE_OUTPUT_TOKENS}
-        />
+      <div className='cg-pub-section'>
+        <GatewayPlate />
+      </div>
+
+      <MarketSection
+        models={quotable}
+        vendors={vendors}
+        isLoading={isLoading}
+        priceRate={priceRate ?? 1}
+        usdExchangeRate={usdExchangeRate}
+        onOpenDetails={setDetailModel}
+      />
+
+      <BillingSection
+        isAuthenticated={props.isAuthenticated}
+        model={featuredModel}
+        costUsd={sampleCostUsd}
+        inputTokens={SAMPLE_INPUT_TOKENS}
+        outputTokens={SAMPLE_OUTPUT_TOKENS}
+      />
+
+      <ProvidersSection isAuthenticated={props.isAuthenticated} />
+
+      <DeveloperSection model={featuredModel} />
+
+      <section className='cg-pub-section'>
+        <ClosingSection isAuthenticated={props.isAuthenticated} />
       </section>
 
-      <section className='cg-pub-section' aria-labelledby='landing-providers'>
-        <div className='mb-5'>
-          <p className='cg-pub-kicker cg-pub-kicker-quiet'>
-            03 · {t('Model providers')}
-          </p>
-          <h2 id='landing-providers' className='cg-pub-title mt-1'>
-            {t('Bring your model')} {t('into the market.')}
-          </h2>
-        </div>
-        <ProvidersSection isAuthenticated={props.isAuthenticated} />
-      </section>
+      <ModelQuoteDialog
+        model={detailModel}
+        open={detailModel !== null}
+        onClose={() => setDetailModel(null)}
+        priceRate={priceRate ?? 1}
+        usdExchangeRate={usdExchangeRate}
+        sampleInputTokens={SAMPLE_INPUT_TOKENS}
+        sampleOutputTokens={SAMPLE_OUTPUT_TOKENS}
+        onTopup={handleTopup}
+      />
     </main>
   )
 }

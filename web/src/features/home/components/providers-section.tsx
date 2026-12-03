@@ -17,16 +17,77 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 /*
- * 提供方 section — the four publish steps as numbered quiet row-cards.
- * The old tm-providers interactive stepper and its publish modal are
- * gone: the steps are information, and the conversion path is the same
- * sign-up as the hero, so the section ends in an ink button instead of
- * spending a second conversion red on the page.
+ * 供应方 — the pre-redesign interactive four-step journey restored
+ * (connect → describe → price → open for calls) with its linked model-
+ * page preview, copy unchanged. Publishing is the real flow, not a modal:
+ * guests get the sign-up dialog, signed-in providers go to /my-channels.
+ * The publish CTA is structural ink, never conversion red — vermilion is
+ * reserved for the page's buyer actions.
  */
+import { Link } from '@tanstack/react-router'
+import { ArrowRight } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { useAuthDialogStore } from '@/stores/auth-dialog-store'
+
+const STEPS = [
+  {
+    key: 'connect',
+    nameKey: 'Connect model',
+    captionKey: 'Link an existing model service',
+    labelKey: 'Start from existing capability',
+    titleKey: 'Bring your model to one call entry.',
+    descKey:
+      'Connect your model service and fill in the interface and capability info. We check availability before publishing so users can reliably find and call it.',
+    stateKey: 'Onboarding config',
+    tagsKey: 'To be filled',
+    priceKey: 'To be configured',
+    statusKey: 'Not yet published',
+  },
+  {
+    key: 'describe',
+    nameKey: 'Describe capability',
+    captionKey: 'Tell users when to choose it',
+    labelKey: 'Make choosing easy',
+    titleKey: 'Say clearly what the model is for.',
+    descKey:
+      'Use concrete scenarios and capability tags to help users decide. Tell them what problem the model solves rather than stacking technical terms.',
+    stateKey: 'Capability intro',
+    tagsKey: 'Docs · Reasoning',
+    priceKey: 'To be configured',
+    statusKey: 'Not yet published',
+  },
+  {
+    key: 'price',
+    nameKey: 'Set pricing',
+    captionKey: 'Define price and unit',
+    labelKey: 'Price before call',
+    titleKey: 'Make every call’s cost clear.',
+    descKey:
+      'Set the price and metering unit, shown clearly on the model page. Actual billing rules follow the platform’s capabilities.',
+    stateKey: 'Billing config',
+    tagsKey: 'Docs · Reasoning',
+    priceKey: 'Set by rule',
+    statusKey: 'Awaiting review',
+  },
+  {
+    key: 'publish',
+    nameKey: 'Open for calls',
+    captionKey: 'Publish to market users',
+    labelKey: 'From capability to service',
+    titleKey: 'Publish to the users who need it.',
+    descKey:
+      'Confirm the interface, intro, and price, then open the model to market users. Track calls and usage records and keep improving it.',
+    stateKey: 'Open for calls',
+    tagsKey: 'Docs · Reasoning',
+    priceKey: 'Price published',
+    statusKey: 'Open for calls',
+  },
+]
 
 interface ProvidersSectionProps {
   isAuthenticated: boolean
@@ -35,65 +96,121 @@ interface ProvidersSectionProps {
 export function ProvidersSection(props: ProvidersSectionProps) {
   const { t } = useTranslation()
   const openAuthDialog = useAuthDialogStore((state) => state.openAuthDialog)
-
-  const steps = [
-    {
-      index: '01',
-      title: t('Link an existing model service'),
-      body: t(
-        'Connect your model service and fill in the interface and capability info. We check availability before publishing so users can reliably find and call it.'
-      ),
-    },
-    {
-      index: '02',
-      title: t('Describe capability'),
-      body: t('Say clearly what the model is for.'),
-    },
-    {
-      index: '03',
-      title: t('Set pricing'),
-      body: t('Make every call’s cost clear.'),
-    },
-    {
-      index: '04',
-      title: t('Open for calls'),
-      body: t('Publish to the users who need it.'),
-    },
-  ]
+  const [active, setActive] = useState(0)
+  const step = STEPS[active]
+  const isOpen = step.statusKey === 'Open for calls'
 
   return (
-    <div>
-      <div className='cg-tray'>
-        {steps.map((step) => (
-          <div key={step.index} className='cg-row-card items-start'>
-            <span className='text-muted-foreground flex-none pt-0.5 text-xs font-semibold tabular-nums'>
-              {step.index}
+    <section
+      id='providers'
+      className='cg-pub-section'
+      aria-labelledby='landing-providers'
+    >
+      <div className='mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-2'>
+        <div>
+          <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+            03 · {t('Model providers')}
+          </p>
+          <h2 id='landing-providers' className='cg-pub-title mt-1'>
+            {t('Bring your model')}
+            <br />
+            {t('into the market.')}
+          </h2>
+        </div>
+        <p className='cg-pub-lead max-w-sm'>
+          {t(
+            'Connect a model, complete its intro and call pricing, and publish it to CodeGuys users. Turn a model into a service that can be bought and called.'
+          )}
+        </p>
+      </div>
+
+      <div className='hl-journey' role='group' aria-label={t('Publish flow')}>
+        {STEPS.map((s, i) => (
+          <button
+            key={s.key}
+            type='button'
+            aria-pressed={i === active}
+            onClick={() => setActive(i)}
+            className='hl-step'
+          >
+            <span className='st-n' aria-hidden='true'>
+              {i + 1}
             </span>
-            <div className='min-w-0'>
-              <strong className='text-sm font-medium'>{step.title}</strong>
-              <p className='text-muted-foreground mt-0.5 text-xs'>
-                {step.body}
-              </p>
-            </div>
-          </div>
+            <span className='st-name'>{t(s.nameKey)}</span>
+            <span className='st-cap'>{t(s.captionKey)}</span>
+          </button>
         ))}
       </div>
-      <div className='mt-5 flex flex-wrap items-center gap-3'>
-        {/* Structural ink, not brand: the page's one conversion red is
-            the hero's Get started. Signed-in visitors don't need this
-            button at all — they already have the console. */}
-        {!props.isAuthenticated && (
-          <Button
-            className='cg-btn-ink'
-            onClick={() => openAuthDialog('sign-up')}
-          >
-            {t('Get started')}
-          </Button>
-        )}
-        <span className='text-muted-foreground text-xs'>
-          {t('Have a model? Open it for calls.')}
-        </span>
+
+      <div className='hl-provider-detail mt-4'>
+        <div className='hl-story'>
+          <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+            {t(step.labelKey)}
+          </p>
+          <h3>{t(step.titleKey)}</h3>
+          <p>{t(step.descKey)}</p>
+          {props.isAuthenticated ? (
+            <Button
+              className='cg-btn-ink hl-story-action'
+              render={<Link to='/my-channels' />}
+            >
+              {t('Publish model')}
+              <ArrowRight aria-hidden='true' />
+            </Button>
+          ) : (
+            <Button
+              className='cg-btn-ink hl-story-action'
+              onClick={() => openAuthDialog('sign-up', '/my-channels')}
+            >
+              {t('Publish model')}
+              <ArrowRight aria-hidden='true' />
+            </Button>
+          )}
+        </div>
+        <div className='hl-listing'>
+          <div className='flex items-center gap-2'>
+            <Badge variant='secondary'>{t('Model page preview')}</Badge>
+            <span className={cn('hl-listing-state', isOpen && 'open')}>
+              {t(step.stateKey)}
+            </span>
+          </div>
+          <div className='hl-listing-model'>
+            <span className='hl-node-glyph hl-mono-x' aria-hidden='true'>
+              Y
+            </span>
+            <div>
+              <h4>{t('Your model')}</h4>
+              <p>{t('Your team · model provider')}</p>
+            </div>
+          </div>
+          <p className='hl-listing-desc'>
+            {active === 0
+              ? t('Use one clear sentence to say what your model solves best.')
+              : t(
+                  'A model service for long-document understanding and professional Q&A.'
+                )}
+          </p>
+          <div className='hl-listing-data'>
+            <div>
+              <span>{t('Capability tags')}</span>
+              <strong>{t(step.tagsKey)}</strong>
+            </div>
+            <div>
+              <span>{t('Call price')}</span>
+              <strong>{t(step.priceKey)}</strong>
+            </div>
+            <div>
+              <span>{t('Open status')}</span>
+              <strong>{t(step.statusKey)}</strong>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+      <p className='text-muted-foreground mt-4 text-xs'>
+        {t(
+          'Publishing permission, pricing rules, revenue share, and settlement follow the official provider agreement.'
+        )}
+      </p>
+    </section>
   )
 }

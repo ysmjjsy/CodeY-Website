@@ -519,6 +519,16 @@ For commercial licensing, please contact support@quantumnous.com
       max-width: 100%;
       max-height: 92dvh;
       transform: none;
+      /* Tailwind v4 writes -translate-x/y-1/2 to the independent `translate`
+         property as `var(--tw-translate-x) var(--tw-translate-y)` — resetting
+         only transform left the dialog floating half its height above the
+         bottom edge on every cg-morph sheet (homepage verification caught
+         it). translate: none alone does not survive: the stylesheet pipeline
+         lowers it to transform, which does NOT reset the translate property.
+         Zeroing the utility's own variables wins in every compile mode. */
+      translate: none;
+      --tw-translate-x: 0;
+      --tw-translate-y: 0;
       border-radius: var(--r-xl) var(--r-xl) 0 0;
       padding: var(--s-2) var(--s-4)
         calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
