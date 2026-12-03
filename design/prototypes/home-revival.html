@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>主页复兴 · 设计稿 · CodeGuys</title>
+<link rel="stylesheet" href="../ui-system/tokens.css">
+<link rel="stylesheet" href="../ui-system/components.css">
+<link rel="stylesheet" href="shared/proto.css">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   home-revival 页私有样式（hr- 前缀，避免与共享层碰撞）
+   原则：恢复旧主页结构/交互，全部换新设计系统语言。
+   每节末尾的 .hr-note 是设计说明（恢复/调整/新增 三轨标注）。
+   ═══════════════════════════════════════════════════════════ */
+
+/* 胶囊导航层级契约（与生产 shell.css 同一条）：wrap 抬到内容行之上，
+   自身点击穿透、胶囊恢复点击——否则 DOM 在后的行内容盖住命中区 */
+.pubnav-wrap { z-index: 1; }
+
+/* 页面节奏：公开密度容器内的分节 */
+.hr-sec { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 12px; }
+.hr-sec-head { display: flex; flex-direction: column; gap: 6px; }
+.hr-kicker {
+  font: var(--type-caption); font-weight: 600; letter-spacing: 0.08em;
+  color: var(--text-3); display: flex; align-items: center; gap: 6px;
+}
+.hr-title { margin: 0; font: var(--type-title-1); font-size: clamp(24px, 3.4vw, 34px); letter-spacing: -0.01em; }
+.hr-lead { margin: 0; font: var(--type-body); font-size: 14.5px; color: var(--text-2); max-width: 560px; line-height: 1.65; }
+.hr-split { display: flex; gap: var(--s-5); align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+.hr-split > div { min-width: 0; }
+.hr-split .hr-lead { max-width: 400px; }
+
+/* 设计说明卡：三轨标注（恢复/调整/新增） */
+.hr-note {
+  display: flex; gap: 9px; align-items: flex-start;
+  padding: 10px 13px;
+  border-radius: var(--r-m);
+  background: var(--fill-1);
+  font: var(--type-caption); font-size: 11.5px; color: var(--text-2);
+  line-height: 1.6;
+}
+.hr-note .icon { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--text-3); }
+.hr-note b { font-weight: 600; color: var(--text-1); }
+.hr-note .hr-tag-r, .hr-note .hr-tag-a, .hr-note .hr-tag-n {
+  display: inline-block; padding: 0 5px; border-radius: 4px;
+  font-weight: 600; font-size: 10px; margin-right: 2px;
+}
+.hr-note .hr-tag-r { background: var(--fill-3); color: var(--text-1); }
+.hr-note .hr-tag-a { background: color-mix(in srgb, var(--link) 16%, transparent); color: var(--link); }
+.hr-note .hr-tag-n { background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--brand-text); }
+
+/* ── HERO ─────────────────────────────────────────────── */
+.hr-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-5); align-items: center; padding-top: clamp(8px, 3vh, 28px); }
+@media (max-width: 1023px) { .hr-hero { grid-template-columns: 1fr; } }
+.hr-hero-copy { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.hr-hero-copy h1 {
+  margin: 0;
+  font: var(--type-display-1);
+  font-size: clamp(34px, 4.6vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.hr-hero-copy h1 .accent { color: var(--text-3); }
+.hr-hero-desc { margin: 0; font: var(--type-body-l); font-size: 15px; color: var(--text-2); max-width: 440px; }
+.hr-hero-ctas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.hr-pub-invite { margin: 2px 0 0; font: var(--type-footnote); color: var(--text-3); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hr-pub-invite a { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; }
+.hr-pub-invite a .icon { width: 12px; height: 12px; }
+
+.hr-live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ok, #3a9e4d);
+  flex: none;
+  animation: hr-pulse 2.4s var(--ease-standard) infinite;
+}
+@keyframes hr-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .hr-live-dot { animation: none; } }
+html[data-motion="reduce"] .hr-live-dot { animation: none; }
+
+/* hero 底部统计条 */
+.hr-stats {
+  display: flex; flex-wrap: wrap; gap: 10px 26px;
+  padding: 14px 2px 0;
+  box-shadow: 0 0.5px 0 var(--border-1) inset;
+  align-items: baseline;
+}
+.hr-stats .hs { display: flex; align-items: baseline; gap: 6px; font: var(--type-footnote); color: var(--text-3); }
+.hr-stats .hs b, .hr-stats .hs .reel-value { font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+/* reel 行高锁死 28px（proto.js 契约），字号嵌进既定行高，不改行高 */
+.hr-stats .reel-value { font-size: 15px; }
+
+/* ── 交换场景（石英语言重译）─────────────────────────────
+   旧构图保留：三输入 → 统一入口 → 账本，中枢印记。
+   删除：装饰性格网平面。Hairline 信号线 + 克制的朱砂包。 */
+.hr-stage {
+  background: var(--bg-group);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.hr-stage-topline {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 16px 0;
+  font: var(--type-caption); letter-spacing: 0.06em; color: var(--text-3);
+}
+.hr-badge-live {
+  display: inline-flex; align-items: center; gap: 5px;
+  font: var(--type-caption); font-weight: 500; letter-spacing: 0;
+  color: var(--text-2);
+  padding: 3px 9px; border-radius: var(--r-full);
+  background: var(--fill-1);
+}
+/* 容器纵横比锁死 viewBox（900×380）：preserveAspectRatio 才能无缝填满，
+   节点的百分比定位才与 SVG 坐标严丝合缝 */
+.hr-scene { position: relative; aspect-ratio: 900 / 380; min-height: 240px; }
+.hr-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* 信号路径：静态发线，激活路由上朱砂 */
+.hr-path { stroke: var(--border-2); stroke-width: 1.2; fill: none; }
+.hr-path.active { stroke: var(--brand); stroke-width: 1.8; }
+.hr-orbit { stroke: var(--border-1); stroke-width: 1; fill: none; }
+.hr-packet-in { fill: var(--brand); }
+.hr-packet-out { fill: var(--text-3); }
+
+/* 节点：无界小托盘，随 SVG 坐标按百分比定位（缩放保持对齐） */
+.hr-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--r-full);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-1);
+  white-space: nowrap;
+}
+.hr-node-glyph {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: var(--type-caption); font-weight: 700; font-size: 11px;
+  flex: none;
+}
+.hr-mono-a { background: color-mix(in srgb, #c76b4a 20%, transparent); color: #b85a38; }
+.hr-mono-o { background: color-mix(in srgb, #3d8f6f 20%, transparent); color: #2e7a5c; }
+.hr-mono-d { background: color-mix(in srgb, #4a6fd4 20%, transparent); color: #3e5fb8; }
+.hr-mono-g { background: color-mix(in srgb, #c99a3a 20%, transparent); color: #a67c22; }
+.hr-mono-x { background: var(--accent); color: var(--on-accent); font-size: 13px; }
+[data-theme="dark"] .hr-mono-a { color: #e89b7d; }
+[data-theme="dark"] .hr-mono-o { color: #6fc7a5; }
+[data-theme="dark"] .hr-mono-d { color: #8fa8ec; }
+[data-theme="dark"] .hr-mono-g { color: #e3bc6d; }
+.hr-node-text { display: flex; flex-direction: column; line-height: 1.25; }
+.hr-node-text b { font: var(--type-caption); font-weight: 600; font-size: 10.5px; letter-spacing: 0.04em; }
+.hr-node-text small { font: var(--type-caption); font-size: 9px; color: var(--text-3); letter-spacing: 0.06em; }
+@media (max-width: 560px) {
+  .hr-node { padding: 4px; gap: 0; }
+  .hr-node-text { display: none; } /* 窄端退化：只留图记，标签由图例承担 */
+  .hr-node-glyph { width: 22px; height: 22px; }
+}
+
+/* 中枢：印记方块 + 呼吸光晕 + 坐标注记 */
+.hr-core {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid; place-items: center;
+}
+.hr-core-aura {
+  position: absolute;
+  width: 130px; height: 130px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--brand) 20%, transparent), transparent);
+  animation: hr-aura 3.8s var(--ease-standard) infinite;
+}
+@keyframes hr-aura { 50% { transform: scale(1.14); opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .hr-core-aura { animation: none; } }
+html[data-motion="reduce"] .hr-core-aura { animation: none; }
+.hr-core-hex {
+  position: relative;
+  width: 62px; height: 62px;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  box-shadow: var(--shadow-2);
+}
+.hr-core-hex img { width: 22px; height: 22px; border-radius: 6px; }
+.hr-core-hex span { font-size: 8px; font-weight: 700; letter-spacing: 0.14em; }
+.hr-core-coord {
+  position: absolute;
+  font: var(--type-caption); font-size: 9px; letter-spacing: 0.1em;
+  color: var(--text-3); white-space: nowrap;
+}
+.hr-core-coord.top { bottom: calc(100% + 34px); }
+.hr-core-coord.bot { top: calc(100% + 34px); }
+@media (max-width: 560px) {
+  .hr-core-hex { width: 52px; height: 52px; border-radius: 15px; }
+  .hr-core-coord { display: none; }
+  .hr-core-aura { width: 100px; height: 100px; }
+}
+
+/* 读数条：左下角，激活路由的实时回声 */
+.hr-readout {
+  position: absolute;
+  left: 14px; bottom: 12px;
+  display: flex; align-items: center; gap: 7px;
+  font: var(--type-caption); font-weight: 500; letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+.hr-readout .tokens { color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* 回执条：票券行，贴在场景 tray 内底部 */
+.hr-receipt {
+  display: flex; align-items: center; gap: 10px;
+  margin: 0 12px 12px;
+  padding: 9px 12px;
+  border-radius: var(--r-m);
+  background: var(--bg-content);
+  font: var(--type-footnote);
+}
+.hr-receipt .rc-check {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--ok-tint); color: var(--ok-text);
+  display: grid; place-items: center; flex: none;
+}
+.hr-receipt .rc-check .icon { width: 12px; height: 12px; }
+.hr-receipt .rc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hr-receipt .rc-body > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-receipt .rc-label { font: var(--type-caption); font-size: 10px; color: var(--text-3); letter-spacing: 0.06em; }
+.hr-receipt .rc-status {
+  font: var(--type-caption); font-weight: 600; letter-spacing: 0.05em;
+  color: var(--text-3); flex: none;
+}
+
+/* ── 网关板块 ─────────────────────────────────────────── */
+.hr-plate {
+  background: var(--bg-group);
+  border-radius: var(--r-xl);
+  padding: clamp(20px, 4vw, 40px);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--s-5);
+  align-items: center;
+}
+@media (max-width: 900px) { .hr-plate { grid-template-columns: 1fr; } }
+.hr-plate-copy { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.hr-plate-copy h2 { margin: 0; font: var(--type-title-1); font-size: clamp(22px, 3vw, 30px); }
+.hr-plate-copy p { margin: 0; font: var(--type-body); font-size: 14px; color: var(--text-2); line-height: 1.65; max-width: 400px; }
+.hr-plate-meta { display: flex; gap: 14px; margin-top: 4px; font: var(--type-footnote); color: var(--text-3); }
+.hr-plate-meta span { display: flex; align-items: center; gap: 5px; }
+.hr-plate-meta .icon { width: 13px; height: 13px; color: var(--ok-text); }
+.hr-plate-figure { min-width: 0; }
+.hr-plate-figure svg { width: 100%; height: auto; display: block; }
+.hr-pf-line { stroke: var(--border-2); stroke-width: 1.2; fill: none; }
+.hr-pf-chip { fill: var(--bg-raised); stroke: var(--border-1); stroke-width: 1; }
+.hr-pf-text { font: 600 9px var(--font-sans); letter-spacing: 0.05em; fill: var(--text-2); }
+.hr-pf-sub { font: 400 7.5px var(--font-sans); letter-spacing: 0.06em; fill: var(--text-3); }
+.hr-pf-brand { fill: var(--brand); }
+
+/* ── 市场 ─────────────────────────────────────────────── */
+.hr-mk-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hr-mk-toolbar .mtags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.hr-mk-toolbar .es-box { margin-left: auto; }
+@media (max-width: 767px) {
+  /* 手机端保持放大镜→胶囊的微交互原型（不强迫展开成空壳）；
+     触屏档 proto.css 已接管 44px 高与宽度 */
+  .hr-mk-toolbar .es-box { margin-left: 0; }
+}
+.hr-mk-table-wrap {
+  background: var(--bg-group);
+  border-radius: var(--r-l);
+  padding: 6px;
+}
+.hr-mk-table { width: 100%; border-collapse: collapse; }
+.hr-mk-table th {
+  text-align: left;
+  font: var(--type-caption); font-weight: 500; color: var(--text-3);
+  padding: 8px 12px;
+}
+.hr-mk-table th.num, .hr-mk-table td.num { text-align: right; }
+.hr-mk-table td {
+  padding: 4px 12px;
+  font: var(--type-body);
+}
+.hr-mk-table tbody tr {
+  cursor: pointer;
+  border-radius: var(--r-m);
+  transition: background var(--dur-instant);
+}
+.hr-mk-table tbody tr:hover, .hr-mk-table tbody tr:focus-visible { background: var(--bg-content); }
+.hr-mk-table tbody tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.hr-mk-table tbody td { border-top: 0.5px solid var(--border-1); height: 52px; }
+.hr-mk-model { display: flex; align-items: center; gap: 10px; }
+.hr-mk-model .hr-node-glyph { width: 28px; height: 28px; font-size: 12px; }
+.hr-mk-model .mm-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.hr-mk-model .mm-text b { font: var(--type-body-strong); }
+.hr-mk-model .mm-text span { font: var(--type-caption); color: var(--text-3); }
+.hr-mk-table .price { font-variant-numeric: tabular-nums; font-weight: 500; }
+.hr-mk-table .price small { font: var(--type-caption); color: var(--text-3); font-weight: 400; }
+.hr-mk-rowcta { display: inline-flex; align-items: center; gap: 3px; font: var(--type-footnote); font-weight: 500; color: var(--link); white-space: nowrap; }
+.hr-mk-rowcta .icon { width: 13px; height: 13px; }
+.hr-mk-empty { padding: 30px 12px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+/* UA 的 [hidden] 只是 display:none 普通优先级，会被上面的 display:flex 压过——显式夺回 */
+.hr-mk-empty[hidden] { display: none; }
+/* 窄端：表头隐藏，行变卡片 */
+@media (max-width: 767px) {
+  .hr-mk-table thead { display: none; }
+  .hr-mk-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 8px 4px; }
+  .hr-mk-table tbody td { border: none; height: auto; padding: 2px 8px; }
+  .hr-mk-table td.td-model { flex: 1 1 100%; }
+  .hr-mk-table td.num::before { content: attr(data-th); font: var(--type-caption); color: var(--text-3); margin-right: 5px; }
+  .hr-mk-table td.td-act { margin-left: auto; }
+}
+.hr-mk-caption { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font: var(--type-footnote); color: var(--text-3); }
+.hr-mk-caption .dotline { display: flex; align-items: center; gap: 6px; }
+.hr-mk-caption a { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; margin-left: auto; }
+.hr-mk-caption a .icon { width: 12px; height: 12px; }
+
+/* ── 充值与账单 ───────────────────────────────────────── */
+.hr-billing-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-4); align-items: stretch; }
+@media (max-width: 900px) { .hr-billing-grid { grid-template-columns: 1fr; } }
+.hr-wallet {
+  background: var(--bg-group);
+  border-radius: var(--r-xl);
+  padding: var(--s-4);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.hr-wallet-head { display: flex; align-items: center; gap: 8px; font: var(--type-body-strong); }
+.hr-wallet-head .icon { width: 16px; height: 16px; color: var(--text-2); }
+.hr-wallet-head .tag { margin-left: auto; pointer-events: none; }
+.hr-wallet-balance { display: flex; align-items: baseline; gap: 6px; }
+.hr-wallet-balance .cur { font: var(--type-title-3); color: var(--text-2); }
+.hr-wallet-balance .reel-value { font-size: 24px; }
+.hr-wallet-balance .cents { font: var(--type-title-3); color: var(--text-1); font-variant-numeric: tabular-nums; }
+.hr-wallet-note { margin: 0; font: var(--type-footnote); color: var(--text-3); line-height: 1.6; }
+.hr-wallet .btn { align-self: flex-start; margin-top: auto; }
+.hr-wallet-guest { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: center; padding: 8px 0; }
+.hr-wallet-guest p { margin: 0; font: var(--type-footnote); color: var(--text-2); }
+
+.hr-ledger {
+  background: var(--bg-group);
+  border-radius: var(--r-xl);
+  padding: var(--s-4);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.hr-ledger-head { display: flex; align-items: baseline; gap: 8px; }
+.hr-ledger-head h3 { margin: 0; font: var(--type-body-strong); flex: 1; }
+.hr-ledger-head span { font: var(--type-caption); color: var(--text-3); }
+.hr-ledger dl { margin: 0; display: flex; flex-direction: column; }
+.hr-ledger dl > div {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 7px 0;
+  box-shadow: 0 0.5px 0 var(--border-1);
+}
+.hr-ledger dl > div:last-of-type { box-shadow: none; }
+.hr-ledger dt { font: var(--type-footnote); color: var(--text-3); }
+.hr-ledger dd { margin: 0 0 0 auto; font: var(--type-body-strong); font-variant-numeric: tabular-nums; }
+.hr-ledger .lg-total dd { font: var(--type-title-3); font-size: 16px; }
+.hr-ledger-foot { display: flex; align-items: center; gap: 7px; font: var(--type-caption); color: var(--text-3); margin-top: auto; }
+.hr-ledger-foot .rc-check {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--ok-tint); color: var(--ok-text);
+  display: grid; place-items: center; flex: none;
+}
+.hr-ledger-foot .rc-check .icon { width: 11px; height: 11px; }
+
+/* ── 供应方旅程 ───────────────────────────────────────── */
+.hr-journey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 767px) { .hr-journey { grid-template-columns: repeat(2, 1fr); } }
+.hr-step {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 12px 14px;
+  border: none; border-radius: var(--r-m);
+  background: var(--bg-group);
+  cursor: pointer; text-align: left;
+  transition: background var(--dur-instant), box-shadow var(--dur-instant), transform var(--spring-press);
+  min-height: 44px;
+}
+.hr-step:hover { background: var(--fill-1); }
+.hr-step:active { transform: scale(0.98); }
+.hr-step .st-n {
+  width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: var(--type-caption); font-weight: 600; font-size: 10px;
+  background: var(--fill-2); color: var(--text-2);
+  margin-bottom: 2px;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.hr-step .st-name { font: var(--type-body-strong); }
+.hr-step .st-cap { font: var(--type-caption); color: var(--text-3); }
+.hr-step[aria-pressed="true"] { background: var(--bg-raised); box-shadow: var(--shadow-control); }
+.hr-step[aria-pressed="true"] .st-n { background: var(--accent); color: var(--on-accent); }
+
+.hr-provider-detail { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-4); align-items: stretch; }
+@media (max-width: 900px) { .hr-provider-detail { grid-template-columns: 1fr; } }
+.hr-story { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 6px 2px; }
+.hr-story h3 { margin: 0; font: var(--type-title-2); font-size: clamp(19px, 2.4vw, 24px); }
+.hr-story p { margin: 0; font: var(--type-body); font-size: 14px; color: var(--text-2); line-height: 1.65; max-width: 420px; }
+.hr-story .btn { margin-top: 6px; }
+
+.hr-listing {
+  background: var(--bg-group);
+  border-radius: var(--r-xl);
+  padding: var(--s-4);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.hr-listing-top { display: flex; align-items: center; gap: 8px; }
+.hr-listing-top .tag { pointer-events: none; }
+.hr-listing-state { margin-left: auto; font: var(--type-caption); font-weight: 600; color: var(--warn-text); letter-spacing: 0.02em; }
+.hr-listing-state.open { color: var(--ok-text); }
+.hr-listing-model { display: flex; align-items: center; gap: 10px; }
+.hr-listing-model .hr-node-glyph { width: 34px; height: 34px; font-size: 14px; border-radius: 10px; }
+.hr-listing-model h4 { margin: 0; font: var(--type-headline); }
+.hr-listing-model p { margin: 0; font: var(--type-caption); color: var(--text-3); }
+.hr-listing-desc { margin: 0; font: var(--type-footnote); color: var(--text-2); line-height: 1.6; }
+.hr-listing-data { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: auto; }
+.hr-listing-data > div {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 10px; border-radius: var(--r-s);
+  background: var(--bg-content);
+}
+.hr-listing-data span { font: var(--type-caption); font-size: 10px; color: var(--text-3); }
+.hr-listing-data strong { font: var(--type-footnote); font-weight: 600; }
+.hr-provider-note { margin: 0; font: var(--type-caption); color: var(--text-3); }
+
+/* ── 开发者 ───────────────────────────────────────────── */
+.hr-dev-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-5); align-items: center; }
+@media (max-width: 900px) { .hr-dev-grid { grid-template-columns: 1fr; } }
+.hr-dev-copy { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.hr-dev-copy h2 { margin: 0; font: var(--type-title-1); font-size: clamp(22px, 3vw, 30px); }
+.hr-dev-copy p { margin: 0; font: var(--type-body); font-size: 14px; color: var(--text-2); line-height: 1.65; max-width: 400px; }
+.hr-inline-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: none; background: none; padding: 0;
+  font: var(--type-body-strong); color: var(--link);
+  cursor: pointer;
+}
+.hr-inline-link .icon { width: 13px; height: 13px; }
+.hr-code-foot { display: flex; align-items: center; gap: 6px; padding: 0 14px 10px; font: var(--type-caption); opacity: 0.6; }
+
+/* ── 收尾 ─────────────────────────────────────────────── */
+.hr-closing {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 16px;
+  padding: clamp(28px, 6vh, 56px) 0 clamp(12px, 3vh, 24px);
+}
+.hr-closing h2 { margin: 0; font: var(--type-display-2); font-size: clamp(26px, 4vw, 40px); letter-spacing: -0.01em; }
+.hr-closing .hr-kicker { justify-content: center; }
+.hr-closing-ctas { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* ── 浮层内部件 ───────────────────────────────────────── */
+.hr-gate { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 10px 4px; }
+.hr-gate .gate-icon {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--fill-1); color: var(--text-2);
+  display: grid; place-items: center;
+}
+.hr-gate .gate-icon .icon { width: 20px; height: 20px; }
+.hr-gate h3 { margin: 0; font: var(--type-title-3); }
+.hr-gate p { margin: 0; font: var(--type-footnote); color: var(--text-2); max-width: 320px; line-height: 1.6; }
+.hr-gate .btn { margin-top: 4px; }
+.hr-gate .gate-sub { background: none; border: none; padding: 4px; font: var(--type-footnote); color: var(--link); cursor: pointer; }
+
+.hr-topup-balance { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; border-radius: var(--r-m); background: var(--fill-1); }
+.hr-topup-balance span { font: var(--type-footnote); color: var(--text-3); }
+.hr-topup-balance strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.hr-topup-row { display: flex; align-items: center; gap: 10px; }
+.hr-topup-row .tier-btn { flex: 1; justify-content: space-between; }
+.hr-conversion { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: var(--r-m); background: var(--bg-group); }
+.hr-conversion .cv-line { display: flex; align-items: baseline; gap: 8px; font: var(--type-footnote); color: var(--text-3); }
+.hr-conversion .cv-line strong { margin-left: auto; font: var(--type-body-strong); color: var(--text-1); font-variant-numeric: tabular-nums; }
+.hr-conversion p { margin: 0; font: var(--type-caption); color: var(--text-3); line-height: 1.55; }
+.hr-modal-footnote { margin: 0; font: var(--type-caption); color: var(--text-3); }
+
+.hr-detail-head { display: flex; align-items: center; gap: 10px; }
+.hr-detail-head .hr-node-glyph { width: 38px; height: 38px; font-size: 15px; border-radius: 12px; }
+.hr-detail-head .dh-text { min-width: 0; }
+.hr-detail-head h3 { margin: 0; font: var(--type-title-3); }
+.hr-detail-head p { margin: 0; font: var(--type-caption); color: var(--text-3); }
+.hr-detail-desc { margin: 0; font: var(--type-body); color: var(--text-2); line-height: 1.6; }
+.hr-price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hr-price-grid > div {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px; border-radius: var(--r-m);
+  background: var(--fill-1);
+}
+.hr-price-grid span { font: var(--type-caption); color: var(--text-3); }
+.hr-price-grid strong { font: var(--type-title-3); font-size: 16px; font-variant-numeric: tabular-nums; }
+.hr-price-grid strong small { font: var(--type-caption); color: var(--text-3); font-weight: 400; }
+.hr-sample-cost { display: flex; align-items: baseline; gap: 8px; font: var(--type-footnote); color: var(--text-2); padding: 0 2px; }
+.hr-sample-cost b { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.hr-pub-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.hr-pub-steps li {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 12px; border-radius: var(--r-m);
+  background: var(--fill-1);
+}
+.hr-pub-steps .ps-n {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent);
+  font: var(--type-caption); font-weight: 600;
+}
+.hr-pub-steps h4 { margin: 0; font: var(--type-body-strong); }
+.hr-pub-steps p { margin: 2px 0 0; font: var(--type-caption); color: var(--text-2); line-height: 1.55; }
+
+/* ── 身份切换演示控件（设计稿工具，非产品 UI）───────────── */
+.hr-state-pill {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: 14px;
+  z-index: var(--z-tooltip);
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 12px 5px 12px;
+  border-radius: var(--r-full);
+  background: var(--glass-thick);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--shadow-2), var(--glass-edge);
+  font: var(--type-caption); color: var(--text-3);
+}
+.hr-state-pill b { color: var(--text-1); font-weight: 600; }
+@media (max-width: 767px) {
+  .hr-state-pill { bottom: calc(58px + env(safe-area-inset-bottom, 0px) + 10px); left: 10px; }
+}
+/* 浮层打开时演示工具让位：它们是评审工具不是产品 UI，不能盖住底部抽屉的滑轨 */
+body:has(.scrim.on) .demo-pill,
+body:has(.scrim.on) .hr-state-pill { display: none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <a class="crumb" href="index.html" style="color:inherit;text-decoration:none">
+      <img src="../ui-system/media/codeguys-mark.png" alt="" width="24" height="24" style="border-radius:7px">
+      <b>CodeGuys</b>
+    </a>
+    <nav class="pubnav-wrap" aria-label="公开站导航">
+      <div class="pubnav">
+        <button class="pn-link" data-goto="market">模型市场</button>
+        <button class="pn-link" data-goto="providers">供应方</button>
+        <button class="pn-link" data-goto="developers">开发者</button>
+        <button class="btn ghost s" data-dead style="margin-left:4px">登录</button>
+        <button class="btn brand s" data-goto="market">开始使用</button>
+      </div>
+    </nav>
+    <span class="spacer"></span>
+    <span class="tag" style="pointer-events:none">设计稿 · 评审用</span>
+    <div class="mm-wrap" id="pub-mm-wrap" style="display:none">
+      <button class="mm-btn" id="pub-mm-btn" aria-expanded="false" aria-label="展开导航菜单">
+        <svg class="mm-icon" viewBox="0 0 18 18" aria-hidden="true">
+          <line class="mm-line top" x1="2" y1="4" x2="16" y2="4"></line>
+          <line class="mm-line mid" x1="2" y1="9" x2="16" y2="9"></line>
+          <line class="mm-line bot" x1="2" y1="14" x2="16" y2="14"></line>
+        </svg>
+      </button>
+      <div class="mm-menu" id="pub-mm-menu" hidden>
+        <button class="mm-item" data-goto="market"><span class="dot"></span>模型市场</button>
+        <button class="mm-item" data-goto="providers"><span class="dot"></span>供应方</button>
+        <button class="mm-item" data-goto="developers"><span class="dot"></span>开发者</button>
+        <button class="mm-item" data-dead><span class="dot"></span>登录</button>
+        <button class="mm-item" data-goto="market"><span class="dot"></span>开始使用</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage public" id="stage">
+    <div class="stage-inner">
+
+      <!-- ══ 1 · HERO ══════════════════════════════════════ -->
+      <section class="hr-hero" id="hero">
+        <div class="hr-hero-copy">
+          <p class="hr-kicker"><span class="hr-live-dot"></span>CODEGUYS</p>
+          <h1>模型接入<br><span class="accent">与计量交易平台</span></h1>
+          <p class="hr-hero-desc">供应方接入服务、自主定价；调用方按需购买、直接调用；CodeGuys 负责计量、记账与结算。</p>
+          <div class="hr-hero-ctas">
+            <button class="btn brand l" data-goto="market">进入模型市场<i data-i="arrow-up" style="transform:rotate(90deg);width:16px;height:16px"></i></button>
+            <button class="btn l" id="hero-topup"><i data-i="wallet" style="width:16px;height:16px"></i>充值余额</button>
+          </div>
+          <p class="hr-pub-invite">有模型想上架？<a href="#providers" data-goto="providers">发布到 CodeGuys<i data-i="arrow-up" style="transform:rotate(90deg)"></i></a></p>
+        </div>
+
+        <!-- 交换场景：石英重译。构图保留（三输入→统一入口→账本），
+             删除装饰性格网；hairline 信号 + 克制朱砂包 + 中枢印记 -->
+        <div class="hr-stage" aria-label="token 交换示意">
+          <div class="hr-stage-topline">
+            <span>TOKEN EXCHANGE / 001</span>
+            <span class="hr-badge-live"><span class="hr-live-dot"></span>动态演示</span>
+          </div>
+          <div class="hr-scene" id="scene">
+            <svg class="hr-map" viewBox="-100 0 900 380" fill="none" aria-hidden="true">
+              <ellipse class="hr-orbit" cx="350" cy="150" rx="138" ry="50" transform="rotate(-22 350 150)" />
+              <ellipse class="hr-orbit" cx="350" cy="150" rx="153" ry="63" transform="rotate(32 350 150)" />
+              <g id="routes-in">
+                <path class="hr-path" data-route="0" d="M85 75 266 129 316 142" />
+                <path class="hr-path" data-route="1" d="M55 182 247 162 314 151" />
+                <path class="hr-path" data-route="2" d="M98 284 275 196 324 165" />
+              </g>
+              <path class="hr-path" d="M385 144 455 110 650 92" />
+              <path class="hr-path" d="M385 157 475 196 645 226" />
+              <g id="packets" aria-hidden="true"></g>
+            </svg>
+            <!-- 节点：坐标 = (svg x + 100) / 900,(svg y) / 380 的百分比，随场景缩放对齐 -->
+            <div class="hr-node" style="left:20.6%;top:19.7%">
+              <span class="hr-node-glyph hr-mono-a">C</span>
+              <span class="hr-node-text"><b>CLAUDE</b><small>MODEL INPUT</small></span>
+            </div>
+            <div class="hr-node" style="left:17.2%;top:47.9%">
+              <span class="hr-node-glyph hr-mono-o">O</span>
+              <span class="hr-node-text"><b>OPENAI</b><small>MODEL INPUT</small></span>
+            </div>
+            <div class="hr-node" style="left:22%;top:74.7%">
+              <span class="hr-node-glyph hr-mono-d">D</span>
+              <span class="hr-node-text"><b>DEEPSEEK</b><small>MODEL INPUT</small></span>
+            </div>
+            <div class="hr-node" style="left:83.3%;top:24.2%">
+              <span class="hr-node-glyph hr-mono-x">↗</span>
+              <span class="hr-node-text"><b>UNIFIED API</b><small>ONE ENDPOINT</small></span>
+            </div>
+            <div class="hr-node" style="left:82.8%;top:59.5%">
+              <span class="hr-node-glyph hr-mono-x">Σ</span>
+              <span class="hr-node-text"><b>USAGE LEDGER</b><small>EVERY CALL TRACKED</small></span>
+            </div>
+            <div class="hr-core" style="left:50%;top:39.5%">
+              <div class="hr-core-aura"></div>
+              <div class="hr-core-hex">
+                <img src="../ui-system/media/codeguys-mark.png" alt="">
+                <span>CODEGUYS</span>
+              </div>
+              <span class="hr-core-coord top">CG / EXCHANGE</span>
+              <span class="hr-core-coord bot">TOKENS IN MOTION</span>
+            </div>
+            <div class="hr-readout">
+              <span class="hr-live-dot"></span>
+              <span id="readout-model">CLAUDE / CONNECTED</span>
+              <span class="tokens">20K → 4K</span>
+            </div>
+          </div>
+          <div class="hr-receipt">
+            <span class="rc-check"><i data-i="check"></i></span>
+            <span class="rc-body">
+              <span class="rc-label">CALL RECEIPT / 调用回执</span>
+              <span>请求完成，费用已计入用量记录</span>
+            </span>
+            <span class="rc-status">DEMO · RECORDED</span>
+          </div>
+        </div>
+
+        <div class="hr-stats" style="grid-column: 1 / -1">
+          <span class="hs"><span class="reel-value" id="reel-models">6</span><span>个模型在售（示例）</span></span>
+          <span class="hs"><b>¥0.40 / 1M</b><span>输入价起</span></span>
+          <span class="hs"><span>随用随付 · 无订阅绑架</span></span>
+          <span class="hs"><span>每次调用都记账</span></span>
+        </div>
+      </section>
+      <div class="hr-note">
+        <i data-i="info"></i>
+        <span><span class="hr-tag-r">恢复</span><b>旧 hero 全部内容</b>：标题双行、描述、进入市集主按钮 + 充值次按钮、供应方邀请行、统计条、交换场景。
+        <span class="hr-tag-a">调整</span>交换场景石英化：删装饰性格网与坐标刻度，信号线改 hairline，朱砂只给激活路由与中枢光晕；节点改无界圆角托盘；回执条改票券行。
+        <span class="hr-tag-a">调整</span>生产数据为实：模型数、最低价、读数都读真实报价接口（此处为示例数据）。</span>
+      </div>
+
+      <!-- ══ 2 · 网关板块 ═══════════════════════════════════ -->
+      <section class="hr-plate" aria-labelledby="hr-plate-title">
+        <div class="hr-plate-copy">
+          <p class="hr-kicker">CODEGUYS · 统一 API 网关</p>
+          <h2 id="hr-plate-title">一个协议，接通所有供应方</h2>
+          <p>CodeGuys 是模型 token 的市集。并排比较供应方与价格，一次充值，全部通过同一个 API 调用。</p>
+          <div class="hr-plate-meta">
+            <span><i data-i="check"></i>每次调用都记账</span>
+            <span><i data-i="check"></i>完整账本</span>
+          </div>
+        </div>
+        <div class="hr-plate-figure" aria-hidden="true">
+          <svg viewBox="0 0 460 150">
+            <path class="hr-pf-line" d="M92 32 170 62 196 68" />
+            <path class="hr-pf-line" d="M92 75 168 74 196 74" />
+            <path class="hr-pf-line" d="M92 118 172 88 196 80" />
+            <path class="hr-pf-line" d="M264 74 330 74 356 74" />
+            <rect class="hr-pf-chip" x="16" y="18" width="76" height="28" rx="14" />
+            <rect class="hr-pf-chip" x="16" y="61" width="76" height="28" rx="14" />
+            <rect class="hr-pf-chip" x="16" y="104" width="76" height="28" rx="14" />
+            <text class="hr-pf-text" x="54" y="32" text-anchor="middle">CLAUDE</text>
+            <text class="hr-pf-text" x="54" y="75" text-anchor="middle">OPENAI</text>
+            <text class="hr-pf-text" x="54" y="118" text-anchor="middle">DEEPSEEK</text>
+            <rect class="hr-pf-chip" x="196" y="56" width="68" height="38" rx="12" />
+            <circle class="hr-pf-brand" cx="209" cy="75" r="3" />
+            <text class="hr-pf-text" x="222" y="72" text-anchor="left">/v1</text>
+            <text class="hr-pf-sub" x="222" y="83" text-anchor="left">ONE ENDPOINT</text>
+            <rect class="hr-pf-chip" x="356" y="56" width="88" height="38" rx="12" />
+            <text class="hr-pf-text" x="400" y="72" text-anchor="middle">USAGE LEDGER</text>
+            <text class="hr-pf-sub" x="400" y="83" text-anchor="middle">EVERY CALL TRACKED</text>
+          </svg>
+        </div>
+      </section>
+      <div class="hr-note">
+        <i data-i="info"></i>
+        <span><span class="hr-tag-r">恢复</span>旧网关板块的<b>文案与 meta 行</b>一字未改。
+        <span class="hr-tag-a">调整</span>旧设计的大尺寸背景插图不可复用（新规范不要装饰性大图）；改以「交换构图的静态发线小图」承担同样的语义：三供应方汇入单一端点、落到账本。</span>
+      </div>
+
+      <!-- ══ 3 · 模型市场 ═══════════════════════════════════ -->
+      <section class="hr-sec" id="market" aria-labelledby="hr-mk-title">
+        <div class="hr-split">
+          <div class="hr-sec-head">
+            <p class="hr-kicker">01 · 模型市场</p>
+            <h2 class="hr-title" id="hr-mk-title">为下一次调用<br>选对模型</h2>
+          </div>
+          <p class="hr-lead">比较模型能力、供应方与调用价格，把余额花在适合这项工作的能力上。</p>
+        </div>
+        <div class="hr-mk-toolbar">
+          <div class="mtags" id="mk-filters" role="group" aria-label="按供应方筛选">
+            <button class="tag" data-filter="all" aria-pressed="true">全部</button>
+            <button class="tag" data-filter="claude" aria-pressed="false">Claude</button>
+            <button class="tag" data-filter="gpt" aria-pressed="false">GPT</button>
+            <button class="tag" data-filter="gemini" aria-pressed="false">Gemini</button>
+            <button class="tag" data-filter="deepseek" aria-pressed="false">DeepSeek</button>
+          </div>
+          <div class="es-box" id="mk-search">
+            <span class="es-capsule"></span>
+            <span class="es-field"><input type="text" placeholder="搜模型或供应方" aria-label="搜索模型或供应方"></span>
+            <button class="es-btn" aria-expanded="false" aria-label="搜索"></button>
+          </div>
+        </div>
+        <div class="hr-mk-table-wrap">
+          <table class="hr-mk-table">
+            <thead>
+              <tr>
+                <th scope="col">模型 / 供应方</th>
+                <th scope="col" class="num">输入 / 1M tokens</th>
+                <th scope="col" class="num">输出 / 1M tokens</th>
+                <th scope="col"><span class="vh">操作</span></th>
+              </tr>
+            </thead>
+            <tbody id="mk-rows"></tbody>
+          </table>
+          <div class="hr-mk-empty" id="mk-empty" hidden>
+            <span class="t-body-strong">没有匹配的模型</span>
+            <button class="btn ghost s" id="mk-clear">清除筛选</button>
+          </div>
+        </div>
+        <div class="hr-mk-caption">
+          <span class="dotline"><span class="hr-live-dot"></span>市集的实时预览（此处为示例数据）</span>
+          <a href="#market" data-dead>查看全部模型与价格<i data-i="arrow-up" style="transform:rotate(45deg)"></i></a>
+        </div>
+      </section>
+      <div class="hr-note">
+        <i data-i="info"></i>
+        <span><span class="hr-tag-r">恢复</span>旧市场区的<b>完整交互</b>：供应方筛选、搜索、行点击开模型详情弹窗；接受与 /market 页的职责重叠（首页即入口）。
+        <span class="hr-tag-a">调整</span>筛选从分段控件换成 tag 组（与购买原型市集同一惯用语），搜索换 elastic-search 微交互。
+        <span class="hr-tag-n">新增</span>窄端退化：表头隐去，行变卡片式布局，价格列带 data-th 前缀标签；触屏 tag 36px 触达。</span>
+      </div>
+
+      <!-- ══ 4 · 充值与账单 ═════════════════════════════════ -->
+      <section class="hr-sec" id="billing" aria-labelledby="hr-bill-title">
+        <div class="hr-split">
+          <div class="hr-sec-head">
+            <p class="hr-kicker">02 · 充值与账单</p>
+            <h2 class="hr-title" id="hr-bill-title">充一次值，<br>按量使用</h2>
+          </div>
+          <p class="hr-lead">不同模型按 token、次数或其他单位计费。确切价格与计量方式以各模型详情页为准。</p>
+        </div>
+        <div class="hr-billing-grid">
+          <div class="hr-wallet" id="wallet-card">
+            <!-- 访客/已登录两态由 JS 渲染 -->
+          </div>
+          <div class="hr-ledger">
+            <div class="hr-ledger-head">
+              <h3>调用回执</h3>
+              <span>示例记录</span>
+            </div>
+            <dl>
+              <div><dt>调用模型</dt><dd>Claude Sonnet 4.5</dd></div>
+              <div><dt>输入用量</dt><dd>20,000 tokens</dd></div>
+              <div><dt>输出用量</dt><dd>4,000 tokens</dd></div>
+              <div class="lg-total"><dt>本次调用费用</dt><dd>¥ 0.12</dd></div>
+            </dl>
+            <div class="hr-ledger-foot">
+              <span class="rc-check"><i data-i="check"></i></span>
+              计费以模型详情与实际返回用量为准
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="hr-note">
+        <i data-i="info"></i>
+        <span><span class="hr-tag-r">恢复</span>旧钱包卡 + 示例回执的双栏构图与文案。回执数字与示例目录自洽：Sonnet 输入 ¥3.00、输出 ¥15.00 / 1M → 20K+4K = ¥0.12。
+        <span class="hr-tag-n">新增</span><b>诚实化</b>：旧设计对所有人播演示余额；新稿钱包卡即真实钱包模块——访客见登录引导，已登录见真实余额与充值入口。充值确认换 slide-confirm（brand 轨），金额选择用 tiered-button 分档微交互。
+        <span class="hr-tag-n">新增</span>访客点击充值弹的是<b>登录引导闸</b>而非演示支付。</span>
+      </div>
+
+      <!-- ══ 5 · 供应方 ════════════════════════════════════ -->
+      <section class="hr-sec" id="providers" aria-labelledby="hr-pv-title">
+        <div class="hr-split">
+          <div class="hr-sec-head">
+            <p class="hr-kicker">03 · 模型供应方</p>
+            <h2 class="hr-title" id="hr-pv-title">把你的模型<br>带进市集</h2>
+          </div>
+          <div>
+            <p class="hr-lead">接入模型、补全介绍与调用定价，发布给 CodeGuys 的用户。让模型变成可以被购买和调用的服务。</p>
+            <button type="button" class="hr-inline-link" id="pv-learn">了解发布流程<i data-i="arrow-up" style="transform:rotate(45deg)"></i></button>
+          </div>
+        </div>
+        <div class="hr-journey" id="journey" role="group" aria-label="发布四步"></div>
+        <div class="hr-provider-detail">
+          <div class="hr-story" id="pv-story"></div>
+          <div class="hr-listing" id="pv-listing"></div>
+        </div>
+        <p class="hr-provider-note">发布权限、定价规则、分成与结算以官方供应方协议为准。</p>
+      </section>
+      <div class="hr-note">
+        <i data-i="info"></i>
+        <span><span class="hr-tag-r">恢复</span>旧四步交互步进器（接入→描述→定价→开放调用）与联动预览卡，文案照旧。
+        <span class="hr-tag-a">调整</span>步骤指示从自定义标记改成石英数字珠 + 选中浮层卡；预览卡状态章用语义色（待办橙/开放绿）。
+        <span class="hr-tag-n">新增</span>窄端步进器 2×2 网格，触达 ≥44px。</span>
+      </div>
+
+      <!-- ══ 6 · 开发者 ════════════════════════════════════ -->
+      <section class="hr-sec" id="developers" aria-labelledby="hr-dev-title">
+        <div class="hr-dev-grid">
+          <div class="hr-dev-copy">
+            <p class="hr-kicker">04 · 开发者</p>
+            <h2 id="hr-dev-title">选好模型，<br>一次调用开始</h2>
+            <p>用账户 API 密钥，通过兼容端点调用市集模型。换掉 Base URL、选好模型、发出请求——用量与费用落进你的账户记录。</p>
+            <button type="button" class="hr-inline-link" data-dead>查看调用示例<i data-i="arrow-up" style="transform:rotate(45deg)"></i></button>
+          </div>
+          <div class="term">
+            <div class="term-head">
+              <i></i><i></i><i></i>
+              <span class="spacer"></span>
+              <span style="font:var(--type-caption);opacity:0.55;letter-spacing:0.04em">调用示例</span>
+              <button class="term-copy" id="dev-copy"><i data-i="copy" style="width:12px;height:12px"></i><span id="dev-copy-label">复制</span></button>
+            </div>
+            <pre id="dev-code"><span class="tk-k">curl</span> https://api.codeguys.example/v1/chat/completions \
+  -H <span class="tk-k">"Authorization: Bearer $CODEGUYS_KEY"</span> \
+  -H <span class="tk-k">"Content-Type: application/json"</span> \
+  -d <span class="tk-k">'{
+    "model": "your-model",
+    "messages": [{"role": "user", "content": "Hello"}]
+  }'</span></pre>
+            <div class="hr-code-foot"><span class="hr-live-dot"></span>示例地址与模型名——替换为真实配置</div>
+          </div>
+        </div>
+      </section>
+      <div class="hr-note">
+        <i data-i="info"></i>
+        <span><span class="hr-tag-r">恢复</span>旧开发者区全部：文案、curl 示例、复制按钮、底部注记。
+        <span class="hr-tag-a">调整</span>代码卡复用共享终端卡（.term，反色墨底）——它在设计系统里就是干这个的，不再单造。</span>
+      </div>
+
+      <!-- ══ 7 · 收尾 ══════════════════════════════════════ -->
+      <section class="hr-closing" aria-labelledby="hr-close-title">
+        <p class="hr-kicker">CODEGUYS 模型接入与计量交易平台</p>
+        <h2 id="hr-close-title">需要模型？直接调用。<br>拥有模型？开放调用。</h2>
+        <div class="hr-closing-ctas">
+          <button class="btn brand l" data-goto="market">进入模型市场<i data-i="arrow-up" style="transform:rotate(90deg);width:16px;height:16px"></i></button>
+          <button class="btn accent l" id="closing-publish">发布模型</button>
+        </div>
+      </section>
+      <div class="hr-note">
+        <i data-i="info"></i>
+        <span><span class="hr-tag-r">恢复</span>旧收尾双行标题与双按钮。
+        <span class="hr-tag-a">调整</span>发布模型的 CTA 层级：旧稿是 outline，新稿改墨黑结构按钮（与生产落地稿 cg-btn-ink 同裁决）——供应方动作是结构转化，不是买方的朱砂转化；整页朱砂只给「进入模型市场 / 充值」这一类买方转化动作。
+        <span class="hr-tag-n">新增</span>三端适配通稿：浮层桌面居中弹窗 / 移动底部抽屉同一份 DOM（morph 契约）；触屏主操作 44px；所有窄端退化是本稿新做——旧稿是纯桌面设计。</span>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- ══ 浮层：充值（morph：桌面居中 / 移动底部抽屉）══════════ -->
+<div class="scrim morph" id="topup-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="充值调用余额" style="width:min(440px,100%)">
+    <span class="morph-grab"></span>
+    <h2 class="modal-title" style="margin:0">充值调用余额</h2>
+    <div id="topup-body"><!-- 访客闸 / 充值表单由 JS 渲染 --></div>
+  </div>
+</div>
+
+<!-- ══ 浮层：发布流程 ══════════════════════════════════════ -->
+<div class="scrim morph" id="publish-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="让模型被看见" style="width:min(460px,100%)">
+    <span class="morph-grab"></span>
+    <h2 class="modal-title" style="margin:0">让模型被看见</h2>
+    <div id="publish-body"><!-- 访客闸 / 发布三步由 JS 渲染 --></div>
+  </div>
+</div>
+
+<!-- ══ 浮层：模型详情 ══════════════════════════════════════ -->
+<div class="scrim morph" id="model-scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="模型详情" style="width:min(440px,100%)">
+    <span class="morph-grab"></span>
+    <div id="model-body"><!-- 由 JS 渲染 --></div>
+  </div>
+</div>
+
+<!-- 身份切换演示控件（设计稿工具，非产品 UI） -->
+<div class="hr-state-pill" role="group" aria-label="演示身份切换">
+  <span>演示身份</span>
+  <button class="el-sw" id="auth-sw" role="switch" aria-checked="false" aria-label="切换为已登录"><span class="thumb"></span></button>
+  <b id="auth-label">访客</b>
+</div>
+
+<script src="../ui-system/vendor/motion.js"></script>
+<script src="../ui-system/vendor/morphicons.js"></script>
+<script src="../ui-system/icons.js"></script>
+<script src="../ui-system/motion-system.js"></script>
+<script src="shared/proto.js"></script>
+<script>
+(() => {
+  const P = window.PROTO
+  const { $, $$, wait, toast, reduced } = P
+
+  /* ══ 示例目录（生产为报价接口实时数据）══════════════════ */
+  const MODELS = [
+    { id: 'claude-opus-5-5',    vendor: 'Anthropic', mono: 'a', letter: 'C', input: 15.00, output: 75.00, blurb: '旗舰推理与长上下文，复杂重构与深度分析的首选。' },
+    { id: 'claude-sonnet-4.5',  vendor: 'Anthropic', mono: 'a', letter: 'C', input: 3.00,  output: 15.00, blurb: '性能与成本平衡的主力模型，日常编码与写作。' },
+    { id: 'gpt-5.2',            vendor: 'OpenAI',    mono: 'o', letter: 'O', input: 4.50,  output: 18.00, blurb: '通用旗舰，工具调用与多轮任务稳定。' },
+    { id: 'gpt-5-mini',         vendor: 'OpenAI',    mono: 'o', letter: 'O', input: 0.80,  output: 3.20,  blurb: '轻量快速，适合高频率小任务。' },
+    { id: 'gemini-3-pro',       vendor: 'Google',    mono: 'g', letter: 'G', input: 2.00,  output: 12.00, blurb: '长上下文检索与多模态理解。' },
+    { id: 'deepseek-v4',        vendor: 'DeepSeek',  mono: 'd', letter: 'D', input: 0.40,  output: 1.20,  blurb: '极致性价比，批量任务的成本杀手。' },
+  ]
+  MODELS.forEach((m) => { if (m.mono === 'g') m.letter = 'G' })
+  const money = (v) => `¥${v.toFixed(2)}`
+  const sceneNames = { a: 'CLAUDE', o: 'OPENAI', d: 'DEEPSEEK' }
+
+  /* ══ 演示身份（持久化在共享存储里）══════════════════════ */
+  const state = P.loadState() || {}
+  if (!state.hr) state.hr = { authed: false, balance: 200 }
+  if (typeof state.hr.balance !== 'number') state.hr.balance = 200
+  const saveHr = () => P.saveState(state)
+  const isAuthed = () => !!state.hr.authed
+
+  /* ══ 演示胶囊（主题）+ 身份开关 ══════════════════════════ */
+  P.mountDemoPill({ onReset: () => { state.hr = { authed: false, balance: 200 }; saveHr(); renderWallet() } })
+  const authSw = $('#auth-sw')
+  function paintAuth() {
+    authSw.setAttribute('aria-checked', String(isAuthed()))
+    $('#auth-label').textContent = isAuthed() ? '已登录' : '访客'
+  }
+  P.initElasticSwitch(authSw, {
+    onChange: (on) => {
+      state.hr.authed = on
+      saveHr()
+      paintAuth()
+      renderWallet()
+      toast(on ? '已切换到「已登录」演示身份' : '已切换到「访客」演示身份', { icon: 'user-round' })
+    },
+  })
+  paintAuth()
+
+  /* ══ 导航：锚点滚动 + 死链提示 ═══════════════════════════ */
+  const stage = $('#stage')
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-goto]')
+    if (go) {
+      e.preventDefault()
+      const el = document.getElementById(go.dataset.goto)
+      if (el) el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' })
+      return
+    }
+    const dead = e.target.closest('[data-dead]')
+    if (dead) toast('范围外：本稿聚焦主页结构，站点壳层已另行落地', { icon: 'info' })
+  })
+  // menu-morph 手机端
+  const mmQuery = window.matchMedia('(max-width: 767px)')
+  const mmWrap = $('#pub-mm-wrap')
+  function syncMm() { mmWrap.style.display = mmQuery.matches ? '' : 'none' }
+  if (mmQuery.addEventListener) mmQuery.addEventListener('change', syncMm)
+  syncMm()
+  P.initMenuMorph($('#pub-mm-btn'), $('#pub-mm-menu'))
+
+  /* ══ hero 统计：模型数入场滚一次 ════════════════════════ */
+  const reel = P.makeReel($('#reel-models'), {
+    digits: 1, initial: MODELS.length,
+    aria: (n) => `${n} 个模型在售（示例）`,
+  })
+  setTimeout(() => { if (!reduced()) reel.roll() }, 400)
+
+  /* ══ 交换场景：激活路由轮换 + SMIL 包 ═══════════════════ */
+  const ROUTE_D = [
+    'M85 75 266 129 316 142',
+    'M55 182 247 162 314 151',
+    'M98 284 275 196 324 165',
+  ]
+  const OUT_D = ['M385 144 455 110 650 92', 'M385 157 475 196 645 226']
+  const ROUTE_NAME = ['CLAUDE', 'OPENAI', 'DEEPSEEK']
+  const routePaths = $$('.hr-path[data-route]')
+  const packetsG = $('#packets')
+  const readoutModel = $('#readout-model')
+  const SVGNS = 'http://www.w3.org/2000/svg'
+  let activeRoute = 0
+
+  function spawnPacket(pathD, cls, dur, begin) {
+    const rect = document.createElementNS(SVGNS, 'rect')
+    rect.setAttribute('width', '20')
+    rect.setAttribute('height', '2')
+    rect.setAttribute('rx', '1')
+    rect.setAttribute('class', cls)
+    const am = document.createElementNS(SVGNS, 'animateMotion')
+    am.setAttribute('dur', dur)
+    if (begin) am.setAttribute('begin', begin)
+    am.setAttribute('repeatCount', 'indefinite')
+    am.setAttribute('path', pathD)
+    rect.append(am)
+    return rect
+  }
+  function paintScene() {
+    routePaths.forEach((p, i) => p.classList.toggle('active', i === activeRoute))
+    readoutModel.textContent = `${ROUTE_NAME[activeRoute]} / CONNECTED`
+    if (reduced()) return // 减少动态：只留静态高亮，不跑车
+    // 只重挂输入包（换路由）：输出包不动，否则每轮换一次它们就重新开始
+    const old = $('#pk-in')
+    if (old) old.remove()
+    const pk = spawnPacket(ROUTE_D[activeRoute], 'hr-packet-in', '2.8s', null)
+    pk.id = 'pk-in'
+    packetsG.append(pk)
+  }
+  // 输出包一次到位（恒定路径，无需轮换重挂）
+  if (!reduced()) {
+    packetsG.append(spawnPacket(OUT_D[0], 'hr-packet-out', '2.4s', '.7s'))
+    packetsG.append(spawnPacket(OUT_D[1], 'hr-packet-out', '2.6s', '1.2s'))
+  }
+  paintScene()
+  if (!reduced()) {
+    setInterval(() => {
+      activeRoute = (activeRoute + 1) % 3
+      paintScene()
+    }, 3800)
+  }
+
+  /* ══ 市场：筛选 + 搜索 + 行 → 详情 ═══════════════════════ */
+  const mkRows = $('#mk-rows')
+  const mkEmpty = $('#mk-empty')
+  let filter = 'all'
+  let query = ''
+
+  function rowHtml(m) {
+    return `<td class="td-model">
+        <div class="hr-mk-model">
+          <span class="hr-node-glyph hr-mono-${m.mono}">${m.letter}</span>
+          <span class="mm-text"><b>${m.id}</b><span>${m.vendor}</span></span>
+        </div>
+      </td>
+      <td class="num" data-th="输入"><span class="price">${money(m.input)}<small> / 1M</small></span></td>
+      <td class="num" data-th="输出"><span class="price">${money(m.output)}<small> / 1M</small></span></td>
+      <td class="td-act"><span class="hr-mk-rowcta">查看价格<i data-i="chevron-right"></i></span></td>`
+  }
+  function renderRows() {
+    const q = query.trim().toLowerCase()
+    const rows = MODELS.filter((m) => {
+      const hay = `${m.id} ${m.vendor}`.toLowerCase()
+      if (q && !hay.includes(q)) return false
+      if (filter === 'all') return true
+      return hay.includes(filter)
+    })
+    mkRows.innerHTML = ''
+    rows.forEach((m) => {
+      const tr = document.createElement('tr')
+      tr.className = 'tr-row'
+      tr.tabIndex = 0
+      tr.innerHTML = rowHtml(m)
+      const open = () => openModel(m)
+      tr.addEventListener('click', open)
+      tr.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() }
+      })
+      P.rippleRow(tr)
+      mkRows.append(tr)
+    })
+    P.hydrateIcons(mkRows)
+    mkEmpty.hidden = rows.length > 0
+  }
+  $$('#mk-filters .tag').forEach((tag) => {
+    tag.addEventListener('click', () => {
+      filter = tag.dataset.filter
+      $$('#mk-filters .tag').forEach((t) => t.setAttribute('aria-pressed', String(t === tag)))
+      renderRows()
+    })
+  })
+  $('#mk-clear').addEventListener('click', () => {
+    query = ''
+    filter = 'all'
+    es.input.value = ''
+    $$('#mk-filters .tag').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.filter === 'all')))
+    renderRows()
+  })
+  const es = P.initElasticSearch($('#mk-search'), {
+    onInput: (v) => { query = v; renderRows() },
+    placeholder: '搜模型或供应方',
+  })
+  renderRows()
+
+  /* ══ 钱包卡（访客/已登录两态）════════════════════════════ */
+  const walletCard = $('#wallet-card')
+  let balReel = null
+  function renderWallet() {
+    if (!isAuthed()) {
+      walletCard.innerHTML = `
+        <div class="hr-wallet-head"><i data-i="wallet"></i><span>账户余额</span></div>
+        <div class="hr-wallet-guest">
+          <p>登录后查看余额与充值。余额不按固定 token 数卖——可用量随你选的模型与计费规则变化。</p>
+        </div>
+        <button class="btn brand" data-dead><i data-i="user-round" style="width:15px;height:15px"></i>登录 / 注册</button>`
+    } else {
+      walletCard.innerHTML = `
+        <div class="hr-wallet-head"><i data-i="wallet"></i><span>账户余额</span><span class="tag">演示数据</span></div>
+        <div class="hr-wallet-balance"><span class="cur">¥</span><span class="reel-value" id="bal-reel"></span><span class="cents">.00</span></div>
+        <p class="hr-wallet-note">充值不买固定 token 数——可用量随你选的模型与计费规则变化。</p>
+        <button class="btn brand" id="wallet-topup">充值余额<i data-i="plus" style="width:15px;height:15px"></i></button>`
+      balReel = P.makeReel($('#bal-reel'), {
+        digits: 3, initial: Math.round(state.hr.balance),
+        aria: (n) => `余额 ${n} 元`,
+      })
+      balReel.set(Math.round(state.hr.balance))
+      $('#wallet-topup').addEventListener('click', openTopup)
+    }
+    P.hydrateIcons(walletCard)
+  }
+  renderWallet()
+
+  /* ══ 充值浮层：访客闸 / 真实表单 ═════════════════════════ */
+  let topupEntry = null
+  let tiered = null
+  const TIERS = [
+    { label: '体验档', value: '¥50',  display: '¥50',  amount: 50 },
+    { label: '标准档', value: '¥100', display: '¥100', amount: 100 },
+    { label: '进阶档', value: '¥200', display: '¥200', amount: 200 },
+    { label: '重度档', value: '¥500', display: '¥500', amount: 500 },
+  ]
+  function openTopup() {
+    const scrim = $('#topup-scrim')
+    const body = $('#topup-body')
+    if (!isAuthed()) {
+      body.innerHTML = `
+        <div class="hr-gate">
+          <span class="gate-icon"><i data-i="user-round"></i></span>
+          <h3>登录后即可充值</h3>
+          <p>充值记在你的账户上，按实际调用扣减。注册只要一个邮箱。</p>
+          <button class="btn brand l" data-dead>登录 / 注册</button>
+          <button class="gate-sub" id="gate-peek">先逛逛模型市场</button>
+        </div>`
+      P.hydrateIcons(body)
+      $('#gate-peek').addEventListener('click', () => {
+        closeTopup()
+        document.getElementById('market').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' })
+      })
+    } else {
+      body.innerHTML = `
+        <div class="hr-topup-balance"><span>当前余额</span><strong id="tp-bal">${money(state.hr.balance)}</strong></div>
+        <div class="hr-topup-row">
+          <button type="button" class="tier-btn" id="tp-tier">
+            <span class="holdfill"></span>
+            <span class="amount"></span>
+            <span class="steps"><i class="step"></i><i class="step"></i><i class="step"></i></span>
+          </button>
+        </div>
+        <div class="hr-conversion">
+          <div class="cv-line"><span>你将获得</span><strong id="tp-cv">¥100.00 调用余额</strong></div>
+          <p>不同模型消耗速率不同——调用前先查各模型的价格与计量单位。</p>
+        </div>
+        <div class="slide-track" data-kind="brand" data-hint="按住滑到右边充值" data-done-hint="已充值" id="tp-slide">
+          <span class="slide-fill"></span>
+          <span class="slide-hint">按住滑到右边充值</span>
+          <button type="button" class="slide-thumb" role="slider" aria-label="滑动确认充值"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="未确认">
+            <svg class="icon chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <svg class="icon check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:0"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>
+        </div>
+        <p class="hr-modal-footnote">真实支付渠道、优惠、有效期与退款规则以正式产品为准。本稿余额为演示数据。</p>`
+      tiered = P.initTiered($('#tp-tier'), {
+        tiers: TIERS,
+        start: 1,
+        onPick: (i, t) => { $('#tp-cv').textContent = `${money(t.amount)} 调用余额` },
+      })
+      $('#tp-cv').textContent = `${money(TIERS[1].amount)} 调用余额`
+      P.initSlideConfirm($('#tp-slide'), {
+        onConfirm: () => {
+          const amount = TIERS[tiered.current()].amount
+          state.hr.balance += amount
+          saveHr()
+          wait(650).then(() => {
+            closeTopup()
+            if (balReel) balReel.set(Math.round(state.hr.balance))
+            const bal = $('#tp-bal'); if (bal) bal.textContent = money(state.hr.balance)
+            toast(`充值完成：余额 +${money(amount)}（演示数据）`, { icon: 'check' })
+          })
+        },
+      })
+    }
+    topupEntry = P.openOverlay(scrim)
+  }
+  function closeTopup() { if (topupEntry) { P.closeOverlay(topupEntry); topupEntry = null } }
+  $('#hero-topup').addEventListener('click', openTopup)
+
+  /* ══ 发布浮层 ═══════════════════════════════════════════ */
+  let publishEntry = null
+  function openPublish() {
+    const scrim = $('#publish-scrim')
+    const body = $('#publish-body')
+    if (!isAuthed()) {
+      body.innerHTML = `
+        <div class="hr-gate">
+          <span class="gate-icon"><i data-i="store"></i></span>
+          <h3>登录后申请成为供应方</h3>
+          <p>发布权限、定价规则、分成与结算以官方供应方协议为准。先注册一个账户。</p>
+          <button class="btn brand l" data-dead>登录 / 注册</button>
+        </div>`
+    } else {
+      body.innerHTML = `
+        <ol class="hr-pub-steps">
+          <li><span class="ps-n">1</span><div><h4>接入模型服务</h4><p>填写模型接口与基本信息，检查可用性。</p></div></li>
+          <li><span class="ps-n">2</span><div><h4>补全介绍与计费</h4><p>描述使用场景、能力标签、价格与计量单位。</p></div></li>
+          <li><span class="ps-n">3</span><div><h4>审核并开放调用</h4><p>确认模型页信息，按平台规则发布。</p></div></li>
+        </ol>
+        <p class="hr-modal-footnote">自助发布、审核流程、分成与结算规则以正式产品能力为准。</p>
+        <button class="btn accent" data-dead style="align-self:stretch">进入发布流程</button>`
+    }
+    P.hydrateIcons(body)
+    publishEntry = P.openOverlay(scrim)
+  }
+  function closePublish() { if (publishEntry) { P.closeOverlay(publishEntry); publishEntry = null } }
+  $('#pv-learn').addEventListener('click', openPublish)
+  $('#closing-publish').addEventListener('click', openPublish)
+
+  /* ══ 模型详情浮层 ═══════════════════════════════════════ */
+  let modelEntry = null
+  function openModel(m) {
+    const scrim = $('#model-scrim')
+    const body = $('#model-body')
+    const sample = (m.input * 20000 + m.output * 4000) / 1e6
+    body.innerHTML = `
+      <div class="hr-detail-head">
+        <span class="hr-node-glyph hr-mono-${m.mono}">${m.letter}</span>
+        <span class="dh-text"><h3>${m.id}</h3><p>${m.vendor} · 模型报价</p></span>
+      </div>
+      <p class="hr-detail-desc">${m.blurb}</p>
+      <div class="hr-price-grid">
+        <div><span>输入 / 1M tokens</span><strong>${money(m.input)}</strong></div>
+        <div><span>输出 / 1M tokens</span><strong>${money(m.output)}</strong></div>
+      </div>
+      <div class="hr-sample-cost"><span>按示例用量 20K 输入 + 4K 输出估算</span><b>${money(sample)} / 次</b></div>
+      <button class="btn brand" id="md-topup" style="align-self:stretch">充值后调用</button>
+      <p class="hr-modal-footnote">实际能力、计费与可用性以模型详情页为准（此处为示例数据）。</p>`
+    P.hydrateIcons(body)
+    $('#md-topup').addEventListener('click', () => {
+      closeModel()
+      openTopup()
+    })
+    modelEntry = P.openOverlay(scrim)
+  }
+  function closeModel() { if (modelEntry) { P.closeOverlay(modelEntry); modelEntry = null } }
+
+  /* ══ 供应方步进器 ═══════════════════════════════════════ */
+  const STEPS = [
+    {
+      key: 'connect', name: '接入模型', cap: '连接已有模型服务',
+      label: '从已有能力出发', title: '把模型接到同一个调用入口。',
+      desc: '接入你的模型服务并填写接口与能力信息。发布前我们会检查可用性，让用户能可靠地找到并调用它。',
+      state: '接入配置', tags: '待填写', price: '待配置', status: '尚未发布', open: false,
+      listingDesc: '用一句清楚的话，说你的模型最擅长解决什么。',
+    },
+    {
+      key: 'describe', name: '描述能力', cap: '告诉用户何时选它',
+      label: '让选择变简单', title: '说清这个模型是干什么的。',
+      desc: '用具体场景与能力标签帮助用户决策。告诉他们模型解决什么问题，而不是堆技术名词。',
+      state: '能力介绍', tags: '文档 · 推理', price: '待配置', status: '尚未发布', open: false,
+      listingDesc: '面向长文档理解与专业问答的模型服务。',
+    },
+    {
+      key: 'price', name: '设定价格', cap: '定义价格与单位',
+      label: '先定价再调用', title: '让每次调用的成本都清楚。',
+      desc: '设定价格与计量单位，在模型页清楚展示。实际计费规则以平台能力为准。',
+      state: '计费配置', tags: '文档 · 推理', price: '按规则设定', status: '等待审核', open: false,
+      listingDesc: '面向长文档理解与专业问答的模型服务。',
+    },
+    {
+      key: 'publish', name: '开放调用', cap: '发布给市集用户',
+      label: '从能力到服务', title: '发布给需要它的用户。',
+      desc: '确认接口、介绍与价格后，把模型开放给市集用户。持续跟踪调用与用量记录，不断改进它。',
+      state: '开放调用', tags: '文档 · 推理', price: '价格已发布', status: '开放调用', open: true,
+      listingDesc: '面向长文档理解与专业问答的模型服务。',
+    },
+  ]
+  let stepIdx = 0
+  const journey = $('#journey')
+  const pvStory = $('#pv-story')
+  const pvListing = $('#pv-listing')
+
+  function renderJourney() {
+    journey.innerHTML = ''
+    STEPS.forEach((s, i) => {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'hr-step'
+      btn.setAttribute('aria-pressed', String(i === stepIdx))
+      btn.innerHTML = `<span class="st-n">${i + 1}</span><span class="st-name">${s.name}</span><span class="st-cap">${s.cap}</span>`
+      btn.addEventListener('click', () => { stepIdx = i; renderJourney(); renderStepDetail() })
+      journey.append(btn)
+    })
+  }
+  function renderStepDetail() {
+    const s = STEPS[stepIdx]
+    pvStory.innerHTML = `
+      <p class="hr-kicker">${s.label}</p>
+      <h3>${s.title}</h3>
+      <p>${s.desc}</p>
+      <button class="btn accent" id="pv-publish">发布模型<i data-i="arrow-up" style="transform:rotate(90deg);width:15px;height:15px"></i></button>`
+    pvListing.innerHTML = `
+      <div class="hr-listing-top">
+        <span class="tag">模型页预览</span>
+        <span class="hr-listing-state${s.open ? ' open' : ''}">${s.status}</span>
+      </div>
+      <div class="hr-listing-model">
+        <span class="hr-node-glyph hr-mono-x">Y</span>
+        <span><h4>你的模型</h4><p>你的团队 · 模型供应方</p></span>
+      </div>
+      <p class="hr-listing-desc">${s.listingDesc}</p>
+      <div class="hr-listing-data">
+        <div><span>能力标签</span><strong>${s.tags}</strong></div>
+        <div><span>调用价格</span><strong>${s.price}</strong></div>
+        <div><span>开放状态</span><strong>${s.status}</strong></div>
+      </div>`
+    P.hydrateIcons(pvStory)
+    P.hydrateIcons(pvListing)
+    $('#pv-publish').addEventListener('click', openPublish)
+  }
+  renderJourney()
+  renderStepDetail()
+
+  /* ══ 开发者：复制 ═══════════════════════════════════════ */
+  $('#dev-copy').addEventListener('click', async () => {
+    const text = $('#dev-code').textContent
+    let ok = false
+    try {
+      await navigator.clipboard.writeText(text)
+      ok = true
+    } catch (e) {
+      // file:// 下 clipboard API 常被拒：退 execCommand 选区复制
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
+      document.body.append(ta)
+      ta.select()
+      try { ok = document.execCommand('copy') } catch (e2) { ok = false }
+      ta.remove()
+    }
+    if (!ok) {
+      toast('复制失败：浏览器拒绝了剪贴板访问', { icon: 'info' })
+      return
+    }
+    const label = $('#dev-copy-label')
+    label.textContent = '已复制'
+    toast('已复制调用示例', { icon: 'copy-check' })
+    setTimeout(() => { label.textContent = '复制' }, 2200)
+  })
+
+  P.hydrateIcons()
+})()
+</script>
+</body>
+</html>
