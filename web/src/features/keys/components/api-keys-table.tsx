@@ -290,6 +290,7 @@ export function ApiKeysTable() {
     pagination,
     onPaginationChange,
     ensurePageInRange,
+    serverFilterIds,
   } = useTableUrlState({
     search: route.useSearch(),
     navigate: route.useNavigate(),
@@ -364,6 +365,7 @@ export function ApiKeysTable() {
     columns,
     enableRowSelection: true,
     columnFilters,
+    serverFilterIds,
     columnVisibilityStorageKey: API_KEYS_COLUMN_VISIBILITY_STORAGE_KEY,
     globalFilter,
     pagination,

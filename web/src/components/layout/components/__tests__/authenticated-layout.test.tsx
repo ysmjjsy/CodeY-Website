@@ -86,7 +86,7 @@ test('console pages keep the sidebar and expose a mobile-only header toggle', as
 
   expect(await screen.findByText('Console page')).toBeVisible()
   expect(document.querySelector('[data-slot="sidebar"]')).not.toBeNull()
-  expect(document.querySelector('[data-slot="sidebar-trigger"]')).toHaveClass(
+  expect(document.querySelector('[data-sidebar="trigger"]')).toHaveClass(
     'md:hidden'
   )
   expect(

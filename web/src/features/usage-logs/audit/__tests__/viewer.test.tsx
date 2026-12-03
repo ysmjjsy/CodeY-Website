@@ -468,7 +468,6 @@ it('filters own access history by result, generation and time and resets paginat
     })
   )
   expect(screen.queryByLabelText('Username')).not.toBeInTheDocument()
-  expect(screen.getByRole('table').style.minWidth).toMatch(/max\(100%, \d+px\)/)
 })
 
 it('opens on the current token when asked and resets back to it', async () => {

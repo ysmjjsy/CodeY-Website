@@ -87,8 +87,9 @@ export function MarketSection(props: MarketSectionProps) {
   const vendorTags = useMemo(() => {
     const counts = new Map<number, number>()
     for (const m of props.models) {
-      if (m.vendor_id)
+      if (m.vendor_id) {
         counts.set(m.vendor_id, (counts.get(m.vendor_id) ?? 0) + 1)
+      }
     }
     return props.vendors
       .filter((v) => counts.has(v.id))

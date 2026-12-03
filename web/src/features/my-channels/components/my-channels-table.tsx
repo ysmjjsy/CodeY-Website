@@ -69,6 +69,7 @@ export function MyChannelsTable() {
     pagination,
     onPaginationChange,
     ensurePageInRange,
+    serverFilterIds,
   } = useTableUrlState({
     search: route.useSearch(),
     navigate: route.useNavigate(),
@@ -138,6 +139,7 @@ export function MyChannelsTable() {
     pagination,
     globalFilter,
     columnFilters,
+    serverFilterIds,
     enableRowSelection: batchMode,
     onPaginationChange,
     onGlobalFilterChange,

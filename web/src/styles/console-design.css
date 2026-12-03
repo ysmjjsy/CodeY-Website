@@ -56,9 +56,12 @@ For commercial licensing, please contact support@quantumnous.com
   /* ── Console default buttons: structural ink ─────────────
      The console is a work surface (design-direction §1): regular primary
      actions wear the ink --accent, vermilion stays reserved for the one
-     conversion moment per screen. data-variant is emitted by ui/button.tsx;
-     portaled dialogs/menus escape the surface scope, so the body:has()
-     mirror covers them exactly like the floating-pieces rules below.
+     conversion moment per screen. Public surfaces follow the same ruling —
+     structural actions like pagination are not conversion moments (batch-1
+     ink pagination), so the scope covers .codey-public as well.
+     data-variant is emitted by ui/button.tsx; portaled dialogs/menus escape
+     the surface scope, so the body:has() mirror covers them exactly like the
+     floating-pieces rules below.
      A button that IS the conversion moment opts back into the brand with
      the cg-btn-brand class (mirrors quartz.css's cg-btn-ink). The :not()
      guard is load-bearing: these scope rules out-specify the brand rule
@@ -67,7 +70,10 @@ For commercial licensing, please contact support@quantumnous.com
      inspection of the compiled bundle in batch 3. */
   .codey-console
     [data-slot='button'][data-variant='default']:not(.cg-btn-brand),
+  .codey-public [data-slot='button'][data-variant='default']:not(.cg-btn-brand),
   body:has(.codey-console)
+    [data-slot='button'][data-variant='default']:not(.cg-btn-brand),
+  body:has(.codey-public)
     [data-slot='button'][data-variant='default']:not(.cg-btn-brand) {
     background: var(--accent);
     color: var(--on-accent);
@@ -76,7 +82,11 @@ For commercial licensing, please contact support@quantumnous.com
 
   .codey-console
     [data-slot='button'][data-variant='default']:not(.cg-btn-brand):hover,
+  .codey-public
+    [data-slot='button'][data-variant='default']:not(.cg-btn-brand):hover,
   body:has(.codey-console)
+    [data-slot='button'][data-variant='default']:not(.cg-btn-brand):hover,
+  body:has(.codey-public)
     [data-slot='button'][data-variant='default']:not(.cg-btn-brand):hover {
     background: color-mix(in srgb, var(--accent) 88%, var(--bg-content));
   }

@@ -77,6 +77,7 @@ export function UsersTable() {
     pagination,
     onPaginationChange,
     ensurePageInRange,
+    serverFilterIds,
   } = useTableUrlState({
     search: route.useSearch(),
     navigate: route.useNavigate(),
@@ -187,6 +188,7 @@ export function UsersTable() {
     columns,
     enableRowSelection: true,
     columnFilters,
+    serverFilterIds,
     globalFilter,
     pagination,
     sorting,

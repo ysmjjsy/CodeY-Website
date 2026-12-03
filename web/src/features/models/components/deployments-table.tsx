@@ -65,6 +65,7 @@ export function DeploymentsTable() {
     pagination,
     onPaginationChange,
     ensurePageInRange,
+    serverFilterIds,
   } = useTableUrlState({
     search: route.useSearch(),
     navigate: route.useNavigate(),
@@ -203,6 +204,7 @@ export function DeploymentsTable() {
     columns,
     totalCount,
     columnFilters,
+    serverFilterIds,
     pagination,
     globalFilter,
     onColumnFiltersChange,

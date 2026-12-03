@@ -45,7 +45,11 @@ export function ClosingSection(props: { isAuthenticated: boolean }) {
         {t('Have a model? Open it for calls.')}
       </h2>
       <div className='hl-closing-ctas'>
-        <Button variant='outline' size='lg' render={<Link to='/pricing' />}>
+        <Button
+          className='cg-btn-brand'
+          size='lg'
+          render={<Link to='/pricing' />}
+        >
           {t('Enter the model market')}
           <ArrowRight aria-hidden='true' />
         </Button>

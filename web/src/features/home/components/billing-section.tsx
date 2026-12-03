@@ -111,7 +111,7 @@ export function BillingSection(props: BillingSectionProps) {
                 )}
               </p>
               <Button
-                className='hl-wallet-action'
+                className='hl-wallet-action cg-btn-brand'
                 size='lg'
                 render={<Link to='/wallet' />}
               >
@@ -128,7 +128,7 @@ export function BillingSection(props: BillingSectionProps) {
               </p>
               <p>{t('Sign in to see your balance and top up for real.')}</p>
               <Button
-                className='hl-wallet-action'
+                className='hl-wallet-action cg-btn-brand'
                 size='lg'
                 onClick={() => openAuthDialog('sign-up', '/wallet')}
               >

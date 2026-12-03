@@ -94,6 +94,13 @@ type UseTableUrlStateReturn = {
   // Column filters
   columnFilters: ColumnFiltersState
   onColumnFiltersChange: OnChangeFn<ColumnFiltersState>
+  /**
+   * Every columnId declared in the columnFilters config — the ids whose
+   * values sync through the URL to the server. Pass these to useDataTable as
+   * `serverFilterIds` so table state can carry them even when no data column
+   * of the same id exists.
+   */
+  serverFilterIds: string[]
   // Pagination
   pagination: PaginationState
   onPaginationChange: OnChangeFn<PaginationState>
@@ -259,6 +266,7 @@ export function useTableUrlState(
     onGlobalFilterChange,
     columnFilters,
     onColumnFiltersChange,
+    serverFilterIds: columnFiltersCfg.map((cfg) => cfg.columnId),
     pagination,
     onPaginationChange,
     ensurePageInRange,

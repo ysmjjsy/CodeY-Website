@@ -184,3 +184,21 @@ CodeY-Website 所有界面共用的一套设计语言：视觉方向、设计 to
 5. **场景与图版的文案碰撞**：'CLAUDE' 同时出现在交换场景节点与网关图版 SVG、'Example record' 同时在 hero 回执与账本头——测试断言用 `within(.hl-stage)` / `within(.hl-ledger)` 作用域收窄解决，非产品缺陷。
 
 偏离与边界：嵌入市场的行点详情浮层与 /pricing/$modelId 详情页并存（用户裁决接受重叠）；示例回执的 20K/4K 样本成本按 cheapest 模型实时计算而非固定数字；hero 统计带「最低输入价」随目录真实数据浮动；验证在 headless Chrome 进行，未跑 Safari/Firefox/真实设备；dev server 真实目录为空，fixture 注入只覆盖验收机——生产环境的真实渲染依赖后端真实目录（数据形态已由 pricing API 契约测试覆盖）。未提交 git——全部改动留在工作区。
+
+### 全站上线回归修复 v1 · 2026-12-03
+
+主页复兴落地后的全站验收回归（公开站五页 + 登录/注册 + 控制台 18 路由，桌面 1440 / 平板 834 / 移动 390 三档，CDP 驱动 headless Chrome 逐页探测着漆、几何、溢出与控制台噪音）发现七个上线级缺陷，全部修复并复验。这是**存量缺陷的总清算**——除滚动条发现性外全部先于本批存在，逐页验收才让它们显形。
+
+验收中发现并修复的缺陷（教训记录）：
+
+1. **data-slot 转发覆写——组合触发器的皮肤规则静默失效（根因级）**：17 个 Base UI 触发器原语（tooltip/dropdown/popover/select/dialog 等）硬编码 `data-slot='xxx-trigger'`；当它们以 `render={<Button/>}` 组合 Button 时，原语把 data-slot 作为 prop 转发（data-* 不在类型化 props 里），而 Button 把 `{...props}` 展开在自己的 `data-slot='button'` 之后——触发器槽位赢，`[data-slot='button']` 键控的皮肤规则（胶囊半径、墨版着漆）静默错过，channels 视图切换钮等处朱砂错着。修复：Button 剥掉传入 data-slot、把自己的放在展开之后恒赢；feature 身份属性（data-sidebar 等）不受影响。**教训：组合原语的 data-* 转发是隐式契约——props 展开顺序即层叠语义，身份属性必须最后写**。
+2. **表格像素下限通胀——unsized 列的 150px 默认值把表格撑出视口**：`table-layout: auto` 下 colgroup 百分比宽只是比例提示，而 TanStack 给未声明尺寸的列默认 150px，`minWidth` 像素合计在内容自然宽恰好放下时也强制溢出——usage-logs 桌面端末列「详情」被推出视口且无滚动提示（1570px 幻影宽）。修复：非调整型表格不再下发像素 minWidth（`{tableLayout:'auto', width:'100%'}`），resizable 表保留像素预算。**教训：像素下限在 auto 布局里不是提示是命令——内容最小值已经够守门**。
+3. **服务端过滤的孤儿 id——工具栏面片静默消失 + 控制台报错**：URL 驱动的过滤状态可以命名没有数据列支撑的服务端键（如 my-channels 的 bound）；TanStack 状态按列 id 键控，`table.getColumn()` 在 dev 对无支撑的 id 报错，工具栏 faceted chip 因此静默丢弃服务端过滤。修复：`useDataTable` 新增 `serverFilterIds`，每个无支撑 id 桥接一个隐藏直通列（不可见、不可排序、no-op accessor）——`getColumn` 可解析、面片渲染、dev 警告安静；`useTableUrlState` 返回声明过的 `serverFilterIds` 供八个特性表接线。
+4. **墨版裁决未覆盖公开站——分页朱砂错着**：批三墨版裁决（控制台是工作面、结构动作用墨色）当时只声明 console 域；`.codey-public` 内的 default 变体（分页激活页）仍是朱砂。修复：墨版规则扩 `.codey-public` 与 `body:has()` 镜像；转化时刻用 `cg-btn-brand` 显式回朱砂（主页 hero/closing/钱包两钮）。**教训：颜色裁决的作用域要按域显式枚举——只写 console 就等于默认了其他所有域**。
+5. **产品域下载钮朱砂——cyan 作用域内漏网**：products/codey 的下载链接在 `[data-product='codey']` cyan 作用域内仍用 `bg-primary` 朱砂。修复：`bg-(--product)` cyan + `text-(--on-product)`。
+6. **滚动发现性——macOS 叠加滚动条只在滚动时现身**：平板宽 usage-logs 内容宽 1072 > 容器 726 属设计接受的横滚回退，但叠加滚动条零宽度零提示，末列隐形搁浅。修复：`cg-dt-scroll` 细滚动条（scrollbar-width: thin + text-1 18% 色拇指，webkit 4px），遵循 micro.css 垂直滚动区的既有重量；splitHeader 滚器带类、unified 经 `.cg-dt [data-slot='table-container']` 命中。
+7. **验收脚本的两处假信号**：①`/^1$/` 匹配不到分页钮——按钮文本含 sr-only 前缀（「前往第 1 页」），探针必须按 data-variant 而非裸文案定位；②移动端 `.cg-dt` 不存在不是缺陷——keys/usage-logs 移动端本来就是定制卡列布局（截图实证），容器查询卡片转换只是通用回退。
+
+**复验结果**：门禁全绿——`bun check -b` 1608 文件零类型错误；`bun run lint` 零 error（顺手修 market-section.tsx curly）；`bun run format:check` / `i18n:sync` / `design:check` / `build` 全过；`bun run test` **3112/3112 全过**（新增 9 例回归：button-data-slot 4 例钉死触发器组合契约、table-width 2 例钉死像素下限裁决、column-filter-sanitization 3 例钉死桥接列行为、scroll-region 2 例钉死滚器挂钩；删除 audit viewer 里钉住通胀行为的既有偶然断言——真契约已由 table-width 直接覆盖）。**浏览器复验全过**：channels 切换钮 `rgb(5,5,4)` 墨版 999px 胶囊 + `data-slot:button`；users 桌面端表格贴合零溢出；usage-logs 平板端滚器 thin 滚动条着漆可拖；定价页激活页码墨版；登录提交钮保持朱砂（codey-auth 在墨版域外属设计）；products/codey 下载 cyan `rgb(0,184,230)`；主页 hero/closing/钱包转化钮朱砂、发布模型墨版；my-channels 绑定面片交互 URL 同步；控制台零错误（登录前 401 属预期）。
+
+偏离与边界：验证在 headless Chrome 进行，未跑 Safari/Firefox/真实设备；主页 `cg-pub` 自有皮肤体系（登录钮朱砂 6px 半径）经用户验收保留——「一屏一转化」裁决当时声明为 console 域，主页本身是转化漏斗不在其列；平板宽密集日志表的横滚回退是设计接受的降级路径，本次补的是滚动条的发现性而非消灭横滚。未提交 git——全部改动留在工作区。

@@ -65,7 +65,11 @@ export function HeroSection(props: HeroSectionProps) {
         </p>
         <div className='flex flex-wrap items-center gap-3'>
           {/* The page's one conversion red, reserved for the buyer path. */}
-          <Button size='lg' render={<Link to='/pricing' />}>
+          <Button
+            className='cg-btn-brand'
+            size='lg'
+            render={<Link to='/pricing' />}
+          >
             {t('Enter the model market')}
             <ArrowRight aria-hidden='true' />
           </Button>

@@ -67,6 +67,7 @@ export function RedemptionsTable() {
     pagination,
     onPaginationChange,
     ensurePageInRange,
+    serverFilterIds,
   } = useTableUrlState({
     search: route.useSearch(),
     navigate: route.useNavigate(),
@@ -134,6 +135,7 @@ export function RedemptionsTable() {
     enableRowSelection: true,
     getRowId: (row) => String(row.id),
     columnFilters,
+    serverFilterIds,
     globalFilter,
     pagination,
     globalFilterFn: (row, _columnId, filterValue) => {

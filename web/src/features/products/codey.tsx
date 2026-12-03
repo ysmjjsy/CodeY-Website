@@ -252,7 +252,7 @@ export function CodeyProduct() {
                 href='https://github.com/ysmjjsy/CodeY-Releases/releases/latest'
                 target='_blank'
                 rel='noopener noreferrer'
-                className='bg-primary text-primary-foreground hover:bg-primary/90 group inline-flex h-9 items-center gap-1.5 rounded-md px-4 text-sm font-medium transition-colors'
+                className='group inline-flex h-9 items-center gap-1.5 rounded-md bg-(--product) px-4 text-sm font-medium text-(--on-product) transition-colors hover:bg-(--product)/90'
               >
                 {t('Download')}
                 <ArrowRight className='size-3.5 transition-transform duration-150 group-hover:translate-x-0.5' />

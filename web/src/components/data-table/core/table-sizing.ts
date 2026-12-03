@@ -24,6 +24,18 @@ import { isContentSizedColumn } from './content-sized-columns'
 export function getTableSizeStyle<TData>(
   table: TanstackTable<TData>
 ): React.CSSProperties {
+  if (table.options.enableColumnResizing !== true) {
+    // Non-resizable tables fit their container: the sum of TanStack's default
+    // column sizes (150px each) is a proportion hint for the colgroup, not a
+    // pixel budget. Forcing it as a min-width inflates dense tables far past
+    // the tray and strands trailing columns behind an undiscoverable
+    // horizontal scroll — table-layout:auto already balances the columns.
+    return {
+      tableLayout: 'auto',
+      width: '100%',
+    }
+  }
+
   const width = table
     .getVisibleLeafColumns()
     .filter((column) => !isContentSizedColumn(column.id))

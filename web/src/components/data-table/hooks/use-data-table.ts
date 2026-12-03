@@ -73,6 +73,14 @@ type DataTableStateOptions = {
   onExpandedChange?: OnChangeFn<ExpandedState>
   columnFilters?: ColumnFiltersState
   onColumnFiltersChange?: OnChangeFn<ColumnFiltersState>
+  /**
+   * Filter ids the feature syncs to the server rather than to a data column
+   * (e.g. toolbar-only filters like my-channels "bound"). Each id is bridged
+   * with a hidden passthrough column so `table.getColumn()` resolves, the
+   * toolbar faceted chip renders, and dev-mode column warnings stay quiet.
+   * Ids that already have a backing column are ignored.
+   */
+  serverFilterIds?: string[]
   globalFilter?: string
   onGlobalFilterChange?: OnChangeFn<string>
   initialPagination?: PaginationState
@@ -221,6 +229,71 @@ function buildColumnSizingBounds<TData>(
   }, {})
 }
 
+function collectColumnIds<TData>(
+  columns: ColumnDef<TData, unknown>[],
+  into = new Set<string>()
+): Set<string> {
+  for (const column of columns) {
+    // Mirror TanStack's createColumn id resolution: explicit id, then the
+    // dot-normalized accessor key, then a string header for group columns.
+    const columnId =
+      getColumnId(column) ??
+      (typeof column.header === 'string' ? column.header : undefined)
+    if (columnId) {
+      into.add(columnId)
+    }
+    const nested = (column as ColumnWithSizing<TData>).columns
+    if (Array.isArray(nested)) {
+      collectColumnIds(nested, into)
+    }
+  }
+  return into
+}
+
+/**
+ * URL-driven filter state can name server-side filter keys that have no
+ * matching column (e.g. the my-channels "bound" toolbar filter). TanStack's
+ * filter state is keyed by column id and `table.getColumn()` errors in dev
+ * for ids nothing backs, so every incoming filter id is bridged with a
+ * hidden passthrough column: invisible, unsortable, and a no-op accessor —
+ * the actual filtering still happens server-side through the URL params the
+ * feature syncs itself. This also wires up the toolbar faceted chips, which
+ * silently dropped server-side filters before.
+ */
+function bridgeServerFilterColumns<TData>(
+  columns: ColumnDef<TData, unknown>[],
+  filterIds: string[]
+): {
+  columns: ColumnDef<TData, unknown>[]
+  bridgedVisibility: VisibilityState
+} {
+  if (!filterIds.length) {
+    return { columns, bridgedVisibility: {} }
+  }
+
+  const knownIds = collectColumnIds(columns)
+  const bridged: ColumnDef<TData, unknown>[] = []
+  const bridgedVisibility: VisibilityState = {}
+
+  for (const filterId of filterIds) {
+    if (knownIds.has(filterId)) continue
+    bridged.push({
+      id: filterId,
+      accessorFn: () => undefined,
+      enableHiding: true,
+      enableSorting: false,
+      enableResizing: false,
+    } as ColumnDef<TData, unknown>)
+    bridgedVisibility[filterId] = false
+  }
+
+  if (!bridged.length) {
+    return { columns, bridgedVisibility }
+  }
+
+  return { columns: [...columns, ...bridged], bridgedVisibility }
+}
+
 function getBoundedColumnSize(
   columnId: string,
   value: unknown,
@@ -330,10 +403,24 @@ export function useDataTable<TData>(options: UseDataTableOptions<TData>) {
     initialSorting,
     options.onSortingChange
   )
+  const bridgedTable = React.useMemo(() => {
+    const filterIds = new Set<string>(options.serverFilterIds ?? [])
+    for (const filter of options.columnFilters ?? []) {
+      filterIds.add(filter.id)
+    }
+    return bridgeServerFilterColumns(columns, [...filterIds])
+  }, [columns, options.columnFilters, options.serverFilterIds])
+  const resolvedInitialColumnVisibilityWithBridges = React.useMemo(
+    () => ({
+      ...bridgedTable.bridgedVisibility,
+      ...resolvedInitialColumnVisibility,
+    }),
+    [bridgedTable.bridgedVisibility, resolvedInitialColumnVisibility]
+  )
   const [columnVisibility, onColumnVisibilityChange] =
     useControllableTableState(
       options.columnVisibility,
-      resolvedInitialColumnVisibility,
+      resolvedInitialColumnVisibilityWithBridges,
       options.onColumnVisibilityChange
     )
   const [columnSizing, onColumnSizingChange] = useControllableTableState(
@@ -379,7 +466,7 @@ export function useDataTable<TData>(options: UseDataTableOptions<TData>) {
 
   const table = useReactTable({
     data,
-    columns,
+    columns: bridgedTable.columns,
     rowCount: totalCount,
     pageCount: resolvedPageCount,
     state: {

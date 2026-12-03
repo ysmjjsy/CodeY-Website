@@ -55,6 +55,7 @@ export function ModelsTable() {
     pagination,
     onPaginationChange,
     ensurePageInRange,
+    serverFilterIds,
   } = useTableUrlState({
     search: route.useSearch(),
     navigate: route.useNavigate(),
@@ -201,6 +202,7 @@ export function ModelsTable() {
       status: false,
     },
     columnFilters,
+    serverFilterIds,
     pagination,
     globalFilter,
     enableRowSelection: true,

@@ -126,6 +126,7 @@ export function ChannelsTable() {
     pagination,
     onPaginationChange,
     ensurePageInRange,
+    serverFilterIds,
   } = useTableUrlState({
     search: route.useSearch(),
     navigate: route.useNavigate(),
@@ -416,6 +417,7 @@ export function ChannelsTable() {
       ? false
       : CHANNELS_COLUMN_SIZING_STORAGE_KEY,
     columnFilters,
+    serverFilterIds,
     pagination,
     globalFilter,
     enableRowSelection: batchMode

@@ -75,14 +75,26 @@ function Button({
   render,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  // Trigger primitives (tooltip/dropdown/popover…) composing a Button through
+  // `render` forward their own data-slot onto it, and data-* props are not
+  // part of the primitive's typed props, so an incoming data-slot reaches us
+  // inside `props`. The composed element IS the button visually: skin rules
+  // keyed on [data-slot='button'] (console capsule radius, ink recolor) must
+  // keep applying, so the button markers always win. Feature identity markers
+  // use their own attributes (data-sidebar, …), not data-slot overrides.
+  const { 'data-slot': _incomingDataSlot, ...restProps } = props as Record<
+    string,
+    unknown
+  >
+
   return (
     <ButtonPrimitive
-      data-slot='button'
-      data-variant={variant}
       className={cn(buttonVariants({ variant, size, className }))}
       nativeButton={nativeButton ?? isNativeButtonRender(render)}
       render={render}
-      {...props}
+      {...(restProps as typeof props)}
+      data-slot='button'
+      data-variant={variant}
     />
   )
 }

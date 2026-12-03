@@ -41,6 +41,29 @@ For commercial licensing, please contact support@quantumnous.com
     background: var(--bg-group);
   }
 
+  /* Scrollbars must stay discoverable: macOS overlay scrollbars only appear
+     while scrolling, so a wide table (ultra-dense logs columns in a narrow
+     tray) otherwise strands trailing columns invisibly. Thin styled bars —
+     the same weight micro.css already gives vertical scroll regions. */
+  .cg-dt-scroll,
+  .cg-dt [data-slot='table-container'] {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-1) 18%, transparent)
+      transparent;
+  }
+
+  .cg-dt-scroll::-webkit-scrollbar,
+  .cg-dt [data-slot='table-container']::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  .cg-dt-scroll::-webkit-scrollbar-thumb,
+  .cg-dt [data-slot='table-container']::-webkit-scrollbar-thumb {
+    border-radius: var(--r-full);
+    background: color-mix(in srgb, var(--text-1) 18%, transparent);
+  }
+
   /* ── Continuous table ───────────────────────────────────── */
   .cg-dt[data-table-variant='continuous'] table {
     border-collapse: collapse;
