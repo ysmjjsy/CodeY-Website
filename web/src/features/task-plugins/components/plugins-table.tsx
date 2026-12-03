@@ -455,6 +455,7 @@ export function PluginsTable(props: PluginsTableProps) {
   return (
     <>
       <DataTablePage
+        variant='continuous'
         table={table}
         columns={columns}
         isLoading={pluginsQuery.isLoading}

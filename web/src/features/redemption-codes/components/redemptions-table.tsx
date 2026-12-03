@@ -161,6 +161,7 @@ export function RedemptionsTable() {
 
   return (
     <DataTablePage
+      variant='continuous'
       table={table}
       columns={columns}
       isLoading={isLoading}

@@ -52,6 +52,7 @@ import {
   type DataTableRenderRowHelpers,
 } from '../core/data-table-view'
 import { DataTablePagination } from '../core/pagination'
+import type { DataTableViewVariant } from '../core/types'
 import {
   DATA_TABLE_VIEW_MODES,
   useDataTableViewMode,
@@ -229,8 +230,22 @@ export type DataTablePageProps<TData> = {
   /**
    * Make the desktop table consume the available page height and scroll inside
    * the table body while keeping the header fixed. Defaults to `true`.
+   *
+   * The tray shrink-wraps its content up to the available height: sparse
+   * tables end with their last row instead of stretching an empty tray to the
+   * viewport bottom, while dense tables still fill the page and scroll inside.
    */
   fixedHeight?: boolean
+
+  /**
+   * Soft-tray variant passed through to the desktop and mobile
+   * {@link DataTableView}. The spec assigns dense inventory tables (users,
+   * logs, audit queues) the `continuous` single surface explicitly — the
+   * `auto` row-count rule is for genuinely sparse lists (keys, purchases),
+   * and paginated dense tables must not flip to row-cards on a short last
+   * page.
+   */
+  variant?: DataTableViewVariant
 
   /**
    * Desktop table container className (the bordered scroll wrapper).
@@ -433,6 +448,7 @@ function renderMobile<TData>(
       mobileContent = (
         <DataTableView
           table={props.table}
+          variant={props.variant}
           isLoading={props.isLoading}
           emptyTitle={props.emptyTitle}
           emptyDescription={props.emptyDescription}
@@ -532,6 +548,7 @@ function renderDesktop<TData>(
   return (
     <DataTableView
       table={props.table}
+      variant={props.variant}
       isLoading={props.isLoading}
       emptyTitle={props.emptyTitle}
       emptyDescription={props.emptyDescription}
@@ -549,7 +566,11 @@ function renderDesktop<TData>(
       getColumnClassName={props.getColumnClassName}
       pinnedColumns={props.pinnedColumns}
       containerClassName={cn(
-        fixedHeight && 'min-h-0 flex-1',
+        // The tray shrink-wraps its rows up to the page's available height:
+        // no flex-1 stretch, so sparse tables end at their last row instead
+        // of dragging an empty gray tray to the viewport bottom. Dense
+        // tables still reach the clamp and scroll inside the split scroller.
+        fixedHeight && 'min-h-0',
         'transition-opacity duration-150',
         isFetchingOnly && 'pointer-events-none opacity-60',
         props.tableClassName

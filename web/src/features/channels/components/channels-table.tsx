@@ -527,6 +527,7 @@ export function ChannelsTable() {
         className='relative h-full min-h-0 data-[priority-dragging=true]:select-none data-[priority-dragging=true]:[&_[data-sortable-id]]:pointer-events-none'
       >
         <DataTablePage
+          variant='continuous'
           table={table}
           columns={columns}
           isLoading={isLoading}

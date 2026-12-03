@@ -231,6 +231,7 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
 
   return (
     <DataTablePage
+      variant='continuous'
       table={table}
       compactPagination={isMobile && isCommon}
       columns={columns as ColumnDef<Record<string, unknown>>[]}

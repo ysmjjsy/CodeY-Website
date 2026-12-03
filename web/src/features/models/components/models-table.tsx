@@ -237,6 +237,7 @@ export function ModelsTable() {
 
   return (
     <DataTablePage
+      variant='continuous'
       showMobileBulkActions
       mobileProps={{ enableRowSelection: true }}
       table={table}

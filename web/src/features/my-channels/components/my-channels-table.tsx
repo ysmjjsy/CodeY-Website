@@ -166,6 +166,7 @@ export function MyChannelsTable() {
 
   return (
     <DataTablePage
+      variant='continuous'
       table={table}
       columns={columns}
       isLoading={query.isLoading}

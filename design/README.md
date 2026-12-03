@@ -202,3 +202,11 @@ CodeY-Website 所有界面共用的一套设计语言：视觉方向、设计 to
 **复验结果**：门禁全绿——`bun check -b` 1608 文件零类型错误；`bun run lint` 零 error（顺手修 market-section.tsx curly）；`bun run format:check` / `i18n:sync` / `design:check` / `build` 全过；`bun run test` **3112/3112 全过**（新增 9 例回归：button-data-slot 4 例钉死触发器组合契约、table-width 2 例钉死像素下限裁决、column-filter-sanitization 3 例钉死桥接列行为、scroll-region 2 例钉死滚器挂钩；删除 audit viewer 里钉住通胀行为的既有偶然断言——真契约已由 table-width 直接覆盖）。**浏览器复验全过**：channels 切换钮 `rgb(5,5,4)` 墨版 999px 胶囊 + `data-slot:button`；users 桌面端表格贴合零溢出；usage-logs 平板端滚器 thin 滚动条着漆可拖；定价页激活页码墨版；登录提交钮保持朱砂（codey-auth 在墨版域外属设计）；products/codey 下载 cyan `rgb(0,184,230)`；主页 hero/closing/钱包转化钮朱砂、发布模型墨版；my-channels 绑定面片交互 URL 同步；控制台零错误（登录前 401 属预期）。
 
 偏离与边界：验证在 headless Chrome 进行，未跑 Safari/Firefox/真实设备；主页 `cg-pub` 自有皮肤体系（登录钮朱砂 6px 半径）经用户验收保留——「一屏一转化」裁决当时声明为 console 域，主页本身是转化漏斗不在其列；平板宽密集日志表的横滚回退是设计接受的降级路径，本次补的是滚动条的发现性而非消灭横滚。未提交 git——全部改动留在工作区。
+
+### 表格视觉裁决:dense 连续表 + 托盘随内容收缩 · 2026-12-03
+
+用户评审 users 页截图指出「白卡浮在灰托盘上不好看」。诊断三根因:①**变体错配**——DataTableView 的 auto 推断(≤10 行即 row-cards)让规范明言「连续表」的 dense 清单(用户/日志/审核)在稀疏页渲染成卡片,且分页末页会闪变体;②**托盘撑满**——DataTablePage fixedHeight 给托盘根 flex-1,稀疏表把灰缸拖到视口底,大片空灰读作未完工;③卡片对比度——n-50 托盘 vs 纯白卡仅一档明度差,0.5px 发线不足以分离。**用户裁决**:dense 表回归规范连续表(挽救卡片美学与 zebra 反转均否决);冷灰阶保持现状不暖化;托盘随内容收缩不再撑满。
+
+**落地**:DataTablePage 新增 `variant` 透传;dense 十表(users/usage-logs/audit/channels/models/deployments/vendors/my-channels/redemptions/task-plugins/pricing)显式 `variant='continuous'`,keys/subscriptions 等真稀疏列表保持 auto(≤10 行卡片是规范本意);托盘根去掉 flex-1 改纯 min-h-0 clamp——稀疏表收在末行、dense 表照常满高内滚+粘性表头。回归测试 `layout/__tests__/tray-layout.test.tsx` 2 例(托盘不再拉 flex-1、显式变体胜过行数推断)。
+
+**实证**(CDP,dev server):users 4 行连续表 trayBottom=lastRowBottom=454 零灰缸;redemptions 1 行同;keys 16 行 >10 阈值自动转连续表,内滚 scrollTop 225 生效、粘性表头偏移 0px;控制台零新增错误。

@@ -218,6 +218,7 @@ export function UsersTable() {
 
   return (
     <DataTablePage
+      variant='continuous'
       table={table}
       columns={columns}
       isLoading={isLoading}

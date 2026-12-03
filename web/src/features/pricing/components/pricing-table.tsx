@@ -91,6 +91,7 @@ export function PricingTable(props: PricingTableProps) {
     <div className='space-y-4'>
       <DataTableView
         table={table}
+        variant='continuous'
         containerClassName='border-0'
         isLoading={isLoading}
         emptyTitle={t('No Models Found')}
