@@ -1,0 +1,162 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/*
+ * Soft-tray data table — the spec's two variants plus the narrow-container
+ * card conversion.
+ *
+ * The tray IS the surface: a quiet rounded group fill, no frame, no vertical
+ * rules, hairlines only inside rows, and numerics in tabular figures.
+ *
+ * Variants (`data-table-variant` on [data-slot='data-table-view']):
+ *   continuous — single surface, in-row breathing hairlines, sticky header.
+ *   row-cards  — each row a small rounded card floating inside the tray with
+ *                air between rows (spec: small lists like keys/purchases).
+ * DataTableView defaults to counting rows: ≤10 → row-cards, more → continuous.
+ *
+ * Narrow containers (≤560px, container query): rows become structured cards,
+ * each cell carrying its column label through the data-th pseudo-label —
+ * never a horizontal-scroll cop-out.
+ */
+
+@layer utilities {
+  .cg-dt {
+    container-type: inline-size;
+    border-radius: var(--r-l);
+    background: var(--bg-group);
+  }
+
+  /* ── Continuous table ───────────────────────────────────── */
+  .cg-dt[data-table-variant='continuous'] table {
+    border-collapse: collapse;
+  }
+
+  /* ── Row-cards table ──────────────────────────────────────
+     border-spacing supplies the air between cards; the leading/trailing
+     spacing is tuned down with negative margins so the tray padding reads
+     symmetric. */
+  .cg-dt[data-table-variant='row-cards'] table {
+    border-collapse: separate;
+    border-spacing: 0 6px;
+    margin-block: -6px;
+  }
+
+  .cg-dt[data-table-variant='row-cards'] [data-slot='table-body'] > tr {
+    box-shadow: none;
+  }
+
+  .cg-dt[data-table-variant='row-cards'] [data-slot='table-body'] td {
+    background: var(--bg-row-card);
+    border-block: 0.5px solid var(--border-1);
+  }
+
+  .cg-dt[data-table-variant='row-cards']
+    [data-slot='table-body']
+    td:first-child {
+    border-start-start-radius: var(--r-m);
+    border-end-start-radius: var(--r-m);
+    border-inline-start: 0.5px solid var(--border-1);
+  }
+
+  .cg-dt[data-table-variant='row-cards']
+    [data-slot='table-body']
+    td:last-child {
+    border-start-end-radius: var(--r-m);
+    border-end-end-radius: var(--r-m);
+    border-inline-end: 0.5px solid var(--border-1);
+  }
+
+  /* Hovered/selected row-cards tint the whole card */
+  .cg-dt[data-table-variant='row-cards'] [data-slot='table-body'] tr:hover td {
+    background: color-mix(in srgb, var(--bg-row-card) 55%, var(--fill-2));
+  }
+
+  .cg-dt[data-table-variant='row-cards']
+    [data-slot='table-body']
+    tr[data-state='selected']
+    td {
+    background: color-mix(in srgb, var(--brand) 6%, var(--bg-row-card));
+  }
+
+  /* ── Narrow-container card conversion (≤560px) ────────────
+     Container query, not media query: the component adapts to the space it
+     actually has. Rows become raised cards inside the tray; cells carry their
+     column label as a data-th pseudo-label. */
+  @container (max-width: 560px) {
+    .cg-dt thead {
+      display: none;
+    }
+
+    .cg-dt table,
+    .cg-dt tbody,
+    .cg-dt tr,
+    .cg-dt td {
+      display: block;
+      width: 100%;
+    }
+
+    .cg-dt table {
+      border-collapse: collapse !important;
+      border-spacing: 0 !important;
+      margin-block: 0 !important;
+    }
+
+    .cg-dt [data-slot='table-body'] > tr {
+      margin: 8px;
+      width: calc(100% - 16px);
+      /* TableBody pins rows to h-11 for the table layout; converted cards
+         must size to their stacked cells instead. */
+      height: auto;
+      border: 0.5px solid var(--border-1);
+      border-radius: var(--r-l);
+      background: var(--bg-row-card);
+      padding: 8px 10px;
+    }
+
+    .cg-dt[data-table-variant='row-cards'] [data-slot='table-body'] td {
+      background: transparent;
+      border: 0;
+    }
+
+    .cg-dt td {
+      padding: 3px 0;
+      white-space: normal;
+      text-align: left !important;
+    }
+
+    .cg-dt td[data-th]::before {
+      content: attr(data-th);
+      display: inline-block;
+      margin-right: 8px;
+      color: var(--text-3);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .cg-dt td[data-mobile-hidden='true'] {
+      display: none;
+    }
+
+    /* Pinned columns release their sticky behavior inside cards */
+    .cg-dt td[data-pinned],
+    .cg-dt th[data-pinned] {
+      position: static !important;
+    }
+  }
+}

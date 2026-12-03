@@ -82,7 +82,7 @@ export function PriceFigure(props: PriceFigureProps) {
             <span className='text-muted-foreground text-xs leading-none group-data-[labeled]/price:max-[850px]:sr-only'>
               {item.label}
             </span>
-            <span className='flex flex-wrap items-baseline gap-x-1 font-mono text-sm font-semibold tabular-nums'>
+            <span className='flex flex-wrap items-baseline gap-x-1 text-sm font-semibold tabular-nums'>
               <span className='min-w-0 break-words whitespace-normal'>
                 {item.amount}
               </span>
@@ -93,7 +93,7 @@ export function PriceFigure(props: PriceFigureProps) {
               )}
             </span>
             {item.note != null && item.note !== '' && (
-              <span className='text-brand-accent-strong text-xs leading-snug'>
+              <span className='text-muted-foreground/80 text-xs leading-snug'>
                 {item.note}
               </span>
             )}

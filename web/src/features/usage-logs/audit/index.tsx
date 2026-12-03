@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { ShieldAlertIcon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -108,9 +110,16 @@ export function AuditLogs() {
       <SectionPageLayout.Content>
         <div className='flex h-full min-h-0 flex-col gap-3'>
           {accessRevoked && (
-            <p role='status' className='text-muted-foreground shrink-0 text-xs'>
-              {t('Audit access changed. Showing only your records.')}
-            </p>
+            <div role='status' className='cg-audit-banner shrink-0'>
+              <HugeiconsIcon
+                icon={ShieldAlertIcon}
+                size={14}
+                aria-hidden='true'
+              />
+              <span>
+                {t('Audit access changed. Showing only your records.')}
+              </span>
+            </div>
           )}
           <div className='min-h-0 flex-1'>
             <AuditLogViewer

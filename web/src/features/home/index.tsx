@@ -21,14 +21,13 @@ import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
 import { PublicSiteFooter } from '@/components/layout/components/public-site-footer'
+import { PageTransition } from '@/components/page-transition'
 import { RichContent } from '@/components/rich-content'
 import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
-
-import '@/styles/token-market.css'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { TokenMarketHome } from './components/tm/token-market-home'
+import { HomeLanding } from './components/home-landing'
 import { useHomePageContent } from './hooks'
 
 export function Home() {
@@ -124,10 +123,10 @@ export function Home() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <div className='tm-page'>
-        <TokenMarketHome isAuthenticated={isAuthenticated} />
+      <PageTransition>
+        <HomeLanding isAuthenticated={isAuthenticated} />
         <PublicSiteFooter />
-      </div>
+      </PageTransition>
     </PublicLayout>
   )
 }

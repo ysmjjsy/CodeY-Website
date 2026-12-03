@@ -17,8 +17,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 .billing-condition-group {
-  --condition-accent: var(--color-blue-500);
-  --condition-label: var(--color-blue-700);
+  /* Lane hues are wayfinding, not semantics: no --ok/--warn/--danger meaning
+     fits a boolean grouping lane, so each lane takes the nearest chart-series
+     token instead (see tokens.css division of labor). 'all' is cyan
+     (--chart-2), the closest series to the original blue; 'any' indigo
+     (--chart-3); 'not' amber (--chart-5), closest to the original amber. */
+  --condition-accent: var(--chart-2);
+  /* Lane labels must stay legible body-size text; the raw series accent is
+     too light on white (and too hot on ink), so the label is the accent hue
+     darkened toward the theme ink. The mix is legible in both themes, so no
+     .dark override is needed. */
+  --condition-label: color-mix(
+    in oklch,
+    var(--condition-accent) 62%,
+    var(--text-1)
+  );
   --condition-line: color-mix(
     in oklch,
     var(--condition-accent) 45%,
@@ -36,25 +49,11 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 .billing-condition-group[data-condition-kind='any'] {
-  --condition-accent: var(--color-violet-500);
-  --condition-label: var(--color-violet-700);
+  --condition-accent: var(--chart-3);
 }
 
 .billing-condition-group[data-condition-kind='not'] {
-  --condition-accent: var(--color-amber-500);
-  --condition-label: var(--color-amber-800);
-}
-
-.dark .billing-condition-group {
-  --condition-label: var(--color-blue-300);
-}
-
-.dark .billing-condition-group[data-condition-kind='any'] {
-  --condition-label: var(--color-violet-300);
-}
-
-.dark .billing-condition-group[data-condition-kind='not'] {
-  --condition-label: var(--color-amber-300);
+  --condition-accent: var(--chart-5);
 }
 
 .billing-condition-label {

@@ -16,22 +16,28 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link } from '@tanstack/react-router'
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  LayoutGrid,
-  Rows3,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+/*
+ * Token package marketplace — quartz production port of the purchase
+ * prototype's browse screen and purchase chain:
+ *
+ *   browse (zero vermilion) → View and buy → real-name gate (inserted
+ *   dialog, never a page route) → trade ticket (consent + brand
+ *   slide-confirm) → success dialog.
+ *
+ * The pending purchase intent (package + SKU) survives the two detours in
+ * sessionStorage — the auth dialog round trip and the 去充值 wallet
+ * navigation — and the ticket reopens with the tier still selected
+ * (wireframe: 回到原票、选档保留). The Terminal-Ledger ledger/grid split
+ * is gone: one card grid, per the converged wireframe.
+ */
+import { useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Dialog } from '@/components/dialog'
+import { ElasticSearch } from '@/components/elastic-search'
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import {
@@ -40,194 +46,116 @@ import {
   PublicSiteFooter,
 } from '@/components/layout'
 import { PageTransition } from '@/components/page-transition'
-import { RiskAcknowledgementDialog } from '@/components/risk-acknowledgement-dialog'
+import { SwimPagination } from '@/components/swim-pagination'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useDebounce } from '@/hooks/use-debounce'
-import { useMediaQuery } from '@/hooks/use-media-query'
+import { getSelf } from '@/lib/api'
+import { formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { createServerError } from '@/lib/server-error-message'
-import { cn, getPageNumbers } from '@/lib/utils'
 import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 import { useAuthStore } from '@/stores/auth-store'
 
-import '@/styles/ledger-catalog.css'
-
+import { PURCHASED_PACKAGES_QUERY_KEY } from '../my-packages/lib'
 import {
+  fetchMarketPackage,
   fetchMarketPackages,
   PACKAGE_BUYER_UNVERIFIED_CODE,
   purchasePackage,
 } from '../token-package/api'
-import { BuyerVerificationDialog } from '../token-package/components/buyer-verification-dialog'
 import { useMyVerification } from '../token-package/hooks/use-my-verification'
-import type {
-  PackageSKU,
-  PublicTokenPackage,
-  VerificationState,
-} from '../token-package/types'
-import { MarketFilters } from './components/market-filters'
-import { MarketHero } from './components/market-hero'
+import type { PublicTokenPackage } from '../token-package/types'
 import { MarketRules, MarketSteps } from './components/market-info-sections'
-import {
-  MarketPackageCard,
-  MarketPackageRow,
-} from './components/market-package-card'
-import { MarketTradeDialog } from './components/market-trade-dialog'
-
-type MarketView = 'grid' | 'ledger'
+import { ModelFilter } from './components/model-filter'
+import { MarketPackageCard } from './components/package-card'
+import { RealnameGateDialog } from './components/realname-gate-dialog'
+import { TradeTicketDialog } from './components/trade-ticket-dialog'
 
 const marketPageSize = 12
 
-function MarketPagination(props: {
-  page: number
-  total: number
-  onPageChange: (page: number) => void
-}) {
-  const { t } = useTranslation()
-  const pageCount = Math.max(1, Math.ceil(props.total / marketPageSize))
-  const current = Math.min(props.page, pageCount)
-  const pages = getPageNumbers(current, pageCount)
-  const start = props.total === 0 ? 0 : (current - 1) * marketPageSize + 1
-  const end = Math.min(current * marketPageSize, props.total)
+const INTENT_KEY = 'market-purchase-intent'
 
-  return (
-    <nav className='ledger-results-foot' aria-label={t('Pagination')}>
-      <span>
-        {t('Showing {{start}}–{{end}} of {{total}}', {
-          start,
-          end,
-          total: props.total,
-        })}
-      </span>
-      <div className='flex items-center gap-1'>
-        <Button
-          variant='outline'
-          size='icon-sm'
-          aria-label={t('Go to first page')}
-          disabled={current <= 1}
-          onClick={() => props.onPageChange(1)}
-        >
-          <ChevronsLeft aria-hidden='true' />
-        </Button>
-        <Button
-          variant='outline'
-          size='icon-sm'
-          aria-label={t('Go to previous page')}
-          disabled={current <= 1}
-          onClick={() => props.onPageChange(current - 1)}
-        >
-          <ChevronLeft aria-hidden='true' />
-        </Button>
-        {pages.map((entry, index) => {
-          if (entry === '...') {
-            return (
-              <span
-                key={`gap-${String(pages[index - 1])}`}
-                className='text-muted-foreground px-1'
-                aria-hidden='true'
-              >
-                ...
-              </span>
-            )
-          }
-          const pageNumber = entry
-          return (
-            <Button
-              key={pageNumber}
-              variant={pageNumber === current ? 'default' : 'outline'}
-              size='icon-sm'
-              aria-label={t('Go to page {{page}}', { page: pageNumber })}
-              aria-current={pageNumber === current ? 'page' : undefined}
-              className={cn(
-                'tabular-nums',
-                pageNumber === current && 'font-semibold'
-              )}
-              onClick={() => props.onPageChange(pageNumber)}
-            >
-              {pageNumber}
-            </Button>
-          )
-        })}
-        <Button
-          variant='outline'
-          size='icon-sm'
-          aria-label={t('Go to next page')}
-          disabled={current >= pageCount}
-          onClick={() => props.onPageChange(current + 1)}
-        >
-          <ChevronRight aria-hidden='true' />
-        </Button>
-        <Button
-          variant='outline'
-          size='icon-sm'
-          aria-label={t('Go to last page')}
-          disabled={current >= pageCount}
-          onClick={() => props.onPageChange(pageCount)}
-        >
-          <ChevronsRight aria-hidden='true' />
-        </Button>
-      </div>
-    </nav>
+type PurchaseIntent = { packageId: number; skuKey: string }
+
+/* The card advertises the lowest price, so tickets and pending intents
+   default to the lowest-priced tier — the buyer upgrades deliberately. */
+function lowestSku(pkg: PublicTokenPackage) {
+  const skus = pkg.active_version?.skus || []
+  if (skus.length === 0) return undefined
+  return skus.reduce((best, sku) =>
+    sku.price_quota < best.price_quota ? sku : best
   )
+}
+
+function readIntent(): PurchaseIntent | null {
+  try {
+    const raw = window.sessionStorage.getItem(INTENT_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<PurchaseIntent>
+    if (
+      typeof parsed.packageId !== 'number' ||
+      typeof parsed.skuKey !== 'string'
+    ) {
+      return null
+    }
+    return { packageId: parsed.packageId, skuKey: parsed.skuKey }
+  } catch {
+    return null
+  }
+}
+
+function saveIntent(intent: PurchaseIntent) {
+  try {
+    window.sessionStorage.setItem(INTENT_KEY, JSON.stringify(intent))
+  } catch {
+    /* storage full or blocked — the detour simply does not resume */
+  }
+}
+
+function clearIntent() {
+  try {
+    window.sessionStorage.removeItem(INTENT_KEY)
+  } catch {
+    /* ignore */
+  }
 }
 
 export function Market() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [packages, setPackages] = useState<PublicTokenPackage[]>([])
   const [keyword, setKeyword] = useState('')
   const [model, setModel] = useState('')
-  // Wide screens read prices better as a ledger; the visitor's own choice
-  // sticks and is not overridden when the window is resized.
-  const wideScreen = useMediaQuery('(min-width: 1024px)')
-  const [view, setView] = useState<MarketView>(wideScreen ? 'ledger' : 'grid')
-  const [viewChosen, setViewChosen] = useState(false)
-  if (!viewChosen && view !== (wideScreen ? 'ledger' : 'grid')) {
-    setView(wideScreen ? 'ledger' : 'grid')
-  }
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [selected, setSelected] = useState<PublicTokenPackage | null>(null)
+  const [ticketPkg, setTicketPkg] = useState<PublicTokenPackage | null>(null)
   const [selectedSKU, setSelectedSKU] = useState('')
-  const [purchasing, setPurchasing] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+  const [slideResetKey, setSlideResetKey] = useState(0)
   const [checkingVerification, setCheckingVerification] = useState(false)
-  const [verificationDialogOpen, setVerificationDialogOpen] = useState(false)
-  const [verificationDialogStatus, setVerificationDialogStatus] =
-    useState<VerificationState>('unverified')
+  const [gateOpen, setGateOpen] = useState(false)
+  const [purchased, setPurchased] = useState<{
+    pkg: PublicTokenPackage
+    skuKey: string
+  } | null>(null)
   const purchasingRef = useRef(false)
-  const [purchased, setPurchased] = useState<PublicTokenPackage | null>(null)
   const user = useAuthStore((state) => state.auth.user)
+  const setUser = useAuthStore((state) => state.auth.setUser)
   const openAuthDialog = useAuthDialogStore((state) => state.openAuthDialog)
   const verificationQuery = useMyVerification(false)
   const balance = user?.quota ?? 0
 
   // Search runs once typing pauses, not on every keystroke.
   const debouncedKeyword = useDebounce(keyword, 300)
-  const debouncedModel = useDebounce(model, 300)
   const filtered = keyword.trim() !== '' || model.trim() !== ''
-  const activeFilterCount =
-    (keyword.trim() !== '' ? 1 : 0) + (model.trim() !== '' ? 1 : 0)
 
   // The request reads its parameters from here, so a page change starts a
   // fetch immediately instead of waiting out the search debounce.
-  const queryRef = useRef({
-    page,
-    keyword: debouncedKeyword,
-    model: debouncedModel,
-  })
-  queryRef.current = { page, keyword: debouncedKeyword, model: debouncedModel }
+  const queryRef = useRef({ page, keyword: debouncedKeyword, model })
+  queryRef.current = { page, keyword: debouncedKeyword, model }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -259,85 +187,156 @@ export function Market() {
 
   useEffect(() => {
     void load()
-  }, [load, page, debouncedKeyword, debouncedModel])
+  }, [load, page, debouncedKeyword, model])
 
-  const openPackage = (pkg: PublicTokenPackage) => {
-    setSelected(pkg)
-    const first = pkg.active_version?.skus?.[0]
-    setSelectedSKU(first ? first.sku_key : '')
-  }
+  const openTicket = useCallback((pkg: PublicTokenPackage, skuKey?: string) => {
+    const skus = pkg.active_version?.skus || []
+    const lowest = lowestSku(pkg)
+    const wanted = skuKey ?? lowest?.sku_key ?? ''
+    const exists = skus.some((sku) => sku.sku_key === wanted)
+    setSelectedSKU(exists ? wanted : (lowest?.sku_key ?? ''))
+    setTicketPkg(pkg)
+    setSlideResetKey((key) => key + 1)
+  }, [])
 
-  const handleContinue = async () => {
-    if (!selected || !selectedSKU || checkingVerification) return
-    if (!user) {
-      openAuthDialog('sign-in', '/market')
-      return
-    }
-
-    setCheckingVerification(true)
-    try {
-      const result = await verificationQuery.refetch()
-      if (result.error) {
-        handleServerError(
-          result.error,
-          t('Unable to check your real-name verification status')
-        )
+  /* The gate comes BEFORE the ticket: buying starts with a verification
+     check, and only a verified buyer ever sees the trade ticket. */
+  const beginPurchase = useCallback(
+    async (pkg: PublicTokenPackage, skuKey?: string) => {
+      if (checkingVerification) return
+      if (!user) {
+        saveIntent({
+          packageId: pkg.id,
+          skuKey: skuKey ?? lowestSku(pkg)?.sku_key ?? '',
+        })
+        openAuthDialog('sign-in', '/market')
         return
       }
 
-      const status = result.data?.status ?? 'unverified'
-      if (status === 'verified') {
-        setConfirming(true)
+      setCheckingVerification(true)
+      try {
+        const result = await verificationQuery.refetch()
+        if (result.error) {
+          handleServerError(
+            result.error,
+            t('Unable to check your real-name verification status')
+          )
+          return
+        }
+        const status = result.data?.status ?? 'unverified'
+        if (status === 'verified') {
+          openTicket(pkg, skuKey)
+          return
+        }
+        saveIntent({
+          packageId: pkg.id,
+          skuKey: skuKey ?? lowestSku(pkg)?.sku_key ?? '',
+        })
+        setGateOpen(true)
+      } finally {
+        setCheckingVerification(false)
+      }
+    },
+    [
+      checkingVerification,
+      user,
+      verificationQuery,
+      openAuthDialog,
+      openTicket,
+      t,
+    ]
+  )
+
+  /* Resume the pending intent once a signed-in buyer is on the market —
+     after the auth round trip and after the wallet detour. Consumed once:
+     the gate stays open or the ticket opens, either way the intent has
+     done its job. The effect re-fires on every render whose dependencies
+     changed, so it must be keyed — an unkeyed resume re-enters beginPurchase
+     while its own gate is still open, reopening the gate the moment the
+     buyer closes it, hammering the verification endpoint, and leaving the
+     intent out of storage for most of the loop (a reload there loses the
+     purchase mid-review). One resume per buyer per mount. */
+  const resumeKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!user) return
+    const key = `${user.id}`
+    if (resumeKeyRef.current === key) return
+    const intent = readIntent()
+    if (!intent) return
+    resumeKeyRef.current = key
+    clearIntent()
+    const run = async () => {
+      const local = packages.find((pkg) => pkg.id === intent.packageId)
+      if (local) {
+        await beginPurchase(local, intent.skuKey)
         return
       }
-
-      setVerificationDialogStatus(status)
-      setVerificationDialogOpen(true)
-    } finally {
-      setCheckingVerification(false)
+      const res = await fetchMarketPackage(intent.packageId)
+      if (res.success && res.data) {
+        await beginPurchase(res.data, intent.skuKey)
+      }
     }
-  }
+    void run()
+  }, [user, packages, beginPurchase])
 
   const confirmPurchase = async () => {
-    if (!selected || !selectedSKU || purchasingRef.current) return
+    if (!ticketPkg || !selectedSKU || purchasingRef.current) return
     purchasingRef.current = true
-    setPurchasing(true)
     try {
-      const res = await purchasePackage(selected.id, selectedSKU)
+      const res = await purchasePackage(ticketPkg.id, selectedSKU)
       if (!res.success) {
         if (res.code === PACKAGE_BUYER_UNVERIFIED_CODE) {
-          setConfirming(false)
+          setTicketPkg(null)
           const refreshed = await verificationQuery.refetch()
-          setVerificationDialogStatus(refreshed.data?.status ?? 'unverified')
-          setVerificationDialogOpen(true)
+          if (refreshed.data?.status !== 'verified') {
+            saveIntent({ packageId: ticketPkg.id, skuKey: selectedSKU })
+            setGateOpen(true)
+          }
           return
         }
         handleServerError(
           createServerError(res, t('The purchase could not be completed'))
         )
+        /* The slide showed its confirmed face for a purchase that did not
+           happen — reset it so the ticket is honest again. */
+        setSlideResetKey((key) => key + 1)
         return
       }
       toast.success(t('Package purchased'))
-      setPurchased(selected)
-      setSelected(null)
-      setConfirming(false)
+      setPurchased({ pkg: ticketPkg, skuKey: selectedSKU })
+      setTicketPkg(null)
+      clearIntent()
+      void queryClient.invalidateQueries({
+        queryKey: PURCHASED_PACKAGES_QUERY_KEY,
+      })
+      /* The wallet quota in the auth store predates this charge. */
+      try {
+        const self = await getSelf()
+        if (self.success && self.data) {
+          setUser(self.data as typeof user)
+        }
+      } catch {
+        /* a stale balance display heals on the next refresh */
+      }
     } catch (error) {
       handleServerError(error, t('The purchase could not be completed'))
+      setSlideResetKey((key) => key + 1)
     } finally {
       purchasingRef.current = false
-      setPurchasing(false)
     }
   }
 
-  const clearFilters = () => {
-    setKeyword('')
-    setModel('')
-    setPage(1)
+  const goWallet = () => {
+    if (ticketPkg) {
+      saveIntent({ packageId: ticketPkg.id, skuKey: selectedSKU })
+    }
+    setTicketPkg(null)
+    void navigate({ to: '/account/$section', params: { section: 'wallet' } })
   }
 
-  const skus: PackageSKU[] = selected?.active_version?.skus || []
+  const pageCount = Math.max(1, Math.ceil(total / marketPageSize))
 
-  let content: ReactNode
+  let content
   if (loadError) {
     content = (
       <ErrorState
@@ -351,80 +350,55 @@ export function Market() {
       <div
         aria-busy='true'
         aria-label={t('Loading token packages...')}
-        className='ledger-packages'
+        className='cg-pk-grid'
       >
         {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className='ledger-package'>
-            <Skeleton className='h-10 w-3/5' />
-            <Skeleton className='h-5 w-full' />
-            <Skeleton className='h-14 w-full' />
-            <Skeleton className='mt-4 h-12 w-full' />
+          <div key={index} className='cg-pkg-card'>
+            <Skeleton className='h-4 w-2/5' />
+            <Skeleton className='h-5 w-3/5' />
+            <Skeleton className='h-6 w-full' />
+            <Skeleton className='mt-2 h-8 w-full' />
           </div>
         ))}
       </div>
     )
   } else if (packages.length === 0) {
     content = (
-      <div className='ledger-empty-wrap'>
-        <EmptyState
-          title={
-            filtered ? t('No matching packages') : t('No packages on sale')
-          }
-          description={
-            filtered
-              ? t('Try adjusting your search')
-              : t('Sellers have not listed any package yet.')
-          }
-          action={
-            filtered ? (
-              <Button variant='outline' onClick={clearFilters}>
-                {t('Clear filters')}
-              </Button>
-            ) : undefined
-          }
-        />
-      </div>
-    )
-  } else if (view === 'ledger') {
-    content = (
-      <div className='ledger-table-wrap'>
-        <table className='ledger-table'>
-          <thead>
-            <tr>
-              <th scope='col'>{t('Package')}</th>
-              <th scope='col'>{t('Seller')}</th>
-              <th scope='col'>{t('Models')}</th>
-              <th scope='col'>{t('From')}</th>
-              <th scope='col'>{t('Credit')}</th>
-              <th scope='col'>{t('Validity')}</th>
-              <th scope='col' className='is-action'>
-                {t('Action')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {packages.map((pkg) => (
-              <MarketPackageRow key={pkg.id} pkg={pkg} onOpen={openPackage} />
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <EmptyState
+        title={filtered ? t('No matching packages') : t('No packages on sale')}
+        description={
+          filtered
+            ? t('Try adjusting your search')
+            : t('Sellers have not listed any package yet.')
+        }
+        action={
+          filtered ? (
+            <Button
+              variant='outline'
+              onClick={() => {
+                setKeyword('')
+                setModel('')
+                setPage(1)
+              }}
+            >
+              {t('Clear filters')}
+            </Button>
+          ) : undefined
+        }
+      />
     )
   } else {
     content = (
-      <div className='ledger-packages'>
+      <div className='cg-pk-grid'>
         {packages.map((pkg) => (
-          <MarketPackageCard key={pkg.id} pkg={pkg} onOpen={openPackage} />
+          <MarketPackageCard
+            key={pkg.id}
+            pkg={pkg}
+            onOpen={(target) => void beginPurchase(target)}
+          />
         ))}
       </div>
     )
-  }
-
-  let continueLabel = t('Sign in to buy')
-  if (checkingVerification) {
-    continueLabel = t('Checking...')
-  } else if (user) {
-    continueLabel = t('Continue')
   }
 
   return (
@@ -432,180 +406,87 @@ export function Market() {
       <div className='relative'>
         <PublicAmbientGlow />
         <PageTransition>
-          <main className='ledger-page'>
-            <MarketHero />
+          <main className='cg-pub'>
+            <section className='cg-pub-section'>
+              <div className='mb-6 flex flex-col gap-2'>
+                <span className='cg-pub-kicker cg-pub-kicker-quiet'>
+                  {t('Token market')}
+                </span>
+                <h1 className='cg-pub-title m-0'>{t('Token market')}</h1>
+                <p className='cg-pub-lead m-0'>
+                  {t(
+                    "Sellers' own channels, packaged as metered credit. The platform holds settlement and releases it as the credit is consumed."
+                  )}
+                </p>
+              </div>
 
-            <div className='ledger-market-layout'>
-              <aside
-                className='ledger-filter-rail'
-                aria-label={t('Filter token packages')}
-              >
-                <div className='ledger-filter-head'>
-                  <strong>{t('Filter')}</strong>
-                </div>
-                <MarketFilters
-                  keyword={keyword}
-                  model={model}
-                  resultCount={total}
-                  onKeywordChange={(value) => {
+              <div className='cg-mk-filter mb-5'>
+                <ElasticSearch
+                  value={keyword}
+                  onValueChange={(value) => {
                     setPage(1)
                     setKeyword(value)
                   }}
-                  onModelChange={(value) => {
-                    setPage(1)
-                    setModel(value)
-                  }}
-                  onClear={clearFilters}
+                  placeholder={t('Search packages')}
+                  expandLabel={t('Search')}
+                  collapseLabel={t('Collapse search')}
                 />
-              </aside>
-
-              <section
-                className='ledger-results'
-                aria-labelledby='results-title'
-              >
-                <h2 id='results-title' className='sr-only'>
-                  {t('Token packages')}
-                </h2>
-                <div className='ledger-results-head'>
-                  <span className='ledger-results-count'>
-                    {filtered
-                      ? t('{{count}} matching packages', { count: total })
-                      : t('{{count}} packages available', { count: total })}
-                  </span>
-                  <div className='ledger-results-controls'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      className='ledger-filter-button'
-                      aria-haspopup='dialog'
-                      onClick={() => setFiltersOpen(true)}
-                    >
-                      <SlidersHorizontal aria-hidden='true' />
-                      {t('Filters')}
-                      {activeFilterCount > 0 && (
-                        <span
-                          aria-hidden='true'
-                          className='text-muted-foreground tabular-nums'
-                        >
-                          {activeFilterCount}
-                        </span>
-                      )}
-                    </Button>
-                    <ToggleGroup
-                      value={[view]}
-                      onValueChange={(values) => {
-                        const next = values[0]
-                        if (next === 'grid' || next === 'ledger') {
-                          setViewChosen(true)
-                          setView(next)
-                        }
-                      }}
-                      variant='outline'
-                      spacing={0}
-                      aria-label={t('View')}
-                      className='ledger-view-toggle'
-                    >
-                      <ToggleGroupItem
-                        value='grid'
-                        className='h-8 px-2.5 text-xs'
-                      >
-                        <LayoutGrid aria-hidden='true' />
-                        {t('Grid')}
-                      </ToggleGroupItem>
-                      <ToggleGroupItem
-                        value='ledger'
-                        className='h-8 px-2.5 text-xs'
-                      >
-                        <Rows3 aria-hidden='true' />
-                        {t('Ledger')}
-                      </ToggleGroupItem>
-                    </ToggleGroup>
-                  </div>
-                </div>
-
-                {filtered && (
-                  <div className='ledger-active-filters'>
-                    {keyword.trim() !== '' && (
-                      <span className='ledger-chip'>
-                        <span>
-                          {t('Keyword')}: {keyword}
-                        </span>
-                        <Button
-                          variant='ghost'
-                          size='icon-xs'
-                          aria-label={t('Remove keyword filter')}
-                          onClick={() => {
-                            setPage(1)
-                            setKeyword('')
-                          }}
-                        >
-                          <X aria-hidden='true' />
-                        </Button>
-                      </span>
-                    )}
-                    {model.trim() !== '' && (
-                      <span className='ledger-chip'>
-                        <span>
-                          {t('Model')}: {model}
-                        </span>
-                        <Button
-                          variant='ghost'
-                          size='icon-xs'
-                          aria-label={t('Remove model filter')}
-                          onClick={() => {
-                            setPage(1)
-                            setModel('')
-                          }}
-                        >
-                          <X aria-hidden='true' />
-                        </Button>
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {content}
-
-                {!loading && !loadError && total > 0 && (
-                  <MarketPagination
-                    page={page}
-                    total={total}
-                    onPageChange={setPage}
-                  />
-                )}
-              </section>
-            </div>
-
-            <section className='ledger-section' aria-labelledby='rules-title'>
-              <div className='ledger-section-head'>
-                <div>
-                  <p className='ledger-kicker'>
-                    <span className='ledger-section-index'>01</span>
-                    {t('Trade rules')}
-                  </p>
-                  <h2 id='rules-title' className='ledger-h2'>
-                    {t('Trade rules')}
-                  </h2>
-                </div>
+                <ModelFilter
+                  value={model}
+                  onChange={(next) => {
+                    setPage(1)
+                    setModel(next)
+                  }}
+                />
+                <span className='cg-mk-count'>
+                  {filtered
+                    ? t('{{count}} matching packages', { count: total })
+                    : t('{{count}} packages available', { count: total })}
+                </span>
               </div>
+
+              {content}
+
+              {!loading && !loadError && total > 0 && (
+                <div className='cg-mk-pager mt-5'>
+                  <SwimPagination
+                    page={Math.min(page, pageCount)}
+                    pageCount={pageCount}
+                    onPageChange={setPage}
+                    ariaLabel={t('Pagination')}
+                    prevLabel={t('Go to previous page')}
+                    nextLabel={t('Go to next page')}
+                    pageLabel={(target) =>
+                      t('Go to page {{page}}', { page: target })
+                    }
+                  />
+                </div>
+              )}
+            </section>
+
+            <section className='cg-pub-section' aria-labelledby='rules-title'>
+              <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+                {t('Trade rules')}
+              </p>
+              <h2 id='rules-title' className='cg-pub-title mt-1 mb-5'>
+                {t('Trade rules')}
+              </h2>
               <MarketRules />
             </section>
 
-            <section
-              className='ledger-section ledger-section-compact'
-              aria-labelledby='how-title'
-            >
-              <div className='ledger-section-head'>
+            <section className='cg-pub-section' aria-labelledby='how-title'>
+              <div className='mb-5 flex flex-wrap items-end gap-x-6 gap-y-1'>
                 <div>
-                  <p className='ledger-kicker'>
-                    <span className='ledger-section-index'>02</span>
+                  <p className='cg-pub-kicker cg-pub-kicker-quiet'>
                     {t('How buying works')}
                   </p>
-                  <h2 id='how-title' className='ledger-h2'>
+                  <h2 id='how-title' className='cg-pub-title mt-1'>
                     {t('How buying works')}
                   </h2>
                 </div>
-                <p>{t('The platform reviews sellers and holds settlement.')}</p>
+                <p className='text-muted-foreground text-sm'>
+                  {t('The platform reviews sellers and holds settlement.')}
+                </p>
               </div>
               <MarketSteps />
             </section>
@@ -613,118 +494,97 @@ export function Market() {
         </PageTransition>
         <PublicSiteFooter />
 
-        <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <DialogContent className='ledger-dialog gap-0 p-0 sm:max-w-md'>
-            <div className='ledger-dialog-head'>
-              <p className='ledger-kicker'>{t('Filter')}</p>
-              <DialogTitle className='ledger-dialog-title'>
-                {t('Filter token packages')}
-              </DialogTitle>
-              <DialogDescription className='ledger-dialog-sub'>
-                {t('Filter by keyword or model.')}
-              </DialogDescription>
-            </div>
-            <MarketFilters
-              keyword={keyword}
-              model={model}
-              resultCount={total}
-              onKeywordChange={(value) => {
-                setPage(1)
-                setKeyword(value)
-              }}
-              onModelChange={(value) => {
-                setPage(1)
-                setModel(value)
-              }}
-              onClear={clearFilters}
-            />
-            <div className='ledger-filter-dialog-foot'>
-              <Button className='w-full' onClick={() => setFiltersOpen(false)}>
-                {t('View results')}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        {ticketPkg && (
+          <TradeTicketDialog
+            pkg={ticketPkg}
+            open
+            onOpenChange={(open) => {
+              if (!open && !purchasingRef.current) {
+                setTicketPkg(null)
+                clearIntent()
+              }
+            }}
+            selectedSKUKey={selectedSKU}
+            onSKUChange={setSelectedSKU}
+            balance={balance}
+            slideResetKey={slideResetKey}
+            onConfirm={() => void confirmPurchase()}
+            onGoWallet={goWallet}
+          />
+        )}
 
-        <MarketTradeDialog
-          pkg={selected}
-          skus={skus}
-          selectedSKU={selectedSKU}
-          balance={balance}
-          signedIn={user != null}
-          checkingVerification={checkingVerification}
-          continueLabel={continueLabel}
-          onSKUChange={setSelectedSKU}
-          onContinue={() => void handleContinue()}
-          onOpenChange={(open) => {
-            if (!open) setSelected(null)
-          }}
-        />
-
-        <RiskAcknowledgementDialog
-          open={confirming}
-          onOpenChange={(open) => {
-            if (!open && purchasingRef.current) return
-            setConfirming(open)
-          }}
-          destructive={false}
-          isLoading={purchasing}
-          title={t('Confirm purchase')}
-          description={t(
-            'Requests bought here are sent to a third-party upstream operated by the seller.'
-          )}
-          checklist={[
-            t(
-              'I understand the paid price is charged from my wallet and the credit is spent only on this package.'
-            ),
-            t(
-              'I understand unused credit is refunded only if the package is terminated, not when it expires.'
-            ),
-          ]}
-          confirmText={purchasing ? t('Purchasing...') : t('Confirm purchase')}
-          onConfirm={() => void confirmPurchase()}
-        />
-
-        <BuyerVerificationDialog
-          open={verificationDialogOpen}
-          status={verificationDialogStatus}
-          onOpenChange={setVerificationDialogOpen}
-        />
+        <RealnameGateDialog open={gateOpen} onOpenChange={setGateOpen} />
 
         <Dialog
           open={purchased !== null}
           onOpenChange={(open) => {
             if (!open) setPurchased(null)
           }}
-        >
-          <DialogContent className='sm:max-w-lg'>
-            <DialogHeader>
-              <div className='bg-success/10 text-success-strong mb-2 flex size-10 items-center justify-center rounded-full'>
-                <Check className='size-5' aria-hidden='true' />
-              </div>
-              <DialogTitle className='text-xl'>
-                {t('Package purchased')}
-              </DialogTitle>
-              <DialogDescription className='leading-6'>
-                {t(
+          contentClassName='cg-morph sm:max-w-[400px]'
+          title={t('Package purchased')}
+          description={
+            purchased
+              ? t(
                   'Create an API key for {{title}} before you can send requests against this package.',
-                  { title: purchased?.title || '' }
-                )}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant='outline' onClick={() => setPurchased(null)}>
-                {t('Close')}
-              </Button>
+                  { title: purchased.pkg.title }
+                )
+              : undefined
+          }
+          footer={
+            <div className='flex w-full flex-col gap-2'>
               <Button
+                className='cg-btn-ink w-full'
                 render={
                   <Link to='/account/$section' params={{ section: 'keys' }} />
                 }
               >
                 {t('Create an API key')}
               </Button>
-            </DialogFooter>
-          </DialogContent>
+              <Button
+                variant='outline'
+                className='w-full'
+                render={<Link to='/my-packages' />}
+              >
+                {t('View my token packages')}
+              </Button>
+            </div>
+          }
+        >
+          {purchased && (
+            <>
+              <span className='cg-morph-grab' aria-hidden='true' />
+              <div className='cg-ticket'>
+                {(() => {
+                  const sku = purchased.pkg.active_version?.skus?.find(
+                    (candidate) => candidate.sku_key === purchased.skuKey
+                  )
+                  if (!sku) return null
+                  return (
+                    <>
+                      <div className='cg-tk-row'>
+                        <span className='k'>{sku.title}</span>
+                        <span className='v'>
+                          {formatQuota(sku.price_quota)}
+                        </span>
+                      </div>
+                      <div className='cg-tk-row'>
+                        <span className='k'>{t('Credit')}</span>
+                        <span className='v'>
+                          {formatQuota(sku.credit_quota)}
+                        </span>
+                      </div>
+                      <div className='cg-tk-row'>
+                        <span className='k'>{t('Validity')}</span>
+                        <span className='v'>
+                          {t('{{days}} days', { days: sku.valid_days })}
+                        </span>
+                      </div>
+                    </>
+                  )
+                })()}
+              </div>
+            </>
+          )}
         </Dialog>
       </div>
     </PublicLayout>

@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -45,13 +46,33 @@ import {
 } from '../token-package/api'
 import { verificationStatusLabels } from '../token-package/status-labels'
 import type { AdminVerification } from '../token-package/types'
+import { PENDING_VERIFICATIONS_QUERY_KEY } from './review-count'
 
 const REVIEW_PAGE_SIZE = 20
 
 type ReviewView = 'pending' | 'verified'
 
+// Review-queue semantics: orange marks work waiting on the reviewer, the only
+// meaning of warning here; vermilion (the default variant) never appears.
+const VERIFICATION_STATUS_BADGE_VARIANTS = {
+  pending: 'warning',
+  verified: 'success',
+  rejected: 'destructive',
+} as const
+
+function verificationStatusBadgeVariant(
+  status: string
+): 'warning' | 'success' | 'destructive' | 'secondary' {
+  return (
+    VERIFICATION_STATUS_BADGE_VARIANTS[
+      status as keyof typeof VERIFICATION_STATUS_BADGE_VARIANTS
+    ] ?? 'secondary'
+  )
+}
+
 export function VerificationReviews() {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const [view, setView] = useState<ReviewView>('pending')
   const [items, setItems] = useState<AdminVerification[]>([])
   const [loading, setLoading] = useState(true)
@@ -108,6 +129,10 @@ export function VerificationReviews() {
           ? t('Real-name verification approved')
           : t('Real-name verification rejected')
       )
+      // The sidebar pending count reads the same queue; keep it honest.
+      void queryClient.invalidateQueries({
+        queryKey: PENDING_VERIFICATIONS_QUERY_KEY,
+      })
       void load()
     } catch (error) {
       handleServerError(error, t('The review could not be saved'))
@@ -178,7 +203,9 @@ export function VerificationReviews() {
                 <CardHeader>
                   <CardTitle className='flex flex-wrap items-center gap-2'>
                     {item.username || t('User {{id}}', { id: item.user_id })}
-                    <Badge>
+                    <Badge
+                      variant={verificationStatusBadgeVariant(item.status)}
+                    >
                       {t(verificationStatusLabels[item.status] || item.status)}
                     </Badge>
                     <Badge variant='outline'>
@@ -186,10 +213,21 @@ export function VerificationReviews() {
                     </Badge>
                   </CardTitle>
                   <CardDescription>
-                    {item.masked_name || t('Name hidden')} ·{' '}
-                    {t('Submitted at {{time}}', {
-                      time: formatTimestampToDate(item.updated_at),
-                    })}
+                    <span>{item.masked_name || t('Name hidden')}</span>
+                    {item.provider ? <span> · {item.provider}</span> : null}
+                    {item.provider_trace_id ? (
+                      <span className='font-mono'>
+                        {' '}
+                        · {item.provider_trace_id}
+                      </span>
+                    ) : null}
+                    <span>
+                      {' '}
+                      ·{' '}
+                      {t('Submitted at {{time}}', {
+                        time: formatTimestampToDate(item.updated_at),
+                      })}
+                    </span>
                   </CardDescription>
                 </CardHeader>
                 <CardContent className='space-y-3'>

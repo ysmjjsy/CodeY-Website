@@ -1,0 +1,357 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/*
+ * Shell layout: one shell, three endpoints.
+ * Production mirror of design/prototypes/shared/proto.css shell sections —
+ * desktop ≥1024 (capsule nav / quiet sidebar), tablet 768–1023 (68px icon
+ * rail), mobile <768 (compressed topbar + glass bottombar + menu-morph).
+ *
+ * Classes here are cg- prefixed and live outside the data-slot skin layer:
+ * they shape the frame, not the primitives.
+ */
+
+@layer utilities {
+  /* ── Topbar (shared by both surfaces) ─────────────────────
+     Flat, quiet: the shell frame never uses glass. Only floating pieces do. */
+  .cg-topbar {
+    height: 52px;
+    background: var(--bg-content);
+    box-shadow: 0 0.5px 0 var(--border-1);
+  }
+
+  /* ── Public glass capsule nav (desktop ≥1024) ───────────── */
+  .cg-pubnav-wrap {
+    position: absolute;
+    inset: 0;
+    /* Stacking contract: the wrap must outstack the header's content row —
+       both are positioned (the row is `relative`), and same-stacking-level
+       positioned elements paint in DOM order. The nav precedes the row, so
+       without this z-index the row's container and flex-1 spacer paint over
+       the capsule and swallow every click, leaving the nav visible but dead.
+       The wrap stays click-transparent itself (pointer-events: none), so
+       raising it changes nothing for the brand and utility buttons beneath —
+       only the capsule catches clicks now, above the spacer as painted. */
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .cg-pubnav {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 44px;
+    padding: 0 6px;
+    border-radius: var(--r-full);
+    background: var(--glass-thin);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow: var(--shadow-1), var(--glass-edge);
+    max-width: min(72vw, 760px);
+  }
+
+  .cg-pn-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 13px;
+    border-radius: var(--r-full);
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 19px;
+    white-space: nowrap;
+    cursor: pointer;
+    border: none;
+    background: none;
+    transition:
+      color var(--dur-instant) var(--ease-standard),
+      background-color var(--dur-instant) var(--ease-standard);
+  }
+
+  .cg-pn-link:hover {
+    color: var(--text-1);
+    background: var(--fill-hover);
+  }
+
+  .cg-pn-link[aria-current='page'],
+  .cg-pn-link[data-current='true'] {
+    color: var(--text-1);
+    background: var(--fill-1);
+  }
+
+  .cg-pn-link[data-disabled='true'] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* ── menu-morph: hamburger ↔ × ──────────────────────────── */
+  .cg-mm-wrap {
+    position: relative;
+  }
+
+  .cg-mm-btn {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: var(--r-full);
+    background: var(--fill-1);
+    color: var(--text-1);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-instant) var(--ease-standard),
+      transform var(--spring-press);
+  }
+
+  .cg-mm-btn:hover {
+    background: var(--fill-2);
+  }
+
+  .cg-mm-btn:active {
+    transform: scale(var(--press-scale-s));
+  }
+
+  .cg-mm-icon {
+    width: 18px;
+    height: 18px;
+    overflow: visible;
+  }
+
+  .cg-mm-line {
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      transform var(--spring-toggle),
+      opacity var(--dur-fast) var(--ease-standard);
+  }
+
+  .cg-mm-btn[aria-expanded='true'] .cg-mm-line.top {
+    transform: translateY(5px) rotate(45deg);
+  }
+
+  .cg-mm-btn[aria-expanded='true'] .cg-mm-line.mid {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+
+  .cg-mm-btn[aria-expanded='true'] .cg-mm-line.bot {
+    transform: translateY(-5px) rotate(-45deg);
+  }
+
+  .cg-mm-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 224px;
+    max-height: min(70vh, 560px);
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 14px;
+    background: var(--glass-thick);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow: var(--shadow-2), var(--glass-edge);
+    transform-origin: top right;
+    z-index: 80;
+  }
+
+  .cg-mm-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--r-s);
+    background: transparent;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--text-1);
+    cursor: pointer;
+    text-align: left;
+    text-decoration: none;
+    transition: background-color var(--dur-instant) var(--ease-standard);
+  }
+
+  .cg-mm-item:hover {
+    background: var(--fill-hover);
+  }
+
+  .cg-mm-item:active {
+    background: var(--fill-press);
+  }
+
+  .cg-mm-item .dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .cg-mm-item[aria-current='page'] .dot {
+    background: var(--accent);
+  }
+
+  .cg-mm-item .meta {
+    margin-left: auto;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+  }
+
+  .cg-mm-item[data-disabled='true'] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .cg-mm-group-label {
+    padding: 8px 10px 4px;
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--text-3);
+  }
+
+  /* ── Console glass bottombar (mobile <768) ────────────────
+     Fixed so it floats above the scrolling stage; content compensates with
+     bottom padding (see the inset rule below). */
+  .cg-bb {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    display: flex;
+    align-items: stretch;
+    height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--glass-thin);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    box-shadow:
+      0 -0.5px 0 var(--border-1),
+      var(--glass-edge);
+    z-index: 40;
+  }
+
+  .cg-bb-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: none;
+    background: none;
+    color: var(--text-3);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 2px;
+    text-decoration: none;
+    transition: color var(--dur-instant) var(--ease-standard);
+  }
+
+  .cg-bb-item .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .cg-bb-item .label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cg-bb-item[aria-current='page'] {
+    color: var(--brand-text);
+  }
+
+  /* ── Three-endpoint swaps ───────────────────────────────── */
+  @media (min-width: 768px) {
+    /* display:flex on .cg-bb would otherwise defeat the md:hidden utility it
+       carries — same specificity, and this layer wins the import order. The
+       bottombar is a mobile-only surface. */
+    .cg-bb {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    /* The capsule stays up on tablet; only mobile collapses it into the
+       menu-morph overlay. */
+  }
+
+  @media (max-width: 767px) {
+    .cg-topbar {
+      height: 56px;
+    }
+
+    /* The shell frame's height token follows the compressed mobile bar */
+    .codey-console,
+    .codey-public {
+      --app-header-height: 3.5rem;
+    }
+
+    .cg-pubnav-wrap {
+      display: none;
+    }
+
+    .cg-mm-btn {
+      width: 44px;
+      height: 44px;
+    }
+
+    .cg-mm-item {
+      min-height: 44px;
+    }
+
+    /* Console content clears the fixed bottombar */
+    .codey-console [data-slot='sidebar-inset'] {
+      padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Touch targets: shell-frame controls reach 44px. Page content keeps its
+       dense sizing in batch 1 — the per-page re-skins own the touch lift for
+       content controls. */
+    .cg-topbar [data-slot='button'] {
+      min-height: var(--h-touch);
+      min-width: var(--h-touch);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cg-mm-line {
+      transition: none;
+    }
+  }
+}

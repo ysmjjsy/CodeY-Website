@@ -179,29 +179,32 @@ describe('the public header', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders the mobile menu on an opaque page surface', async () => {
+  it('opens the menu-morph dropdown on demand and closes it on Escape', async () => {
     await renderHeader(false)
 
-    const menu = document.querySelector('[data-slot="public-mobile-menu"]')
     const trigger = screen.getByRole('button', {
       name: 'Toggle navigation menu',
     })
-    expect(menu).toHaveAttribute('inert')
-    expect(menu).toHaveAttribute('aria-hidden', 'true')
+    // The menu is a floating glass overlay: it exists only while open, and
+    // it never locks the page behind it.
+    expect(
+      document.querySelector('[data-slot="public-mobile-menu"]')
+    ).toBeNull()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
 
     await userEvent.click(trigger)
 
-    expect(menu).toHaveClass('bg-background')
-    expect(menu).not.toHaveAttribute('inert')
-    expect(menu).toHaveAttribute('aria-hidden', 'false')
+    const menu = document.querySelector('[data-slot="public-mobile-menu"]')
+    expect(menu).not.toBeNull()
+    expect(menu).toHaveClass('cg-mm-menu')
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    expect(document.body.style.overflow).toBe('hidden')
+    expect(document.body.style.overflow).toBe('')
 
     await userEvent.keyboard('{Escape}')
 
-    expect(menu).toHaveAttribute('inert')
+    expect(
+      document.querySelector('[data-slot="public-mobile-menu"]')
+    ).toBeNull()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    expect(document.body.style.overflow).toBe('')
   })
 })

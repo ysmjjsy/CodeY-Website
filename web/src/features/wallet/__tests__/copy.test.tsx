@@ -97,12 +97,14 @@ it.each([
           paymentAmount={priceRatio}
           priceRatio={priceRatio}
           calculating={false}
-          paymentLoading={null}
+          selectedWaffoMethodIndex={null}
+          onPaymentMethodSelect={vi.fn()}
+          onPay={vi.fn()}
+          paying={false}
           redemptionCode=''
           redeeming={false}
           onSelectPreset={vi.fn()}
           onTopupAmountChange={vi.fn()}
-          onPaymentMethodSelect={vi.fn()}
           onRedemptionCodeChange={vi.fn()}
           onRedeem={vi.fn()}
         />

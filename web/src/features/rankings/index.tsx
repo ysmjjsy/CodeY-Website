@@ -75,22 +75,28 @@ export function Rankings() {
   } else {
     body = (
       <>
-        <ModelsSection
-          history={snapshot.models_history}
-          rows={snapshot.models}
-          period={period}
-        />
+        <div className='cg-pub-section'>
+          <ModelsSection
+            history={snapshot.models_history}
+            rows={snapshot.models}
+            period={period}
+          />
+        </div>
 
-        <MarketShareSection
-          history={snapshot.vendor_share_history}
-          rows={snapshot.vendors}
-          period={period}
-        />
+        <div className='cg-pub-section'>
+          <MarketShareSection
+            history={snapshot.vendor_share_history}
+            rows={snapshot.vendors}
+            period={period}
+          />
+        </div>
 
-        <PulseSection
-          movers={snapshot.top_movers}
-          droppers={snapshot.top_droppers}
-        />
+        <div className='cg-pub-section'>
+          <PulseSection
+            movers={snapshot.top_movers}
+            droppers={snapshot.top_droppers}
+          />
+        </div>
       </>
     )
   }
@@ -99,9 +105,16 @@ export function Rankings() {
     <PublicLayout showMainContainer={false}>
       <div className='relative'>
         <PublicAmbientGlow />
-        <PageTransition className='relative mx-auto w-full max-w-[1280px] space-y-8 px-4 pt-24 pb-16 sm:px-6 sm:pt-28 lg:px-10'>
-          <RankingsHero period={period} onPeriodChange={handlePeriodChange} />
-          {body}
+        <PageTransition>
+          <main className='cg-pub'>
+            <section className='cg-pub-section'>
+              <RankingsHero
+                period={period}
+                onPeriodChange={handlePeriodChange}
+              />
+            </section>
+            {body}
+          </main>
         </PageTransition>
         <PublicSiteFooter />
       </div>
@@ -111,10 +124,10 @@ export function Rankings() {
 
 function RankingsLoading() {
   return (
-    <div className='space-y-6'>
-      <Skeleton className='h-[420px] w-full rounded-lg' />
-      <Skeleton className='h-[360px] w-full rounded-lg' />
-      <Skeleton className='h-[180px] w-full rounded-lg' />
+    <div className='cg-pub-section space-y-6'>
+      <Skeleton className='h-[420px] w-full rounded-xl' />
+      <Skeleton className='h-[360px] w-full rounded-xl' />
+      <Skeleton className='h-[180px] w-full rounded-xl' />
     </div>
   )
 }
@@ -122,13 +135,15 @@ function RankingsLoading() {
 function RankingsError(props: { message: string }) {
   const { t } = useTranslation()
   return (
-    <div className='bg-card border-border rounded-lg border border-dashed px-6 py-12 text-center shadow-[var(--surface-shadow)]'>
-      <h2 className='text-foreground text-base font-semibold'>
-        {t('Unable to load rankings')}
-      </h2>
-      <p className='text-muted-foreground mx-auto mt-2 max-w-md text-sm'>
-        {props.message}
-      </p>
+    <div className='cg-pub-section'>
+      <div className='cg-panel px-6 py-12 text-center'>
+        <h2 className='text-foreground text-base font-semibold'>
+          {t('Unable to load rankings')}
+        </h2>
+        <p className='text-muted-foreground mx-auto mt-2 max-w-md text-sm'>
+          {props.message}
+        </p>
+      </div>
     </div>
   )
 }

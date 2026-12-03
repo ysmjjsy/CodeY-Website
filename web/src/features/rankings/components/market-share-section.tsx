@@ -207,11 +207,11 @@ export function MarketShareSection(props: MarketShareSectionProps) {
   const right = visible.slice(half)
 
   return (
-    <section className='bg-card border-border overflow-hidden rounded-lg border shadow-[var(--surface-shadow)]'>
+    <section className='cg-panel overflow-hidden'>
       {/* Chart block ----------------------------------------------------- */}
       <header className='border-border/70 border-b px-5 py-4'>
         <h2 className='text-foreground inline-flex items-center gap-2 text-base font-semibold'>
-          <PieChart className='text-primary size-4' />
+          <PieChart aria-hidden className='text-muted-foreground size-4' />
           {t('Market Share')}
         </h2>
         <p className='text-muted-foreground mt-1 text-sm'>
@@ -274,7 +274,7 @@ function VendorList(props: {
     <ul>
       {props.rows.map((vendor) => (
         <li key={vendor.vendor} className='flex items-center gap-3 py-2.5'>
-          <span className='text-muted-foreground/80 w-6 shrink-0 text-right font-mono text-xs tabular-nums'>
+          <span className='text-muted-foreground/80 w-6 shrink-0 text-right text-xs tabular-nums'>
             {vendor.rank}.
           </span>
           <span
@@ -291,10 +291,10 @@ function VendorList(props: {
             {vendor.vendor}
           </VendorLink>
           <div className='shrink-0 text-right'>
-            <div className='text-foreground font-mono text-sm font-semibold tabular-nums'>
+            <div className='text-foreground text-sm font-semibold tabular-nums'>
               {formatTokens(vendor.total_tokens)}
             </div>
-            <div className='text-muted-foreground/80 font-mono text-[11px] tabular-nums'>
+            <div className='text-muted-foreground/80 text-[11px] tabular-nums'>
               {formatShare(vendor.share)}
             </div>
           </div>

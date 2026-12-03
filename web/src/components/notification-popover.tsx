@@ -18,10 +18,12 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { TFunction } from 'i18next'
 import { Bell, Megaphone } from 'lucide-react'
+import { animate } from 'motion'
+import { useReducedMotion } from 'motion/react'
+import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { RichContent } from '@/components/rich-content'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -288,7 +290,14 @@ function AnnouncementsContent({
 }
 
 /**
- * Notification popover with Notice and Announcements tabs
+ * Notification popover with Notice and Announcements tabs.
+ *
+ * The trigger is the bell-notify micro-interaction (design/ui-component/
+ * bell-notify.html): the svg rings on newly arriving unread notifications —
+ * body pulled to 14° and sprung back, the clapper counter-swinging a half
+ * beat late — and the orange badge pops the first time it appears and pulses
+ * on each further increment. Orange means one thing: waiting for you.
+ * Reduced motion: no swing, the badge simply appears.
  */
 export function NotificationPopover({
   open,
@@ -302,6 +311,79 @@ export function NotificationPopover({
   className,
 }: NotificationPopoverProps) {
   const { t } = useTranslation()
+  const bellBodyRef = useRef<SVGPathElement>(null)
+  const clapperRef = useRef<SVGPathElement>(null)
+  const badgeRef = useRef<HTMLSpanElement>(null)
+  const previousUnreadRef = useRef(unreadCount)
+  const reducedMotion = useReducedMotion()
+  const reducedRef = useRef(false)
+  reducedRef.current = reducedMotion === true
+
+  // Newly arriving unread notifications ring the bell. The ringer stays
+  // disarmed until the initial loading pass has settled: whatever unread
+  // count the first data reveal carries is old mail and settles silently —
+  // only increments after that are new notifications. The previous count is
+  // recorded from the very first render so initial unread never rings.
+  const armedRef = useRef(false)
+  useLayoutEffect(() => {
+    const previous = previousUnreadRef.current
+    const increased = unreadCount > previous
+    previousUnreadRef.current = unreadCount
+    if (!armedRef.current) {
+      if (!loading) armedRef.current = true
+      return
+    }
+    if (!increased || reducedRef.current) return
+
+    const body = bellBodyRef.current
+    const clapper = clapperRef.current
+    if (body && clapper) {
+      // The body is yanked aside and released onto a loose spring, decaying
+      // through two or three swings; motion re-targets mid-animation when
+      // several notifications land in a row, like being struck again.
+      void animate(
+        body,
+        { rotate: [null, 14, 0] },
+        { type: 'spring', visualDuration: 1.1, bounce: 0.62 }
+      )
+      // The clapper counter-swings a half beat late and looser, like a bead
+      // hanging off the body.
+      void animate(
+        clapper,
+        { rotate: [null, -8, 0] },
+        {
+          type: 'spring',
+          visualDuration: 1.2,
+          bounce: 0.72,
+          delay: 0.05,
+        }
+      )
+    }
+
+    const badge = badgeRef.current
+    if (badge) {
+      if (previous === 0) {
+        void animate(
+          badge,
+          { scale: [0, 1] },
+          { type: 'spring', visualDuration: 0.35, bounce: 0.35 }
+        )
+      } else {
+        // Already visible: a gentle swell marks the number stepping up.
+        void animate(
+          badge,
+          { scale: [1, 1.22, 1] },
+          { duration: 0.28, ease: 'easeOut' }
+        )
+      }
+    }
+  }, [unreadCount, loading])
+
+  const label =
+    unreadCount > 0
+      ? t('Notifications, {{count}} unread messages', { count: unreadCount })
+      : t('Notifications, no unread messages')
+
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger
@@ -310,18 +392,35 @@ export function NotificationPopover({
             variant='ghost'
             size='icon'
             className={cn('relative size-9', className)}
-            aria-label={t('Notifications')}
+            aria-label={label}
           />
         }
       >
-        <Bell className='size-[1.2rem]' />
+        <svg
+          className='cg-bell-svg size-[1.2rem]'
+          viewBox='0 0 24 24'
+          fill='none'
+          stroke='currentColor'
+          strokeWidth='1.75'
+          strokeLinecap='round'
+          strokeLinejoin='round'
+          aria-hidden='true'
+        >
+          <path
+            ref={bellBodyRef}
+            className='cg-bell-body'
+            d='M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326'
+          />
+          <path
+            ref={clapperRef}
+            className='cg-bell-clapper'
+            d='M10.268 21a2 2 0 0 0 3.464 0'
+          />
+        </svg>
         {unreadCount > 0 ? (
-          <Badge
-            variant='destructive'
-            className='absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center px-1 text-[10px] font-semibold tabular-nums'
-          >
+          <span ref={badgeRef} className='cg-bell-badge' aria-hidden='true'>
             {unreadCount > 99 ? '99+' : unreadCount}
-          </Badge>
+          </span>
         ) : null}
       </PopoverTrigger>
 

@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -38,10 +39,62 @@ import { createServerError } from '@/lib/server-error-message'
 
 import { fetchPendingReviews, reviewPackageVersion } from '../token-package/api'
 import { versionStatusLabels } from '../token-package/status-labels'
-import type { PendingReview } from '../token-package/types'
+import type {
+  PackageChannelTestItem,
+  PendingReview,
+} from '../token-package/types'
+import { PENDING_PACKAGE_REVIEWS_QUERY_KEY } from './review-count'
+
+// Review-queue semantics: orange marks work waiting on the reviewer, the only
+// meaning of warning here; vermilion (the default variant) never appears.
+const VERSION_STATUS_BADGE_VARIANTS = {
+  pending_review: 'warning',
+  approved: 'success',
+  rejected: 'destructive',
+} as const
+
+function versionStatusBadgeVariant(
+  status: string
+): 'warning' | 'success' | 'destructive' | 'secondary' {
+  return (
+    VERSION_STATUS_BADGE_VARIANTS[
+      status as keyof typeof VERSION_STATUS_BADGE_VARIANTS
+    ] ?? 'secondary'
+  )
+}
+
+function ConnectivityResult({ result }: { result: PackageChannelTestItem }) {
+  const { t } = useTranslation()
+  // The test report carries the probed channel, the upstream's answer and the
+  // latency when the check measured them; the reviewer needs all three to
+  // judge a substitution, so rows surface whatever data is present.
+  const channel = result.channel_name || `${t('Channel')} #${result.channel_id}`
+  const meta: string[] = []
+  if (typeof result.latency_ms === 'number' && result.latency_ms > 0) {
+    meta.push(`${Math.round(result.latency_ms)}${t('ms')}`)
+  }
+  meta.push(channel)
+  return (
+    <li className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5'>
+      <span className='font-mono text-xs'>{result.model}</span>
+      {result.model_mismatch ? (
+        <>
+          <Badge variant='destructive'>{t('Returned a different model')}</Badge>
+          {result.returned_model ? (
+            <span className='font-mono text-xs'>{result.returned_model}</span>
+          ) : null}
+        </>
+      ) : (
+        <span>{result.success ? t('OK') : result.error || t('Failed')}</span>
+      )}
+      <span className='ms-auto text-xs opacity-70'>{meta.join(' · ')}</span>
+    </li>
+  )
+}
 
 export function PackageReviews() {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const [items, setItems] = useState<PendingReview[]>([])
   const [loading, setLoading] = useState(true)
   const [notes, setNotes] = useState<Record<number, string>>({})
@@ -85,6 +138,10 @@ export function PackageReviews() {
       toast.success(
         action === 'approve' ? t('Version approved') : t('Version rejected')
       )
+      // The sidebar pending count reads the same queue; keep it honest.
+      void queryClient.invalidateQueries({
+        queryKey: PENDING_PACKAGE_REVIEWS_QUERY_KEY,
+      })
       void load()
     } catch (error) {
       handleServerError(error, t('The review could not be saved'))
@@ -105,10 +162,14 @@ export function PackageReviews() {
             {items.map((item) => {
               // A different returned model is the clearest sign of a
               // substituted upstream, so those results are listed first.
+              // Absent `model_mismatch` reads as false — NaN from a bare
+              // subtraction would silently scramble the comparator.
               const results = [
                 ...(item.version.test_report?.results || []),
               ].sort(
-                (a, b) => Number(b.model_mismatch) - Number(a.model_mismatch)
+                (a, b) =>
+                  Number(b.model_mismatch ?? false) -
+                  Number(a.model_mismatch ?? false)
               )
               return (
                 <Card key={item.version.id}>
@@ -120,7 +181,9 @@ export function PackageReviews() {
                           version: item.version.version_no,
                         })}
                       </Badge>
-                      <Badge>
+                      <Badge
+                        variant={versionStatusBadgeVariant(item.version.status)}
+                      >
                         {t(
                           versionStatusLabels[item.version.status] ||
                             item.version.status
@@ -171,22 +234,12 @@ export function PackageReviews() {
                             ? t('Passed')
                             : t('Failed')}
                         </p>
-                        <ul className='text-muted-foreground list-disc pl-5'>
+                        <ul className='text-muted-foreground space-y-0.5'>
                           {results.map((result) => (
-                            <li key={`${result.channel_id}-${result.model}`}>
-                              {result.model}:{' '}
-                              {result.model_mismatch ? (
-                                <Badge variant='destructive'>
-                                  {t('Returned a different model')}
-                                </Badge>
-                              ) : (
-                                <span>
-                                  {result.success
-                                    ? t('OK')
-                                    : result.error || t('Failed')}
-                                </span>
-                              )}
-                            </li>
+                            <ConnectivityResult
+                              key={`${result.channel_id}-${result.model}`}
+                              result={result}
+                            />
                           ))}
                         </ul>
                       </div>

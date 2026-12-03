@@ -48,15 +48,15 @@ export function MarketSteps() {
   ]
 
   return (
-    <div className='ledger-flow'>
+    <div className='cg-tray'>
       {steps.map((step) => (
-        <div key={step.index} className='ledger-flow-step'>
-          <span className='ledger-flow-index'>
-            {step.index} / {step.title}
+        <div key={step.index} className='cg-row-card items-start'>
+          <span className='text-muted-foreground flex-none pt-0.5 text-xs font-semibold tabular-nums'>
+            {step.index}
           </span>
-          <div>
-            <strong>{step.title}</strong>
-            <p>{step.body}</p>
+          <div className='min-w-0'>
+            <strong className='text-sm font-medium'>{step.title}</strong>
+            <p className='text-muted-foreground mt-0.5 text-xs'>{step.body}</p>
           </div>
         </div>
       ))}
@@ -100,13 +100,15 @@ export function MarketRules() {
   ]
 
   return (
-    <Accordion className='ledger-faq' defaultValue={defaultOpenRules}>
-      {items.map((item) => (
-        <AccordionItem key={item.value} value={item.value}>
-          <AccordionTrigger>{item.question}</AccordionTrigger>
-          <AccordionContent>{item.answer}</AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
+    <div className='cg-tray'>
+      <Accordion className='cg-table-soft' defaultValue={defaultOpenRules}>
+        {items.map((item) => (
+          <AccordionItem key={item.value} value={item.value}>
+            <AccordionTrigger>{item.question}</AccordionTrigger>
+            <AccordionContent>{item.answer}</AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </div>
   )
 }

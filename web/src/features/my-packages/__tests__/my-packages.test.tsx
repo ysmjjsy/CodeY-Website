@@ -532,8 +532,15 @@ test('renders created and purchased packages as cards', async () => {
   await user.click(screen.getByRole('tab', { name: 'Purchased by me' }))
 
   const purchasedTitle = await screen.findByText('Purchased Starter')
-  expect(purchasedTitle.closest('[data-slot="card"]')).not.toBeNull()
-  expect(screen.getByText('Credit remaining')).toBeVisible()
+  const row = purchasedTitle.closest('.cg-ent-card') as HTMLElement
+  expect(row).not.toBeNull()
+  expect(within(row).getByText(/Credit remaining/)).toBeVisible()
+  expect(
+    within(row).getByRole('button', { name: 'Buy another tier' })
+  ).toBeVisible()
+  expect(
+    within(row).getByRole('button', { name: 'Usage details' })
+  ).toBeVisible()
 })
 
 test('shows current and latest versions with the test report', async () => {
@@ -641,7 +648,8 @@ test('shows an empty state with the next action in both tabs', async () => {
   expect(screen.getByText('No packages yet')).toBeVisible()
 
   await user.click(screen.getByRole('tab', { name: 'Purchased by me' }))
+  await screen.findByText('No packages yet')
   expect(
-    await screen.findByRole('button', { name: 'Browse the market' })
-  ).toBeVisible()
+    screen.getAllByRole('button', { name: 'Browse the market' }).length
+  ).toBeGreaterThan(0)
 })

@@ -16,6 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+/*
+ * Purchased entitlements — quartz port of the purchase prototype's
+ * 我购买的 view: tray groups (生效中 / 已结束), entitlement rows with a
+ * usage progress bar and two actions — 用量明细→ (usage logs) and
+ * 再购一档 (rebuy). Rebuy carries no risk dialog: it writes the pending
+ * purchase intent and lands the buyer on the market, where the trade
+ * ticket reopens with the package's lowest tier preselected.
+ */
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Store } from 'lucide-react'
@@ -26,14 +34,6 @@ import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
 import { toIntlLocale } from '@/i18n/languages'
 import dayjs from '@/lib/dayjs'
 import { formatNumber, formatQuota, formatTimestampToDate } from '@/lib/format'
@@ -53,7 +53,11 @@ function entitlementVariant(
   return 'destructive'
 }
 
-function PurchasedPackageCard(props: { item: PackageEntitlement }) {
+function isActive(item: PackageEntitlement): boolean {
+  return item.status === 'active'
+}
+
+function PurchasedEntitlementRow(props: { item: PackageEntitlement }) {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const percent =
@@ -63,7 +67,6 @@ function PurchasedPackageCard(props: { item: PackageEntitlement }) {
           Math.round((props.item.amount_used / props.item.amount_total) * 100)
         )
       : 0
-  const models = (props.item.models_snapshot || []).map((spec) => spec.model)
   const daysRemaining =
     props.item.end_time > 0
       ? Math.ceil(dayjs.unix(props.item.end_time).diff(dayjs(), 'day', true))
@@ -73,97 +76,115 @@ function PurchasedPackageCard(props: { item: PackageEntitlement }) {
     daysRemaining !== null &&
     daysRemaining > 0 &&
     daysRemaining <= 7
-  const inactive =
-    props.item.status === 'expired' ||
-    props.item.status === 'exhausted' ||
-    props.item.status === 'terminated'
+
+  const rebuy = () => {
+    try {
+      window.sessionStorage.setItem(
+        'market-purchase-intent',
+        JSON.stringify({ packageId: props.item.package_id, skuKey: '' })
+      )
+    } catch {
+      /* storage blocked — the buyer picks the package again in the market */
+    }
+  }
 
   return (
-    <Card
-      size='sm'
-      className={
-        inactive ? 'flex h-full flex-col opacity-75' : 'flex h-full flex-col'
-      }
-    >
-      <CardHeader className='gap-1 pb-2'>
-        <div className='flex items-start justify-between gap-3'>
-          <CardTitle className='line-clamp-1 text-sm leading-snug'>
-            {props.item.package_title}
-          </CardTitle>
-          <Badge variant={entitlementVariant(props.item.status)}>
-            {t(entitlementStatusLabels[props.item.status] || props.item.status)}
-          </Badge>
-        </div>
-        <CardDescription className='text-xs leading-4'>
+    <div className='cg-ent-card'>
+      <div className='cg-ent-head'>
+        <span className='cg-ent-title line-clamp-1'>
+          {props.item.package_title}
+        </span>
+        <Badge variant={entitlementVariant(props.item.status)}>
+          {t(entitlementStatusLabels[props.item.status] || props.item.status)}
+        </Badge>
+      </div>
+
+      <div className='cg-ent-meta'>
+        <span>
+          {t('Credit remaining')}{' '}
+          <b className='text-foreground font-medium'>
+            {formatQuota(props.item.amount_remaining)}
+          </b>
+          {' / '}
+          {formatQuota(props.item.amount_total)}
+        </span>
+        <span>
           {props.item.end_time > 0
             ? t('Expires {{date}}', {
                 date: formatTimestampToDate(props.item.end_time),
               })
             : t('Never expires')}
-        </CardDescription>
-      </CardHeader>
+        </span>
+      </div>
 
-      <CardContent className='flex flex-1 flex-col gap-2 pt-0'>
-        <div className='flex items-end justify-between gap-3'>
-          <div>
-            <p className='text-muted-foreground text-[11px]'>
-              {t('Credit remaining')}
-            </p>
-            <p className='mt-0.5 text-lg font-semibold tracking-tight'>
-              {formatQuota(props.item.amount_remaining)}
-            </p>
-          </div>
-          <span className='text-muted-foreground text-xs font-medium'>
-            {percent}%
-          </span>
-        </div>
-        <Progress value={percent} className='h-1.5' />
-        <div className='text-muted-foreground flex items-center justify-between gap-3 text-[11px]'>
-          <span>
-            {t('Used {{used}} of {{total}}', {
-              used: formatQuota(props.item.amount_used),
-              total: formatQuota(props.item.amount_total),
-            })}
-          </span>
-        </div>
+      <div
+        className='cg-progress'
+        role='progressbar'
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-label={t('Used {{used}} of {{total}}', {
+          used: formatQuota(props.item.amount_used),
+          total: formatQuota(props.item.amount_total),
+        })}
+      >
+        <i style={{ width: `${Math.max(percent, 1)}%` }} />
+      </div>
 
+      <div className='cg-ent-meta'>
+        <span>
+          {t('Used {{used}} of {{total}}', {
+            used: formatQuota(props.item.amount_used),
+            total: formatQuota(props.item.amount_total),
+          })}
+          {' · '}
+          {t('Calls only go through keys bound to the package')}
+        </span>
         {expiringSoon && (
-          <p className='text-warning-strong text-[11px] font-medium'>
+          <span className='text-warning-strong font-medium'>
             {t('{{count}} days remaining', { count: daysRemaining })}
-          </p>
+          </span>
         )}
+      </div>
 
-        <div className='flex flex-wrap gap-1.5'>
-          {models.slice(0, 2).map((model) => (
-            <Badge
-              key={model}
-              variant='outline'
-              className='max-w-48 truncate font-normal'
-            >
-              {model}
-            </Badge>
-          ))}
-          {models.length > 2 && (
-            <Badge variant='secondary'>+{models.length - 2}</Badge>
+      {(props.item.extended_seconds > 0 || props.item.refunded_quota > 0) && (
+        <div className='cg-ent-meta'>
+          {props.item.extended_seconds > 0 && (
+            <span>
+              {t('Extended by {{hours}} hours after outages', {
+                hours: formatNumber(props.item.extended_seconds / 3600, locale),
+              })}
+            </span>
+          )}
+          {props.item.refunded_quota > 0 && (
+            <span>
+              {t('Refunded: {{amount}}', {
+                amount: formatQuota(props.item.refunded_quota),
+              })}
+            </span>
           )}
         </div>
+      )}
 
-        {props.item.extended_seconds > 0 && (
-          <p className='text-muted-foreground text-[11px]'>
-            {t('Extended by {{hours}} hours after outages', {
-              hours: formatNumber(props.item.extended_seconds / 3600, locale),
-            })}
-          </p>
-        )}
-        {props.item.refunded_quota > 0 && (
-          <p className='text-muted-foreground text-[11px]'>
-            {t('Refunded: {{amount}}', {
-              amount: formatQuota(props.item.refunded_quota),
-            })}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      <div className='flex items-center gap-2'>
+        <Button
+          variant='link'
+          size='sm'
+          className='h-auto px-0 text-xs'
+          render={<Link to='/usage-logs' />}
+        >
+          {t('Usage details')}
+        </Button>
+        <span className='flex-1' />
+        <Button
+          size='sm'
+          className='cg-btn-ink'
+          render={<Link to='/market' onClick={rebuy} />}
+        >
+          {t('Buy another tier')}
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -211,11 +232,31 @@ export function PurchasedPackages() {
     )
   }
 
+  const active = items.filter(isActive)
+  const ended = items.filter((item) => !isActive(item))
+
   return (
-    <div className='grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'>
-      {items.map((item) => (
-        <PurchasedPackageCard key={item.id} item={item} />
-      ))}
+    <div className='flex flex-col gap-4'>
+      {active.length > 0 && (
+        <div className='cg-tray'>
+          <div className='cg-tray-title'>
+            {t('Active · {{count}}', { count: active.length })}
+          </div>
+          {active.map((item) => (
+            <PurchasedEntitlementRow key={item.id} item={item} />
+          ))}
+        </div>
+      )}
+      {ended.length > 0 && (
+        <div className='cg-tray'>
+          <div className='cg-tray-title'>
+            {t('Ended · {{count}}', { count: ended.length })}
+          </div>
+          {ended.map((item) => (
+            <PurchasedEntitlementRow key={item.id} item={item} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

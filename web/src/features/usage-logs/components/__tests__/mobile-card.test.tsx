@@ -60,6 +60,7 @@ function Fixture(props: {
   visibility?: VisibilityState
   logs?: UsageLog[]
   loading?: boolean
+  category?: 'common' | 'task' | 'drawing'
 }) {
   const columns = useCommonLogsColumns(props.admin ?? true, false)
   const context = useUsageLogsContext()
@@ -74,12 +75,24 @@ function Fixture(props: {
       <button type='button' onClick={() => context.setSensitiveVisible(false)}>
         Hide sensitive data
       </button>
-      <UsageLogsMobileList
-        table={table}
-        logCategory='common'
-        isLoading={props.loading}
-      />
+      <div data-testid='mobile-list'>
+        <UsageLogsMobileList
+          table={table}
+          logCategory={props.category ?? 'common'}
+          isLoading={props.loading}
+        />
+      </div>
     </>
+  )
+}
+
+function cardElements(): HTMLElement[] {
+  const root = screen.getByTestId('mobile-list').firstElementChild
+  if (!(root instanceof HTMLElement)) {
+    throw new Error('Expected the mobile list root element')
+  }
+  return [...root.children].filter(
+    (el): el is HTMLElement => el instanceof HTMLElement
   )
 }
 
@@ -336,4 +349,28 @@ it('shows loading placeholders without displaying stale log fields', () => {
   expect(
     screen.queryByRole('button', { name: /^Model:/ })
   ).not.toBeInTheDocument()
+})
+
+it('marks error and refund rows with a 3px colored left bar instead of a full-row tint', () => {
+  renderLogs({
+    logs: [
+      { ...log, id: 10, type: 5 },
+      { ...log, id: 11, type: 6 },
+      { ...log, id: 12, type: 2 },
+    ],
+  })
+  const [errorCard, refundCard, consumeCard] = cardElements()
+  expect(errorCard).toHaveClass('border-l-[3px]', 'border-l-destructive')
+  expect(errorCard).not.toHaveClass('bg-destructive/5')
+  expect(refundCard).toHaveClass('border-l-[3px]', 'border-l-info')
+  expect(refundCard).not.toHaveClass('bg-info/5')
+  expect(consumeCard).not.toHaveClass('border-l-destructive')
+  expect(consumeCard).not.toHaveClass('border-l-info')
+})
+
+it('the colored bar wins over the combined list transparent border placeholder', () => {
+  renderLogs({ category: 'task', logs: [{ ...log, id: 10, type: 5 }] })
+  const [errorCard] = cardElements()
+  expect(errorCard).toHaveClass('border-l-[3px]', 'border-l-destructive')
+  expect(errorCard).not.toHaveClass('border-l-transparent')
 })

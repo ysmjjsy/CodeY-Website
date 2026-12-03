@@ -36,25 +36,18 @@ type RankingsHeroProps = {
 
 /**
  * Hero strip for the rankings page. Intentionally minimal — title +
- * subtitle + period tabs only.
+ * subtitle + period tabs only. The kicker stays quiet: brand hue is a
+ * conversion signal and this page carries no conversion action.
  */
 export function RankingsHero(props: RankingsHeroProps) {
   const { t } = useTranslation()
 
   return (
-    <section className='space-y-5'>
+    <div className='space-y-5'>
       <div className='space-y-2.5'>
-        <p className='text-primary-strong inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase'>
-          <span
-            aria-hidden='true'
-            className='bg-primary size-1.5 rounded-full'
-          />
-          {t('Usage')}
-        </p>
-        <h1 className='text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-balance'>
-          {t('Rankings')}
-        </h1>
-        <p className='text-muted-foreground max-w-2xl text-sm leading-7 sm:text-[15px]'>
+        <p className='cg-pub-kicker cg-pub-kicker-quiet'>{t('Usage')}</p>
+        <h1 className='cg-pub-display'>{t('Rankings')}</h1>
+        <p className='cg-pub-lead'>
           {t(
             'Discover the most-used models and rising vendors on the platform, updated from live usage data.'
           )}
@@ -95,6 +88,6 @@ export function RankingsHero(props: RankingsHeroProps) {
           )
         })}
       </div>
-    </section>
+    </div>
   )
 }

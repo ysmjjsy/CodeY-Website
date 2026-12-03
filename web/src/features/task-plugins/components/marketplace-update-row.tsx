@@ -59,7 +59,7 @@ export function MarketplaceUpdateRow(props: {
   )
   if (result?.status === 'updated') {
     action = (
-      <span className='text-emerald-700 dark:text-emerald-400'>
+      <span className='text-success-strong'>
         <CheckCircle2 />
         {t('Updated successfully')}
       </span>
@@ -139,7 +139,7 @@ export function MarketplaceUpdateRow(props: {
       {result?.status === 'updated' &&
         result.issues &&
         result.issues.length > 0 && (
-          <div className='text-xs text-amber-700 dark:text-amber-400'>
+          <div className='text-warning-strong text-xs'>
             <PricingIssueList issues={result.issues} />
           </div>
         )}

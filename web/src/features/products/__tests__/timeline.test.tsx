@@ -70,10 +70,10 @@ describe('the CodeY product page', () => {
     // The finished steps carry the cyan mark. The one still waiting does not,
     // because nothing has been decided yet.
     const done = [...steps].filter((step) =>
-      step.querySelector('.bg-brand-accent')
+      step.querySelector('[class*="bg-(--product)"]')
     )
     expect(done).toHaveLength(4)
-    expect(steps[4]?.querySelector('.bg-brand-accent')).toBeNull()
+    expect(steps[4]?.querySelector('[class*="bg-(--product)"]')).toBeNull()
     expect(timeline).toHaveTextContent('src/recovery.rs')
     expect(timeline).toHaveTextContent('5 passed')
 
@@ -102,7 +102,7 @@ describe('the CodeY product page', () => {
     // bitmap that would need inverting for the dark theme. The product menu in
     // the header repeats the name, so the page's own label is the cyan one.
     const name = screen.getByText('CodeY', {
-      selector: '.text-brand-accent-strong',
+      selector: '[class*="text-(--product)"]',
     })
     const mark = name.parentElement?.querySelector('img')
     expect(mark?.getAttribute('src')).toBe('/codey-mark.svg')

@@ -58,10 +58,14 @@ function getPinnedColumnClassName(
   pinnedColumn: DataTablePinnedColumn,
   kind: 'header' | 'cell'
 ) {
+  // The soft tray has no drop shadows: pinned columns separate from scrolled
+  // content with a quiet inset hairline, and their fill follows the row
+  // state — the translucent tints layer over the opaque tray color so hover
+  // and selection read identically on pinned and unpinned cells.
   const edgeClassName =
     pinnedColumn.side === 'left'
-      ? 'shadow-[8px_0_10px_-10px_hsl(var(--foreground))]'
-      : 'shadow-[-8px_0_10px_-10px_hsl(var(--foreground))]'
+      ? 'shadow-[inset_-0.5px_0_0_var(--border-2)]'
+      : 'shadow-[inset_0.5px_0_0_var(--border-2)]'
 
   return cn(
     'sticky whitespace-nowrap',
@@ -69,7 +73,7 @@ function getPinnedColumnClassName(
     edgeClassName,
     kind === 'header'
       ? '[background-color:var(--table-header-bg,var(--table-header))] group-hover:[background-color:var(--table-header-hover)] z-30'
-      : 'bg-[var(--surface-lowest,var(--card))] z-10 group-hover:[background-color:var(--surface-lowest,var(--card))] group-data-[state=selected]:[background-color:color-mix(in_oklch,var(--primary)_6%,var(--surface-lowest,var(--card)))] group-data-[state=selected]:hover:[background-color:color-mix(in_oklch,var(--primary)_6%,var(--surface-lowest,var(--card)))]',
+      : '[background:var(--bg-group)] z-10 group-hover:[background:linear-gradient(var(--fill-hover),var(--fill-hover)),var(--bg-group)] group-data-[state=selected]:[background:linear-gradient(color-mix(in_srgb,var(--brand)_6%,transparent),color-mix(in_srgb,var(--brand)_6%,transparent)),var(--bg-group)]',
     pinnedColumn.className,
     kind === 'header'
       ? pinnedColumn.headerClassName

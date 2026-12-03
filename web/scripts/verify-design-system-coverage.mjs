@@ -16,12 +16,29 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+/*
+ * design:check — the production gate for the quartz design system landing.
+ *
+ * Verifies the batch-1 foundation contracts:
+ *   1. Token truth: tokens.css carries the core raw values and both themes'
+ *      semantic roles; the bridge/skin layer files never hardcode colors;
+ *      no legacy M3 surface family survives anywhere in src/.
+ *   2. Spec parity: the hand-synced production tokens match the read-only
+ *      upstream spec design/ui-system/tokens.css on the core color values.
+ *   3. Shell contract: one shell three endpoints — capsule nav, 252px sidebar,
+ *      68px tablet rail, glass bottombar, menu-morph — markers present.
+ *   4. Surface markers: the five design surfaces still isolate their scopes.
+ *   5. Soft-tray data table: variants, container-query card conversion, and
+ *      the data-th label pipeline.
+ *
+ * Interface contract (kept from the legacy gate): run from web/ with no
+ * arguments; exit 0 with a single success line, exit 1 with stderr sections.
+ */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 
 const webRoot = resolve(process.cwd())
 const repoRoot = resolve(webRoot, '..')
-const designSystemPath = join(repoRoot, 'CODEY-UI-UX-DESIGN-SYSTEM.html')
 
 function walk(directory) {
   const files = []
@@ -36,147 +53,247 @@ function walk(directory) {
   return files
 }
 
-function getSourceComponents() {
-  return ['components', 'assets', 'features']
-    .flatMap((directory) => walk(join(webRoot, 'src', directory)))
-    .filter(
-      (path) =>
-        path.endsWith('.tsx') &&
-        !path.includes('__tests__') &&
-        !path.endsWith('.test.tsx')
-    )
-    .map((path) => relative(repoRoot, path))
-    .sort()
+function read(rel) {
+  return readFileSync(join(webRoot, rel), 'utf8')
 }
 
-function getDesignComponents() {
-  const html = readFileSync(designSystemPath, 'utf8')
-  return [
-    ...html.matchAll(
-      /"p":"(web\/src\/(?:components|assets|features)\/[^"\\]+\.tsx)"/g
-    ),
-  ]
-    .map((match) => match[1])
-    .sort()
-}
+/* ── 1. Token truth ─────────────────────────────────────────── */
 
-function getRouteCount() {
-  return walk(join(webRoot, 'src', 'routes')).filter((path) =>
-    path.endsWith('.tsx')
-  ).length
-}
-
-function getDuplicates(values) {
-  const seen = new Set()
-  const duplicates = new Set()
-  for (const value of values) {
-    if (seen.has(value)) duplicates.add(value)
-    seen.add(value)
-  }
-  return [...duplicates].sort()
-}
-
-function getPageBoundaryErrors() {
+function getTokenErrors() {
   const errors = []
-  const publicLayout = readFileSync(
-    join(
-      webRoot,
-      'src',
-      'components',
-      'layout',
-      'components',
-      'public-layout.tsx'
-    ),
-    'utf8'
-  )
-  const authenticatedLayout = readFileSync(
-    join(
-      webRoot,
-      'src',
-      'components',
-      'layout',
-      'components',
-      'authenticated-layout.tsx'
-    ),
-    'utf8'
-  )
+  const tokens = read('src/styles/tokens.css')
 
-  if (
-    !publicLayout.includes('const isHome') ||
-    !publicLayout.includes("'codey-public bg-background")
-  ) {
-    errors.push(
-      'PublicLayout no longer isolates the homepage from codey-public.'
-    )
+  // Core raw values — the irreducible brand facts.
+  const coreValues = [
+    ['--cg-vermilion', '#e5311f'],
+    ['--cy-black', '#050504'],
+    ['--cy-cream', '#f8f4eb'],
+    ['--cy-cyan', '#01c4f4'],
+    ['--n-50', '#f4f4f3'],
+    ['--n-925', '#141413'],
+    ['--n-950', '#0a0a09'],
+    ['--ink', '#0d0d0c'],
+    ['--verm-500', '#ce2e15'],
+    ['--verm-400', '#d2341f'],
+    ['--crimson-500', '#c81e3f'],
+    ['--cyan-600', '#0092c2'],
+    ['--w-sidebar', '252px'],
+    ['--w-rail', '68px'],
+    ['--r-m', '12px'],
+    ['--r-l', '16px'],
+    ['--r-xl', '20px'],
+    ['--h-touch', '44px'],
+  ]
+  for (const [name, value] of coreValues) {
+    if (!tokens.includes(`${name}: ${value}`)) {
+      errors.push(`tokens.css: missing or altered core value ${name}: ${value}`)
+    }
   }
-  if (!authenticatedLayout.includes('consoleMode')) {
-    errors.push('AuthenticatedLayout no longer opts into consoleMode.')
+
+  // Semantic roles must exist for BOTH themes — a role defined in only one
+  // theme silently falls back to the other and breaks the dark/light split.
+  const roles = [
+    '--bg-window',
+    '--bg-content',
+    '--bg-raised',
+    '--bg-group',
+    '--bg-row-card',
+    '--fill-1',
+    '--text-1',
+    '--border-1',
+    '--brand',
+    '--on-brand',
+    '--brand-tint',
+    '--accent',
+    '--on-accent',
+    '--product',
+    '--link',
+    '--focus',
+    '--danger',
+    '--danger-solid',
+    '--glass-thin',
+    '--glass-thick',
+    '--scrim',
+    '--shadow-1',
+    '--shadow-control',
+  ]
+  const lightBlock = tokens.slice(
+    tokens.indexOf('.light,'),
+    tokens.indexOf('Semantic roles: dark')
+  )
+  const darkBlock = tokens.slice(tokens.indexOf('Semantic roles: dark'))
+  for (const role of roles) {
+    if (!lightBlock.includes(`${role}:`)) {
+      errors.push(`tokens.css: light theme is missing semantic role ${role}`)
+    }
+    if (!darkBlock.includes(`${role}:`)) {
+      errors.push(`tokens.css: dark theme is missing semantic role ${role}`)
+    }
+  }
+
+  // Product scope and fallbacks
+  for (const marker of [
+    "[data-product='codey']",
+    'prefers-reduced-transparency',
+    "[data-glass='off']",
+    'prefers-reduced-motion',
+  ]) {
+    if (!tokens.includes(marker)) {
+      errors.push(`tokens.css: missing ${marker} handling`)
+    }
+  }
+
+  // The bridge and skin layers must never hardcode colors — they re-value
+  // semantic roles only. (#000/#fff inside alpha masks are exempt.)
+  const layeredFiles = [
+    'src/styles/theme.css',
+    'src/styles/console-design.css',
+    'src/styles/shell.css',
+    'src/styles/data-table.css',
+  ]
+  for (const file of layeredFiles) {
+    const css = read(file)
+    const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []
+    const offenders = hexes.filter(
+      (hex) =>
+        !['#000', '#fff', '#000000', '#ffffff'].includes(hex.toLowerCase())
+    )
+    if (offenders.length > 0) {
+      errors.push(
+        `${file}: hardcoded colors in the bridge/skin layer: ${[...new Set(offenders)].join(', ')}`
+      )
+    }
+  }
+
+  // The legacy M3 surface family must not survive anywhere in src/.
+  const legacyPatterns = [
+    /--surface-container/,
+    /--on-surface/,
+    /--surface-lowest/,
+    /--state-hover/,
+    /--elev-/,
+    /--outline-variant/,
+    /hsl\(var\(--foreground\)\)/,
+  ]
+  const sources = walk(join(webRoot, 'src')).filter(
+    (path) =>
+      /\.(tsx?|css)$/.test(path) &&
+      !path.includes('node_modules') &&
+      !path.endsWith('verify-design-system-coverage.mjs')
+  )
+  for (const sourcePath of sources) {
+    const content = readFileSync(sourcePath, 'utf8')
+    // Strip block comments so documentation of the removal doesn't trip the gate.
+    const stripped = content.replaceAll(/\/\*[\s\S]*?\*\//g, '')
+    for (const pattern of legacyPatterns) {
+      if (pattern.test(stripped)) {
+        errors.push(
+          `${sourcePath.replace(`${webRoot}/`, '')}: legacy token reference ${pattern}`
+        )
+      }
+    }
+  }
+
+  return errors
+}
+
+/* ── 2. Spec parity ─────────────────────────────────────────── */
+
+function getSpecParityErrors() {
+  const errors = []
+  const specPath = join(repoRoot, 'design', 'ui-system', 'tokens.css')
+  if (!existsSync(specPath)) {
+    // design/ is a read-only upstream spec; when it is absent the production
+    // copy stands alone and parity cannot be checked.
+    return errors
+  }
+  const spec = readFileSync(specPath, 'utf8')
+  const prod = read('src/styles/tokens.css')
+  const parityValues = [
+    '--cg-vermilion',
+    '--cy-black',
+    '--cy-cream',
+    '--cy-cyan',
+    '--ink',
+    '--n-50',
+    '--n-500',
+    '--n-925',
+    '--n-950',
+    '--verm-500',
+    '--cyan-600',
+    '--crimson-500',
+  ]
+  for (const name of parityValues) {
+    const specMatch = spec.match(new RegExp(`${name}:\\s*([^;]+);`))
+    const prodMatch = prod.match(new RegExp(`${name}:\\s*([^;]+);`))
+    if (!specMatch) continue // the spec dropped the value; not production's problem
+    if (!prodMatch || prodMatch[1].trim() !== specMatch[1].trim()) {
+      errors.push(
+        `spec parity: ${name} is ${specMatch[1].trim()} in design/ but ${prodMatch ? prodMatch[1].trim() : 'missing'} in production`
+      )
+    }
   }
   return errors
 }
 
-function getDesignTokenErrors() {
-  const css = readFileSync(
-    join(webRoot, 'src', 'styles', 'console-design.css'),
-    'utf8'
-  )
-  const requiredTokens = [
-    '--surface-container-lowest: #ffffff;',
-    '--surface-container-low: #f8f9fb;',
-    '--surface-container: #eff1f5;',
-    '--surface-container-high: #e4e7ee;',
-    '--surface-container-highest: #dadde6;',
-    '--outline: rgb(29 29 31 / 16%);',
-    '--state-hover: rgb(29 29 31 / 5%);',
-    '--surface-container-lowest: #12151c;',
-    '--surface-container-low: #161a23;',
-    '--surface-container: #1d222e;',
-    '--surface-container-high: #252c3a;',
-    '--surface-container-highest: #2e3646;',
-    '--outline: rgb(255 255 255 / 16%);',
-    '--state-hover: rgb(255 255 255 / 6%);',
-  ]
-  return requiredTokens.filter((token) => !css.includes(token))
-}
+/* ── 3. Shell contract ──────────────────────────────────────── */
 
-function getPageBlueprintErrors() {
+function getShellErrors() {
   const errors = []
-  const html = readFileSync(designSystemPath, 'utf8')
-  const blueprintTabs = ['market', 'keys', 'playground']
-  const routeFiles = [
-    'src/routes/market/index.tsx',
-    'src/routes/_authenticated/keys/index.tsx',
-    'src/routes/_authenticated/playground/index.tsx',
+  const checks = [
+    [
+      'src/components/layout/components/authenticated-layout.tsx',
+      ['ConsoleBottombar'],
+      'authenticated layout',
+    ],
+    [
+      'src/components/layout/components/console-bottombar.tsx',
+      ['cg-bb', '/dashboard/overview', '/keys', '/wallet', 'aria-current'],
+      'console bottombar',
+    ],
+    [
+      'src/components/layout/components/public-header.tsx',
+      ['cg-pubnav-wrap', 'cg-mm-wrap', 'cg-mm-menu'],
+      'public header',
+    ],
+    [
+      'src/components/layout/components/header.tsx',
+      ['cg-topbar'],
+      'console topbar',
+    ],
+    [
+      'src/components/ui/sidebar.tsx',
+      ['15.75rem', '4.25rem', 'min-width: 768px) and (max-width: 1023px'],
+      'sidebar primitive',
+    ],
+    [
+      'src/styles/shell.css',
+      [
+        '.cg-pubnav',
+        '.cg-mm-btn',
+        '.cg-bb',
+        'max-width: 767px',
+        'safe-area-inset-bottom',
+      ],
+      'shell stylesheet',
+    ],
   ]
-  const sourceMarkers = [
-    ['market page', 'src/features/market/index.tsx', 'ledger-page'],
-    ['API keys page', 'src/features/keys/index.tsx', 'SectionPageLayout'],
-    ['Playground page', 'src/features/playground/index.tsx', 'Playground'],
-  ]
-
-  for (const blueprint of blueprintTabs) {
-    if (!html.includes(`data-bp-tab="${blueprint}"`)) {
-      errors.push(`missing page blueprint tab: ${blueprint}`)
+  for (const [file, markers, label] of checks) {
+    if (!existsSync(join(webRoot, file))) {
+      errors.push(`${label}: missing file ${file}`)
+      continue
     }
-    if (!html.includes(`${blueprint}:`)) {
-      errors.push(`missing page blueprint scene: ${blueprint}`)
+    const content = read(file)
+    for (const marker of markers) {
+      if (!content.includes(marker)) {
+        errors.push(`${label}: missing shell marker "${marker}" in ${file}`)
+      }
     }
   }
-
-  for (const routeFile of routeFiles) {
-    if (!existsSync(join(webRoot, routeFile))) {
-      errors.push(`missing blueprint route file: ${routeFile}`)
-    }
-  }
-
-  for (const [label, sourceFile, marker] of sourceMarkers) {
-    if (!readFileSync(join(webRoot, sourceFile), 'utf8').includes(marker)) {
-      errors.push(`${label} is missing design marker: ${marker}`)
-    }
-  }
-
   return errors
 }
+
+/* ── 4. Surface markers ─────────────────────────────────────── */
 
 function getPageSurfaceErrors() {
   const errors = []
@@ -206,159 +323,132 @@ function getPageSurfaceErrors() {
   ]
 
   for (const [label, sourceFile, marker] of requiredSurfaces) {
-    const source = readFileSync(join(webRoot, sourceFile), 'utf8')
+    const source = read(sourceFile)
     if (!source.includes(marker)) {
       errors.push(`${label} is missing design surface marker: ${marker}`)
     }
   }
 
+  // The homepage stays outside the codey-public scope.
+  const publicLayout = read(
+    'src/components/layout/components/public-layout.tsx'
+  )
+  if (
+    !publicLayout.includes('const isHome') ||
+    !publicLayout.includes("'codey-public bg-background")
+  ) {
+    errors.push(
+      'PublicLayout no longer isolates the homepage from codey-public.'
+    )
+  }
   return errors
 }
 
-function getRouteSurfaceSummary() {
-  const routeFiles = walk(join(webRoot, 'src', 'routes'))
-    .filter((path) => path.endsWith('.tsx'))
-    .map((path) => relative(webRoot, path))
-  const summary = {
-    public: 0,
-    console: 0,
-    auth: 0,
-    error: 0,
-    setup: 0,
-    root: 0,
-  }
+/* ── 5. Soft-tray data table ────────────────────────────────── */
 
-  for (const routeFile of routeFiles) {
-    if (routeFile.endsWith('routes/__root.tsx')) {
-      summary.root += 1
-    } else if (routeFile.includes('routes/(auth)/')) {
-      summary.auth += 1
-    } else if (routeFile.includes('routes/(errors)/')) {
-      summary.error += 1
-    } else if (routeFile.includes('routes/_authenticated/')) {
-      summary.console += 1
-    } else if (routeFile.includes('routes/setup/')) {
-      summary.setup += 1
-    } else {
-      summary.public += 1
+function getDataTableErrors() {
+  const errors = []
+  const checks = [
+    [
+      'src/styles/data-table.css',
+      [
+        'data-table-variant',
+        '@container (max-width: 560px)',
+        'attr(data-th)',
+        '--bg-row-card',
+      ],
+      'data-table stylesheet',
+    ],
+    [
+      'src/components/data-table/core/data-table-view.tsx',
+      ['data-table-variant', 'cg-dt', 'row-cards', 'continuous'],
+      'data table view',
+    ],
+    [
+      'src/components/data-table/core/data-table-row.tsx',
+      ['data-th', 'data-mobile-hidden'],
+      'data table row',
+    ],
+  ]
+  for (const [file, markers, label] of checks) {
+    if (!existsSync(join(webRoot, file))) {
+      errors.push(`${label}: missing file ${file}`)
+      continue
+    }
+    const content = read(file)
+    for (const marker of markers) {
+      if (!content.includes(marker)) {
+        errors.push(`${label}: missing soft-tray marker "${marker}" in ${file}`)
+      }
     }
   }
-
-  return summary
+  return errors
 }
 
-function getSourceCategoryCounts(sourceComponents) {
-  const categories = {
-    ui: (path) => path.startsWith('web/src/components/ui/'),
-    shared: (path) =>
-      path.startsWith('web/src/components/') &&
-      !path.startsWith('web/src/components/ui/') &&
-      !path.startsWith('web/src/components/ai-elements/') &&
-      !path.startsWith('web/src/components/data-table/') &&
-      !path.startsWith('web/src/components/layout/'),
-    ai: (path) => path.startsWith('web/src/components/ai-elements/'),
-    table: (path) => path.startsWith('web/src/components/data-table/'),
-    layout: (path) => path.startsWith('web/src/components/layout/'),
-    assets: (path) => path.startsWith('web/src/assets/'),
-    features: (path) => path.startsWith('web/src/features/'),
-  }
+/* ── Structural census (floors, not exact counts) ───────────── */
 
-  return Object.fromEntries(
-    Object.entries(categories).map(([name, matches]) => [
-      name,
-      sourceComponents.filter(matches).length,
-    ])
-  )
+function getCensus() {
+  const routeCount = walk(join(webRoot, 'src', 'routes')).filter((path) =>
+    path.endsWith('.tsx')
+  ).length
+  const componentCount = ['components', 'features']
+    .flatMap((directory) => walk(join(webRoot, 'src', directory)))
+    .filter(
+      (path) =>
+        path.endsWith('.tsx') &&
+        !path.includes('__tests__') &&
+        !path.endsWith('.test.tsx')
+    ).length
+  return { routeCount, componentCount }
 }
 
-const sourceComponents = getSourceComponents()
-const designComponents = getDesignComponents()
-const sourceSet = new Set(sourceComponents)
-const designSet = new Set(designComponents)
-const missing = sourceComponents.filter((path) => !designSet.has(path))
-const extra = designComponents.filter((path) => !sourceSet.has(path))
-const duplicateDesignComponents = getDuplicates(designComponents)
-const pageBoundaryErrors = getPageBoundaryErrors()
-const designTokenErrors = getDesignTokenErrors()
-const pageBlueprintErrors = getPageBlueprintErrors()
-const pageSurfaceErrors = getPageSurfaceErrors()
-const routeSurfaceSummary = getRouteSurfaceSummary()
-const routeCount = getRouteCount()
-const expectedRouteCount = 76
-const routeCountErrors =
-  routeCount === expectedRouteCount
-    ? []
-    : [`expected ${expectedRouteCount} routes, found ${routeCount}`]
-const categoryCounts = getSourceCategoryCounts(sourceComponents)
-const expectedCategoryCounts = {
-  ui: 60,
-  shared: 51,
-  ai: 39,
-  table: 24,
-  layout: 26,
-  assets: 24,
-  features: 574,
-}
-const categoryErrors = Object.entries(expectedCategoryCounts)
-  .filter(([name, expected]) => categoryCounts[name] !== expected)
-  .map(
-    ([name, expected]) =>
-      `${name}: expected ${expected}, found ${categoryCounts[name]}`
-  )
-
-if (
-  missing.length > 0 ||
-  extra.length > 0 ||
-  duplicateDesignComponents.length > 0 ||
-  pageBoundaryErrors.length > 0 ||
-  pageBlueprintErrors.length > 0 ||
-  pageSurfaceErrors.length > 0 ||
-  categoryErrors.length > 0 ||
-  designTokenErrors.length > 0 ||
-  routeCountErrors.length > 0
-) {
-  console.error('Design system coverage mismatch.')
-  if (missing.length > 0) {
-    console.error(`Missing from design system (${missing.length}):`)
-    console.error(missing.join('\n'))
-  }
-  if (extra.length > 0) {
-    console.error(`Missing from source (${extra.length}):`)
-    console.error(extra.join('\n'))
-  }
-  if (duplicateDesignComponents.length > 0) {
-    console.error(
-      `Duplicate design entries (${duplicateDesignComponents.length}):`
+function getCensusErrors({ routeCount, componentCount }) {
+  const errors = []
+  // Floors catch catastrophic deletion without brittling on every added page.
+  if (routeCount < 60) {
+    errors.push(
+      `route census: expected at least 60 routes, found ${routeCount}`
     )
-    console.error(duplicateDesignComponents.join('\n'))
   }
-  if (pageBoundaryErrors.length > 0) {
-    console.error('Page boundary errors:')
-    console.error(pageBoundaryErrors.join('\n'))
+  if (componentCount < 600) {
+    errors.push(
+      `component census: expected at least 600 components, found ${componentCount}`
+    )
   }
-  if (pageBlueprintErrors.length > 0) {
-    console.error('Page blueprint errors:')
-    console.error(pageBlueprintErrors.join('\n'))
-  }
-  if (pageSurfaceErrors.length > 0) {
-    console.error('Page surface errors:')
-    console.error(pageSurfaceErrors.join('\n'))
-  }
-  if (categoryErrors.length > 0) {
-    console.error('Category count errors:')
-    console.error(categoryErrors.join('\n'))
-  }
-  if (designTokenErrors.length > 0) {
-    console.error('Design token errors:')
-    console.error(designTokenErrors.join('\n'))
-  }
-  if (routeCountErrors.length > 0) {
-    console.error('Route count errors:')
-    console.error(routeCountErrors.join('\n'))
+  return errors
+}
+
+/* ── Report ─────────────────────────────────────────────────── */
+
+const tokenErrors = getTokenErrors()
+const specParityErrors = getSpecParityErrors()
+const shellErrors = getShellErrors()
+const pageSurfaceErrors = getPageSurfaceErrors()
+const dataTableErrors = getDataTableErrors()
+const census = getCensus()
+const censusErrors = getCensusErrors(census)
+
+const sections = [
+  ['Token errors', tokenErrors],
+  ['Spec parity errors', specParityErrors],
+  ['Shell errors', shellErrors],
+  ['Page surface errors', pageSurfaceErrors],
+  ['Data table errors', dataTableErrors],
+  ['Census errors', censusErrors],
+]
+
+const failed = sections.some(([, errors]) => errors.length > 0)
+if (failed) {
+  console.error('Design system coverage mismatch.')
+  for (const [label, errors] of sections) {
+    if (errors.length > 0) {
+      console.error(`${label}:`)
+      console.error(errors.join('\n'))
+    }
   }
   process.exit(1)
 }
 
 console.log(
-  `Design system coverage verified: ${sourceComponents.length} components across ${routeCount} routes; categories ${JSON.stringify(categoryCounts)}; surfaces ${JSON.stringify(routeSurfaceSummary)}; page boundaries, page surfaces, and core page blueprints passed.`
+  `Design system coverage verified: quartz tokens with spec parity, three-endpoint shell, soft-tray data table; ${census.componentCount} components across ${census.routeCount} routes; all five surface markers passed.`
 )

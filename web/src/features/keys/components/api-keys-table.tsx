@@ -20,7 +20,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { flexRender, type Table as TanstackTable } from '@tanstack/react-table'
 import { Database } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -75,6 +75,48 @@ function isDisabledApiKeyRow(apiKey: ApiKey) {
   return apiKey.status !== API_KEY_STATUS.ENABLED
 }
 
+/**
+ * RingMenu measures its upward flip against the nearest `[data-ring-bounds]`
+ * ancestor, falling back to the viewport. The desktop table's clipping
+ * container is shared data-table chrome, so this hook tags it from the
+ * feature side: a MutationObserver covers the element being recreated when
+ * the layout switches between the desktop table and the mobile list without
+ * this component re-rendering.
+ */
+function useRingBoundsTagging(wrapperRef: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper) return
+    const tag = () => {
+      wrapper
+        .querySelectorAll("[data-slot='data-table-view']")
+        .forEach((el) => {
+          if (!el.hasAttribute('data-ring-bounds')) {
+            el.setAttribute('data-ring-bounds', '')
+          }
+        })
+    }
+    tag()
+    const observer = new MutationObserver(tag)
+    observer.observe(wrapper, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [wrapperRef])
+}
+
+/** The mobile card list sits inside the page's mobile scroll container
+ *  (shared chrome wraps it in `overflow-y-auto`); tag that wrapper as the
+ *  ring flip bounds for the same reason as the desktop table. */
+function useMobileRingBoundsTagging(rootRef: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const scrollContainer = rootRef.current?.parentElement
+    if (!scrollContainer) return
+    scrollContainer.setAttribute('data-ring-bounds', '')
+    return () => {
+      scrollContainer.removeAttribute('data-ring-bounds')
+    }
+  }, [rootRef])
+}
+
 function ApiKeysMobileSkeleton() {
   return (
     <div className='min-w-0 space-y-3'>
@@ -110,6 +152,8 @@ function ApiKeysMobileList({
   isFiltered: boolean
 }) {
   const { t } = useTranslation()
+  const rootRef = useRef<HTMLDivElement>(null)
+  useMobileRingBoundsTagging(rootRef)
   const rows = table.getRowModel().rows
 
   if (isLoading) return <ApiKeysMobileSkeleton />
@@ -139,7 +183,7 @@ function ApiKeysMobileList({
   }
 
   return (
-    <div className='min-w-0 space-y-3'>
+    <div ref={rootRef} className='min-w-0 space-y-3'>
       {rows.map((row) => {
         const apiKey = row.original
         const statusConfig = API_KEY_STATUSES[apiKey.status]
@@ -153,6 +197,7 @@ function ApiKeysMobileList({
         return (
           <div
             key={row.id}
+            data-ring-host
             className={cn(
               'border-border bg-card min-w-0 space-y-2 rounded-lg border p-3.5 text-xs leading-4 shadow-[var(--surface-shadow)]',
               isDisabledApiKeyRow(apiKey) && DISABLED_ROW_MOBILE
@@ -226,6 +271,8 @@ export function ApiKeysTable() {
   const { refreshTrigger } = useApiKeys()
   const [now, setNow] = useState(() => Date.now())
   const columns = useApiKeysColumns(now)
+  const ringWrapperRef = useRef<HTMLDivElement>(null)
+  useRingBoundsTagging(ringWrapperRef)
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
@@ -347,56 +394,70 @@ export function ApiKeysTable() {
   }, [columnVisibility, table])
 
   return (
-    <DataTablePage
-      table={table}
-      columns={columns}
-      isLoading={isLoading}
-      isFetching={isFetching}
-      emptyTitle={isFiltered ? t('No results found') : t('No API Keys Found')}
-      emptyDescription={
-        isFiltered
-          ? t('No records found. Try adjusting your filters.')
-          : t(
-              'No API keys available. Create your first API key to get started.'
-            )
-      }
-      tableClassName='api-keys-table @container border-border bg-card rounded-lg shadow-[var(--surface-shadow)] [&_[data-slot=empty]]:sticky [&_[data-slot=empty]]:left-0 [&_[data-slot=empty]]:w-[100cqw]'
-      tableHeaderClassName='bg-muted/60'
-      skeletonKeyPrefix='api-keys-skeleton'
-      applyHeaderSize
-      toolbarProps={{
-        searchPlaceholder: t('Filter by name...'),
-        searchDebounceMs: 500,
-        additionalSearch: (
-          <Input
-            placeholder={t('Filter by API key...')}
-            aria-label={t('Filter by API key...')}
-            value={tokenFilterInput}
-            onChange={(e) => setTokenFilterInput(e.target.value)}
-            className='w-full sm:w-50 lg:w-60'
+    <div ref={ringWrapperRef} className='flex h-full min-h-0 flex-col'>
+      <DataTablePage
+        table={table}
+        columns={columns}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        emptyTitle={isFiltered ? t('No results found') : t('No API Keys Found')}
+        emptyDescription={
+          isFiltered
+            ? t('No records found. Try adjusting your filters.')
+            : t(
+                'No API keys available. Create your first API key to get started.'
+              )
+        }
+        tableClassName='api-keys-table @container border-border bg-card rounded-lg shadow-[var(--surface-shadow)] [&_[data-slot=empty]]:sticky [&_[data-slot=empty]]:left-0 [&_[data-slot=empty]]:w-[100cqw]'
+        tableHeaderClassName='bg-muted/60'
+        skeletonKeyPrefix='api-keys-skeleton'
+        applyHeaderSize
+        toolbarProps={{
+          searchPlaceholder: t('Filter by name...'),
+          searchDebounceMs: 500,
+          additionalSearch: (
+            <Input
+              placeholder={t('Filter by API key...')}
+              aria-label={t('Filter by API key...')}
+              value={tokenFilterInput}
+              onChange={(e) => setTokenFilterInput(e.target.value)}
+              className='w-full sm:w-50 lg:w-60'
+            />
+          ),
+          filters: [
+            {
+              columnId: 'status',
+              title: t('Status'),
+              options: API_KEY_STATUS_OPTIONS,
+              singleSelect: true,
+            },
+          ],
+        }}
+        mobile={
+          <ApiKeysMobileList
+            table={table}
+            isLoading={isLoading}
+            now={now}
+            isFiltered={isFiltered}
           />
-        ),
-        filters: [
+        }
+        getRowClassName={(row) =>
+          isDisabledApiKeyRow(row.original) ? DISABLED_ROW_DESKTOP : undefined
+        }
+        pinnedColumns={[
           {
-            columnId: 'status',
-            title: t('Status'),
-            options: API_KEY_STATUS_OPTIONS,
-            singleSelect: true,
+            columnId: 'actions',
+            side: 'right',
+            // The ring fan is absolutely positioned inside this cell: rows
+            // further down would otherwise paint their opaque pinned fill over
+            // an open fan (same z-10 layer, later in DOM order). Lifting the
+            // cell to z-30 — the header's own level — only while its fan is
+            // open keeps it below the sticky header but above sibling rows.
+            cellClassName: 'has-[.cg-ring-anchor.open]:z-30',
           },
-        ],
-      }}
-      mobile={
-        <ApiKeysMobileList
-          table={table}
-          isLoading={isLoading}
-          now={now}
-          isFiltered={isFiltered}
-        />
-      }
-      getRowClassName={(row) =>
-        isDisabledApiKeyRow(row.original) ? DISABLED_ROW_DESKTOP : undefined
-      }
-      bulkActions={<DataTableBulkActions table={table} />}
-    />
+        ]}
+        bulkActions={<DataTableBulkActions table={table} />}
+      />
+    </div>
   )
 }

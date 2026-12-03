@@ -58,6 +58,9 @@ export const REALNAME_CONSENT_VERSION = '2026-11-18.3'
 type VerificationPanelProps = {
   /** Called after a submission is accepted, for pages that cache their own state. */
   onSubmitted?: () => void
+  /** Renders the form without its Card shell — for hosts that already supply
+      a framed surface (the market verification gate dialog). */
+  bare?: boolean
 }
 
 export function VerificationPanel(props: VerificationPanelProps) {
@@ -135,7 +138,7 @@ export function VerificationPanel(props: VerificationPanelProps) {
   )
 }
 
-function VerificationForm(props: VerificationPanelProps) {
+export function VerificationForm(props: VerificationPanelProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const secure = useSecureVerification()
@@ -184,6 +187,51 @@ function VerificationForm(props: VerificationPanelProps) {
     }
   }
 
+  const fields = (
+    <div className={props.bare ? 'space-y-3' : 'max-w-md space-y-3'}>
+      <div className='space-y-1.5'>
+        <Label htmlFor='realname-legal-name'>{t('Legal name')}</Label>
+        <Input
+          id='realname-legal-name'
+          autoComplete='off'
+          value={realName}
+          onChange={(event) => setRealName(event.target.value)}
+        />
+      </div>
+      <div className='space-y-1.5'>
+        <Label htmlFor='realname-id-number'>{t('ID number')}</Label>
+        <Input
+          id='realname-id-number'
+          type='password'
+          autoComplete='off'
+          value={idNumber}
+          onChange={(event) => setIdNumber(event.target.value)}
+        />
+      </div>
+      <label className='flex items-start gap-2 text-sm'>
+        <Checkbox
+          checked={consent}
+          onCheckedChange={(checked) => setConsent(checked === true)}
+        />
+        <span>
+          {t(
+            'I agree that my real-name information will be used to verify my eligibility to buy and publish token packages and to prevent the same verified person from buying their own packages.'
+          )}
+        </span>
+      </label>
+      <Button
+        className='cg-btn-ink'
+        disabled={!canSubmit}
+        onClick={() => void submit()}
+      >
+        {submitting ? t('Submitting...') : t('Submit for review')}
+      </Button>
+      <SecureVerificationDialog {...secure.dialogProps} />
+    </div>
+  )
+
+  if (props.bare) return fields
+
   return (
     <Card>
       <CardHeader>
@@ -192,42 +240,7 @@ function VerificationForm(props: VerificationPanelProps) {
           {t('Buying token packages requires real-name verification.')}
         </CardDescription>
       </CardHeader>
-      <CardContent className='max-w-md space-y-3'>
-        <div className='space-y-1.5'>
-          <Label htmlFor='realname-legal-name'>{t('Legal name')}</Label>
-          <Input
-            id='realname-legal-name'
-            autoComplete='off'
-            value={realName}
-            onChange={(event) => setRealName(event.target.value)}
-          />
-        </div>
-        <div className='space-y-1.5'>
-          <Label htmlFor='realname-id-number'>{t('ID number')}</Label>
-          <Input
-            id='realname-id-number'
-            type='password'
-            autoComplete='off'
-            value={idNumber}
-            onChange={(event) => setIdNumber(event.target.value)}
-          />
-        </div>
-        <label className='flex items-start gap-2 text-sm'>
-          <Checkbox
-            checked={consent}
-            onCheckedChange={(checked) => setConsent(checked === true)}
-          />
-          <span>
-            {t(
-              'I agree that my real-name information will be used to verify my eligibility to buy and publish token packages and to prevent the same verified person from buying their own packages.'
-            )}
-          </span>
-        </label>
-        <Button disabled={!canSubmit} onClick={() => void submit()}>
-          {submitting ? t('Submitting...') : t('Submit for review')}
-        </Button>
-      </CardContent>
-      <SecureVerificationDialog {...secure.dialogProps} />
+      <CardContent>{fields}</CardContent>
     </Card>
   )
 }

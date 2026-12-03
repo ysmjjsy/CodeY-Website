@@ -230,7 +230,8 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
         id: 'actions',
         header: () => t('Actions'),
         cell: ({ row }) => <DataTableRowActions row={row} />,
-        meta: { pinned: 'right' as const },
+        // Pinned right in ApiKeysTable's pinnedColumns prop, which also
+        // carries the fan-open z-lift the ring menu needs.
       },
     ],
     [t, quotaUnit, now, groupRatios, shouldReduceMotion, locale, justNowLabel]

@@ -60,8 +60,8 @@ export function SearchBar(props: SearchBarProps) {
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
         className={cn(
-          'bg-card placeholder:text-muted-foreground',
-          'h-11 rounded-lg pr-16 pl-10 text-sm shadow-[var(--surface-shadow)] transition-colors [&::-webkit-search-cancel-button]:hidden'
+          'placeholder:text-muted-foreground',
+          'h-11 pr-16 pl-10 text-sm transition-colors [&::-webkit-search-cancel-button]:hidden'
         )}
         aria-label={t('Search models')}
       />

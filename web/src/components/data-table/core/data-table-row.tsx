@@ -75,6 +75,10 @@ function DataTableRowInner<TData>({
           <TableCell
             key={cell.id}
             data-column-id={cell.column.id}
+            data-th={getCellLabel(cell) ?? undefined}
+            data-mobile-hidden={
+              cell.column.columnDef.meta?.mobileHidden ? 'true' : undefined
+            }
             className={cn(
               'max-w-full min-w-0',
               renderedCell.isPrimitive && 'overflow-hidden',
@@ -145,5 +149,21 @@ function getPrimitiveTextContent(content: React.ReactNode): string | null {
     return String(content)
   }
 
+  return null
+}
+
+/**
+ * Column label for the card conversion's data-th pseudo-label. Follows the
+ * same resolution order as the card layouts: meta.label overrides a string
+ * header, so dense headers can keep a short form for narrow containers.
+ */
+function getCellLabel<TData>(cell: Cell<TData, unknown>): string | null {
+  const { header, meta } = cell.column.columnDef
+  if (meta?.label) {
+    return meta.label
+  }
+  if (typeof header === 'string') {
+    return header
+  }
   return null
 }

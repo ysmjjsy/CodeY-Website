@@ -36,8 +36,16 @@ export type DataTableRenderRowHelpers = {
   getCellClassName: (columnId: string, className?: string) => string | undefined
 }
 
+export type DataTableViewVariant = 'continuous' | 'row-cards' | 'auto'
+
 export type DataTableViewProps<TData> = {
   table: TanstackTable<TData>
+  /**
+   * Soft-tray variant. `auto` (default) follows the spec count rule: small
+   * lists (≤10 rows) render as floating row-cards inside the tray, larger
+   * datasets as a continuous table with in-row hairlines.
+   */
+  variant?: DataTableViewVariant
   isLoading?: boolean
   rows?: Row<TData>[]
   emptyTitle?: string

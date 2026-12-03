@@ -25,6 +25,12 @@ import type { TFunction } from 'i18next'
 type BaseNavItem = {
   title: string
   badge?: string
+  /**
+   * Visual treatment of the badge. 'warning' is the review-queue meaning of
+   * orange — work waiting on the user (pending reviews). Omit for the
+   * neutral default treatment.
+   */
+  badgeVariant?: 'warning'
   icon?: React.ElementType
   activeUrls?: (LinkProps['to'] | (string & {}))[]
   configUrls?: (LinkProps['to'] | (string & {}))[]
@@ -123,6 +129,10 @@ export type SidebarViewParent = {
 export type SidebarBadges = {
   /** Task models whose price needs attention, on the entries leading to model pricing */
   modelPricing?: string
+  /** Package versions waiting for review, on the Package reviews entry */
+  packageReviews?: string
+  /** Real-name submissions waiting for review, on the Real-name reviews entry */
+  verificationReviews?: string
 }
 
 /**

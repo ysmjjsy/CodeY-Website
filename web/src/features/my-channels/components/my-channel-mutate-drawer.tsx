@@ -1545,7 +1545,7 @@ export function MyChannelMutateDrawer() {
                     href='https://cloud.siliconflow.cn/i/hij0YNTZ'
                     target='_blank'
                     rel='noopener noreferrer'
-                    className='text-primary underline'
+                    className='text-foreground underline'
                   >
                     {t('https://cloud.siliconflow.cn/i/hij0YNTZ')}
                   </a>

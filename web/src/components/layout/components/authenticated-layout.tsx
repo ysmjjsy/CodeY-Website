@@ -28,6 +28,7 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { AppHeader } from './app-header'
 import { AppSidebar } from './app-sidebar'
+import { ConsoleBottombar } from './console-bottombar'
 
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
@@ -67,6 +68,7 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
               {props.children ?? <AnimatedOutlet />}
             </SidebarInset>
           </div>
+          {showSidebar && <ConsoleBottombar />}
         </SidebarProvider>
         <CommandMenu />
       </SearchProvider>

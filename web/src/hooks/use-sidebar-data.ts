@@ -155,11 +155,17 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
                   title: t('Package reviews'),
                   url: '/package-reviews',
                   icon: ClipboardCheck,
+                  // Orange means work waiting on the reviewer — the one
+                  // warning-variant badge in the navigation.
+                  badge: badges.packageReviews,
+                  badgeVariant: 'warning' as const,
                 },
                 {
                   title: t('Real-name reviews'),
                   url: '/verification-reviews',
                   icon: IdCard,
+                  badge: badges.verificationReviews,
+                  badgeVariant: 'warning' as const,
                 },
               ]
             : []),

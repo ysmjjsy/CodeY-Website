@@ -26,7 +26,10 @@ import type {
   ResolvedSidebarView,
   SidebarBadges,
 } from '@/components/layout/types'
+import { usePendingPackageReviewBadge } from '@/features/package-reviews/review-count'
 import { useModelPricingIssueBadge } from '@/features/system-settings/models/pricing-issues'
+import { usePendingVerificationBadge } from '@/features/verification-reviews/review-count'
+import { useStatus } from '@/hooks/use-status'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -54,7 +57,22 @@ export function useSidebarView(): ResolvedSidebarView {
   const pathname = useLocation({ select: (l) => l.pathname })
   const userRole = useAuthStore((s) => s.auth.user?.role)
   const modelPricingBadge = useModelPricingIssueBadge()
-  const badges: SidebarBadges = { modelPricing: modelPricingBadge }
+  // Same visibility gate as the nav items themselves: the pending counts must
+  // never be fetched for a user the entries are hidden from.
+  const marketEnabled = Boolean(useStatus().status?.token_package_enabled)
+  const canReviewPackages = useAuthStore((state) =>
+    Boolean(
+      state.auth.user?.permissions?.admin_permissions?.token_package?.review
+    )
+  )
+  const reviewsEnabled = marketEnabled && canReviewPackages
+  const packageReviewsBadge = usePendingPackageReviewBadge(reviewsEnabled)
+  const verificationReviewsBadge = usePendingVerificationBadge(reviewsEnabled)
+  const badges: SidebarBadges = {
+    modelPricing: modelPricingBadge,
+    packageReviews: packageReviewsBadge,
+    verificationReviews: verificationReviewsBadge,
+  }
   const rootSidebarData = useSidebarData(badges)
   const configFilteredRoot = useSidebarConfig(rootSidebarData.navGroups)
 

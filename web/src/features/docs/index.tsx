@@ -46,10 +46,10 @@ function DocsSidebar(props: { current?: string }) {
                     to='/docs/$section'
                     params={{ section: section.slug }}
                     className={cn(
-                      '-ml-px block rounded-r-md border-l-2 py-1.5 pr-2 pl-3 text-sm transition-colors duration-150',
+                      '-ml-px block rounded-r-md py-1.5 pr-2 pl-3 text-sm transition-colors',
                       props.current === section.slug
-                        ? 'border-primary bg-accent/60 text-foreground font-medium'
-                        : 'text-muted-foreground hover:border-foreground/30 hover:text-foreground border-transparent'
+                        ? 'bg-(--fill-2) text-foreground font-medium'
+                        : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
                     {t(section.title)}
@@ -69,7 +69,7 @@ function DocsFrame(props: { current?: string; children: React.ReactNode }) {
     <PublicLayout showMainContainer={false}>
       <div className='relative'>
         <PublicAmbientGlow />
-        <div className='relative mx-auto grid w-full max-w-6xl gap-12 px-6 pt-24 pb-20 md:grid-cols-[15rem_1fr] md:pt-28 md:pb-24'>
+        <div className='cg-pub-section relative mx-auto grid w-full max-w-6xl gap-12 px-6 md:grid-cols-[15rem_1fr]'>
           <aside className='md:sticky md:top-24 md:self-start'>
             <DocsSidebar current={props.current} />
           </aside>
@@ -86,14 +86,9 @@ export function DocsHome() {
 
   return (
     <DocsFrame>
-      <p className='text-primary-strong inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase'>
-        <span aria-hidden='true' className='bg-primary size-1.5 rounded-full' />
-        CodeGuys
-      </p>
-      <h1 className='mt-3 text-3xl font-semibold tracking-[-0.03em]'>
-        {t('Docs')}
-      </h1>
-      <p className='text-muted-foreground mt-3.5 max-w-xl text-sm leading-relaxed'>
+      <p className='cg-pub-kicker cg-pub-kicker-quiet'>CodeGuys</p>
+      <h1 className='cg-pub-display mt-2'>{t('Docs')}</h1>
+      <p className='cg-pub-lead mt-3.5'>
         {t(
           'Documentation for the CodeGuys gateway, and for CodeY, one of the products built on it.'
         )}
@@ -107,16 +102,16 @@ export function DocsHome() {
             <p className='text-muted-foreground mt-1 text-sm'>
               {t(group.description)}
             </p>
-            <ul className='bg-card border-border divide-border/70 mt-4 divide-y rounded-lg border shadow-[var(--surface-shadow)]'>
+            <ul className='cg-panel divide-border/60 mt-4 divide-y'>
               {DOC_SECTIONS.filter((section) => section.group === group.id).map(
                 (section) => (
                   <li key={section.slug}>
                     <Link
                       to='/docs/$section'
                       params={{ section: section.slug }}
-                      className='hover:bg-muted/40 group flex flex-col gap-1 px-4 py-3.5 transition-colors first:rounded-t-lg last:rounded-b-lg'
+                      className='group flex flex-col gap-1 px-4 py-3.5 transition-colors hover:bg-(--fill-hover)'
                     >
-                      <span className='group-hover:text-primary-strong text-sm font-medium transition-colors duration-150'>
+                      <span className='text-sm font-medium transition-colors duration-150 group-hover:text-(--link)'>
                         {t(section.title)}
                       </span>
                       <span className='text-muted-foreground text-sm'>
@@ -144,22 +139,15 @@ export function DocsSection(props: { slug: string }) {
 
   return (
     <DocsFrame current={section.slug}>
-      <p className='text-primary-strong inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase'>
-        <span
-          aria-hidden='true'
-          className={cn(
-            'size-1.5 rounded-full',
-            section.group === 'codey' ? 'bg-brand-accent' : 'bg-primary'
-          )}
-        />
+      <p className='cg-pub-kicker cg-pub-kicker-quiet'>
         {section.group === 'codey' ? 'CodeY' : 'CodeGuys'}
       </p>
-      <h1 className='border-border mt-3 border-b pb-6 text-3xl font-semibold tracking-[-0.03em]'>
+      <h1 className='cg-pub-title border-border mt-2 border-b pb-6'>
         {t(section.title)}
       </h1>
       <div className='mt-8 flex max-w-2xl flex-col gap-5'>
         {section.paragraphs.map((paragraph) => (
-          <p key={paragraph} className='text-sm leading-7'>
+          <p key={paragraph} className='leading-relaxed'>
             {t(paragraph)}
           </p>
         ))}

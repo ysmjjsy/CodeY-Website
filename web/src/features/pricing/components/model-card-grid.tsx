@@ -93,7 +93,10 @@ export const ModelCardGrid = memo(function ModelCardGrid(
 
   return (
     <div className='flex flex-col gap-4 sm:gap-5'>
-      <div className='grid grid-cols-1 gap-4 min-[1440px]:grid-cols-3 md:grid-cols-2'>
+      {/* Inside the 1200px public container the content column never
+          grows past ~880px once the sidebar shows, so the grid tops out
+          at two cards per row instead of the old 1440px era's three. */}
+      <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
         {pagedModels.map((model) => (
           <ModelCard
             key={model.id ?? model.model_name}

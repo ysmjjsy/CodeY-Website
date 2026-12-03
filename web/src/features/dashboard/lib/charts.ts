@@ -31,6 +31,25 @@ import { getCurrencyDisplay } from '@/lib/currency'
 import { formatChartTime, type TimeGranularity } from '@/lib/time'
 
 type TFunction = (key: string) => string
+
+/* Last-resort chart primary series color for non-browser environments where
+   the theme palette cannot resolve. Vermilion is correct here per the brand
+   layering (chart primary series): these are the resolved values of the
+   --brand token (--verm-500 light / --verm-400 dark, see styles/tokens.css). */
+const BRAND_CHART_FALLBACK: Record<ChartThemeMode, string> = {
+  light: '#ce2e15',
+  dark: '#d2341f',
+}
+
+function brandChartFallback(mode?: ChartThemeMode): string {
+  const resolvedMode =
+    mode ??
+    (typeof document !== 'undefined' &&
+    document.documentElement.classList.contains('dark')
+      ? 'dark'
+      : 'light')
+  return BRAND_CHART_FALLBACK[resolvedMode]
+}
 type TooltipLineItem = {
   key: string
   value: string | number
@@ -277,7 +296,7 @@ export function processChartData(
   const otherTooltipColor =
     typeof otherColor === 'string'
       ? otherColor
-      : (getBrandChartPalette(mode)[0] ?? '#da3615')
+      : (getBrandChartPalette(mode)[0] ?? brandChartFallback(mode))
   const modelColor = {
     type: 'ordinal',
     domain: modelColorDomain,

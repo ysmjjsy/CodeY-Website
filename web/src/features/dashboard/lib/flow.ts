@@ -33,6 +33,7 @@ import type {
   ProcessedFlowData,
 } from '@/features/dashboard/types'
 import { getChartTokenColors } from '@/lib/chart-theme'
+import { resolveThemeColor } from '@/lib/theme-color'
 
 import { getDashboardChartColors } from './charts'
 
@@ -99,7 +100,20 @@ const DEFAULT_FLOW_SANKEY_LABELS: FlowSankeyLabels = {
   share: 'Share',
 }
 
-const DEFAULT_FLOW_CHART_COLOR = '#da3615'
+/* Last-resort node color when even the theme palette cannot resolve.
+   Vermilion is correct per the brand layering (chart primary series): this
+   is the light-mode value of the --brand token (--verm-500, see
+   styles/tokens.css). A static fallback cannot track light/dark. */
+const DEFAULT_FLOW_CHART_COLOR = '#ce2e15'
+
+/* Neutral stroke for sankey node edges. Follows the --border-2 token
+   (control outlines) resolved at runtime so light/dark both hold; the
+   fallback is the light-mode token value (tokens.css). */
+const SANKEY_NODE_STROKE_FALLBACK = 'rgba(13, 13, 12, 0.14)'
+
+function sankeyNodeStroke(): string {
+  return resolveThemeColor('--border-2') ?? SANKEY_NODE_STROKE_FALLBACK
+}
 
 const FLOW_NODE_KINDS: readonly FlowNodeKind[] = [
   'user',
@@ -1127,6 +1141,7 @@ export function buildFlowSankeySpec(
 ): VChartSpec {
   const labelColor = textColor ?? getChartTokenColors().textColor
   const activeStroke = textColor ?? getChartTokenColors().textColor
+  const nodeStroke = sankeyNodeStroke()
   return {
     type: 'sankey',
     data: [
@@ -1232,9 +1247,7 @@ export function buildFlowSankeySpec(
           return 0.92
         },
         stroke: (datum: Record<string, unknown>) =>
-          sankeyDatumFlag(datum, 'highlighted')
-            ? activeStroke
-            : 'rgba(148, 163, 184, 0.45)',
+          sankeyDatumFlag(datum, 'highlighted') ? activeStroke : nodeStroke,
         lineWidth: (datum: Record<string, unknown>) =>
           sankeyDatumFlag(datum, 'highlighted') ? 1.5 : 1,
         cursor: 'pointer',

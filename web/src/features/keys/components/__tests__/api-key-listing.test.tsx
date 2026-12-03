@@ -53,6 +53,7 @@ import {
 import { apiKeySchema, type ApiKey } from '../../types'
 import { ApiKeyQuotaCell } from '../api-key-quota-cell'
 import { useApiKeysColumns } from '../api-keys-columns'
+import { ApiKeysDialogs } from '../api-keys-dialogs'
 import { ApiKeysProvider } from '../api-keys-provider'
 import { ApiKeysTable } from '../api-keys-table'
 
@@ -298,6 +299,7 @@ function KeysPage() {
   return (
     <ApiKeysProvider>
       <ApiKeysTable />
+      <ApiKeysDialogs />
       <Toaster />
     </ApiKeysProvider>
   )
@@ -306,10 +308,19 @@ function KeysPage() {
 async function renderKeysPage(status = 1, overrides: Partial<ApiKey> = {}) {
   let currentKey = { ...key, status, ...overrides }
   vi.mocked(api.get).mockImplementation(async (url) => {
+    if (url === `/api/token/${currentKey.id}`) {
+      return { data: { success: true, data: currentKey } }
+    }
     if (url.startsWith('/api/token/')) {
       return {
         data: { success: true, data: { items: [currentKey], total: 1 } },
       }
+    }
+    if (url === '/api/token/auto-groups') {
+      return { data: { success: true, data: { groups: [], max_count: 3 } } }
+    }
+    if (url === '/api/user/models') {
+      return { data: { success: true, data: [] } }
     }
     return { data: { success: true, data: { default: { ratio: 1 } } } }
   })
@@ -474,7 +485,7 @@ it.each([true, false])(
         : { data: { success: false, message: 'Verification required' } }
     )
     const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
-    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    await user.click(screen.getByRole('button', { name: 'Quick actions' }))
     expect(post).not.toHaveBeenCalled()
     await user.click(screen.getByRole('menuitem', { name: 'Copy Key' }))
     await waitFor(() => expect(post).toHaveBeenCalledWith('/api/token/7/key'))
@@ -488,6 +499,42 @@ it.each([true, false])(
     }
   }
 )
+
+it('the fan delete action opens the single-key confirm dialog and deleting refreshes the list', async () => {
+  const user = userEvent.setup()
+  await renderKeysPage()
+  const remove = vi
+    .spyOn(api, 'delete')
+    .mockResolvedValue({ data: { success: true } })
+  await user.click(screen.getByRole('button', { name: 'Quick actions' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+  const dialog = await screen.findByRole('alertdialog')
+  expect(dialog).toHaveAccessibleName('Delete API key?')
+  expect(dialog).toHaveTextContent('You are about to delete API key')
+  expect(within(dialog).getByText('production')).toBeInTheDocument()
+  await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+  await waitFor(() => expect(remove).toHaveBeenCalledWith('/api/token/7/'))
+  await waitFor(() =>
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  )
+  await screen.findByText('API Key deleted successfully')
+})
+
+it('the fan edit action opens the update drawer for the row key', async () => {
+  const user = userEvent.setup()
+  await renderKeysPage()
+  await user.click(screen.getByRole('button', { name: 'Quick actions' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
+  const drawer = await screen.findByRole('dialog', { name: 'Update API Key' })
+  await waitFor(() =>
+    expect(
+      within(drawer).getByRole('button', { name: /Save changes/ })
+    ).toBeEnabled()
+  )
+  expect(within(drawer).getByRole('textbox', { name: 'Name' })).toHaveValue(
+    'production'
+  )
+})
 
 it('keeps full mobile information without group or quota section headings', async () => {
   const matchMedia = window.matchMedia

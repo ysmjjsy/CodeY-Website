@@ -73,9 +73,14 @@ import { RelatedPolicyLink } from '@/features/system-settings/request-policies/r
 import { fetchMyEntitlements } from '@/features/token-package/api'
 import { groupPackageEntitlements } from '@/features/token-package/lib/package-options'
 import { useStatus } from '@/hooks/use-status'
+import { toIntlLocale } from '@/i18n/languages'
 import { getUserModels, getUserGroups } from '@/lib/api'
 import { getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
-import { formatQuota, formatTimestampToDate } from '@/lib/format'
+import {
+  formatCompactNumber,
+  formatQuota,
+  formatTimestampToDate,
+} from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import {
   requireServerSuccess,
@@ -116,7 +121,7 @@ export function ApiKeysMutateDrawer({
   onOpenChange,
   currentRow,
 }: ApiKeyMutateDrawerProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const isUpdate = !!currentRow
   const currentRowId = currentRow?.id
   const { triggerRefresh } = useApiKeys()
@@ -400,6 +405,24 @@ export function ApiKeysMutateDrawer({
     : t('Enter quota in {{currency}}', { currency: currencyLabel })
   const autoGroupsMode = form.watch('auto_groups_mode')
   const unlimitedQuota = form.watch('unlimited_quota')
+  // Presets are pure UI convenience over remain_quota_dollars: token tiers
+  // follow the design prototypes, currency tiers display-unit magnitudes.
+  // Labels are locale-formatted, so they recompute whenever the language
+  // changes through quotaLocale rather than being memoized on stale input.
+  const quotaLocale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const quotaPresets = tokensOnly
+    ? [100_000, 500_000, 2_000_000].map((value) => ({
+        value,
+        label: formatCompactNumber(value, quotaLocale),
+      }))
+    : [10, 50, 200].map((value) => ({
+        value,
+        label: `${
+          currencyMeta.kind === 'currency' || currencyMeta.kind === 'custom'
+            ? currencyMeta.symbol
+            : ''
+        }${value}`,
+      }))
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -741,6 +764,32 @@ export function ApiKeysMutateDrawer({
                           }
                         />
                       </FormControl>
+                      <div
+                        role='group'
+                        aria-label={t('Quota presets')}
+                        className='flex flex-wrap gap-2'
+                      >
+                        {quotaPresets.map((preset) => (
+                          <button
+                            key={preset.value}
+                            type='button'
+                            className='cg-tier'
+                            aria-pressed={field.value === preset.value}
+                            onClick={() =>
+                              form.setValue(
+                                'remain_quota_dollars',
+                                preset.value,
+                                {
+                                  shouldDirty: true,
+                                  shouldValidate: true,
+                                }
+                              )
+                            }
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
                       <FormDescription>
                         {tokensOnly
                           ? t('Enter the quota amount in tokens')

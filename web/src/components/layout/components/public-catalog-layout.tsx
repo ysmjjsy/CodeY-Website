@@ -32,34 +32,31 @@ interface PublicCatalogLayoutProps {
   search?: ReactNode
 }
 
-/** A shared, left-aligned directory frame for public discovery pages. */
+/** A shared, left-aligned directory frame for public discovery pages,
+ *  at public-site density: quiet kicker, clamped display title, cg-pub
+ *  measure. The kicker stays quiet — these pages carry no conversion
+ *  action, so the brand hue is not spent on the eyebrow. */
 export function PublicCatalogLayout(props: PublicCatalogLayoutProps) {
   return (
     <PublicLayout showMainContainer={false}>
       <div className='relative'>
         <PublicAmbientGlow />
         <PageTransition>
-          <main className='relative mx-auto w-full max-w-[1440px] px-4 pt-24 pb-16 sm:px-6 sm:pt-28 lg:px-10'>
-            <header className='border-border/80 grid gap-6 border-b pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,520px)] lg:items-end lg:gap-12 lg:pb-10'>
-              <div className='max-w-2xl'>
-                {props.eyebrow && (
-                  <p className='text-primary-strong mb-2.5 inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase'>
-                    <span
-                      aria-hidden='true'
-                      className='bg-primary size-1.5 rounded-full'
-                    />
-                    {props.eyebrow}
-                  </p>
-                )}
-                <h1 className='text-[clamp(2rem,3.6vw,3.125rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-balance'>
-                  {props.title}
-                </h1>
-                <p className='text-muted-foreground mt-3.5 max-w-xl text-sm leading-7 text-pretty sm:text-[15px]'>
-                  {props.description}
-                </p>
-              </div>
-              {props.search}
-            </header>
+          <main className='cg-pub'>
+            <div className='cg-pub-section'>
+              <header className='border-border/80 grid gap-6 border-b pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,520px)] lg:items-end lg:gap-12 lg:pb-10'>
+                <div className='max-w-2xl'>
+                  {props.eyebrow && (
+                    <p className='cg-pub-kicker cg-pub-kicker-quiet mb-2.5'>
+                      {props.eyebrow}
+                    </p>
+                  )}
+                  <h1 className='cg-pub-display'>{props.title}</h1>
+                  <p className='cg-pub-lead mt-3.5'>{props.description}</p>
+                </div>
+                {props.search}
+              </header>
+            </div>
             {props.children}
           </main>
         </PageTransition>

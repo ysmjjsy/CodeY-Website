@@ -1,0 +1,993 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+For commercial licensing, please contact support@quantumnous.com
+*/
+@import './micro.css';
+
+/*
+ * Quartz pattern layer — production port of the ui-system component patterns
+ * (design/ui-system/components.css + design/prototypes/shared/proto.css, both
+ * read-only upstream) that the batch-2 surfaces share: public density, tags,
+ * trays/stats/soft tables, the market card grid, the trade ticket, and the
+ * morphing overlay contract.
+ *
+ * What this layer deliberately does NOT contain: primitives already skinned
+ * by console-design.css (buttons, inputs, cards, badges, dialogs) — reuse the
+ * shadcn components there. Classes here are cg- prefixed like the shell layer.
+ *
+ * Breakpoint discipline: pieces whose visibility is a state own their
+ * breakpoint inside this file (batch-1 trap: display:flex on a utility
+ * defeats md:hidden). Layout-only grids may use media queries freely.
+ */
+
+@layer utilities {
+  /* ── Public density: type + rhythm ───────────────────────
+     16px body, display headings clamp()ed, 64–96px section whitespace,
+     1200px container. */
+  .cg-pub {
+    max-width: var(--w-public-container);
+    margin-inline: auto;
+    padding-inline: var(--s-5);
+    font: var(--type-body-l);
+  }
+
+  .cg-pub-display {
+    font-size: clamp(2.5rem, 5vw, 3.5rem);
+    line-height: 1.08;
+    font-weight: 650;
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+
+  .cg-pub-title {
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1.15;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .cg-pub-lead {
+    font: var(--type-body-l);
+    color: var(--text-2);
+    text-wrap: pretty;
+    max-width: 640px;
+  }
+
+  .cg-pub-kicker {
+    font: var(--type-caption);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--brand-text);
+    text-transform: uppercase;
+  }
+
+  /* Quiet kicker variant for non-conversion sections: the brand hue is a
+     conversion signal, repeated kickers must not spend it on every section */
+  .cg-pub-kicker-quiet {
+    color: var(--text-3);
+  }
+
+  .cg-pub-section {
+    padding-block: var(--s-16);
+  }
+
+  @media (min-width: 768px) {
+    .cg-pub-section {
+      padding-block: var(--s-20);
+    }
+  }
+
+  .cg-pub-section + .cg-pub-section {
+    box-shadow: 0 -0.5px 0 var(--border-1);
+  }
+
+  /* ── Ink buttons: structural primary actions ─────────────
+     shadcn's default variant is brand vermilion (conversion). Regular
+     primary actions wear the structural ink --accent instead. */
+  .cg-btn-ink[data-slot='button'] {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: var(--shadow-control);
+  }
+
+  .cg-btn-ink[data-slot='button']:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--bg-content));
+  }
+
+  /* ── Tag chips: selectable 24px pills ────────────────────
+     Pressed state is ink. Tags that never toggle (model lists on cards)
+     render as spans with pointer-events off at the call site. */
+  .cg-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: var(--r-full);
+    background: var(--fill-1);
+    color: var(--text-2);
+    font: var(--type-footnote);
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-instant) var(--ease-standard),
+      color var(--dur-instant) var(--ease-standard);
+  }
+
+  .cg-tag:hover {
+    background: var(--fill-2);
+    color: var(--text-1);
+  }
+
+  .cg-tag[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .cg-tag:disabled,
+  .cg-tag[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (pointer: coarse) {
+    /* Tier/tag pickers are primary touch targets in the purchase chain */
+    .cg-tag[data-pick] {
+      min-height: 36px;
+    }
+  }
+
+  /* ── Trays, row cards, stats ───────────────────────────── */
+  .cg-tray {
+    background: var(--bg-group);
+    border-radius: var(--r-xl);
+    padding: var(--s-3);
+  }
+
+  .cg-tray-title {
+    font: var(--type-caption);
+    font-weight: 500;
+    color: var(--text-3);
+    padding: 4px 10px 8px;
+  }
+
+  .cg-row-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--r-l);
+    background: var(--bg-row-card);
+  }
+
+  .cg-row-card + .cg-row-card {
+    margin-top: 6px;
+  }
+
+  .cg-stat {
+    background: var(--bg-group);
+    border-radius: var(--r-l);
+    padding: var(--s-4) var(--s-5);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .cg-stat-label {
+    font: var(--type-caption);
+    font-weight: 500;
+    color: var(--text-3);
+  }
+
+  .cg-stat-value {
+    font: var(--type-title-2);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .cg-stat-foot {
+    font: var(--type-footnote);
+    color: var(--text-3);
+  }
+
+  /* ── Panel: standalone soft surface for composite sections ─
+     One piece of furniture, not a grouping tray: chart cards, link
+     lists. Fill-only layering — no frame, no shadow. */
+  .cg-panel {
+    background: var(--bg-group);
+    border-radius: var(--r-xl);
+    overflow: hidden;
+  }
+
+  /* ── Soft table: continuous rows inside a quiet tray ───── */
+  .cg-table-soft {
+    background: var(--bg-row-card);
+    border-radius: var(--r-l);
+    overflow: hidden;
+  }
+
+  .cg-table-soft table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .cg-table-soft th {
+    font: var(--type-caption);
+    font-weight: 500;
+    color: var(--text-3);
+    text-align: left;
+    padding: 10px 14px;
+    white-space: nowrap;
+  }
+
+  .cg-table-soft td {
+    font: var(--type-body);
+    padding: 11px 14px;
+    border-top: 0.5px solid var(--border-1);
+    vertical-align: middle;
+  }
+
+  .cg-table-soft tbody tr {
+    transition: background-color var(--dur-instant) var(--ease-standard);
+  }
+
+  .cg-table-soft tbody tr:hover {
+    background: var(--fill-hover);
+  }
+
+  .cg-table-soft .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cg-table-soft thead .num {
+    text-align: right;
+  }
+
+  /* ── Progress: vermilion fill ──────────────────────────── */
+  .cg-progress {
+    height: 6px;
+    border-radius: var(--r-full);
+    background: var(--fill-2);
+    overflow: hidden;
+  }
+
+  .cg-progress > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--brand);
+    transition: width var(--dur-notice) var(--ease-standard);
+  }
+
+  /* ── Market package grid + cards ─────────────────────────
+     3 → 2 → 1 columns at 1100px / 767px. Zero vermilion on the browse
+     screen: buy buttons are structural ink. */
+  .cg-pk-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s-3);
+  }
+
+  @media (max-width: 1100px) {
+    .cg-pk-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .cg-pk-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .cg-pkg-card {
+    background: var(--bg-group);
+    border-radius: var(--r-xl);
+    padding: var(--s-4);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    transition: transform var(--spring-press);
+  }
+
+  .cg-pkg-card:active {
+    transform: scale(0.99);
+  }
+
+  .cg-pk-seller {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: var(--type-caption);
+    color: var(--text-3);
+  }
+
+  .cg-pk-avatar {
+    width: 18px;
+    height: 18px;
+    font-size: 9px;
+    border-radius: 50%;
+    background: var(--fill-2);
+    color: var(--text-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    flex: none;
+  }
+
+  .cg-pk-title {
+    font: var(--type-headline);
+  }
+
+  .cg-pk-models {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .cg-pk-models .cg-tag {
+    pointer-events: none;
+    min-height: 24px;
+  }
+
+  .cg-pk-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .cg-pk-price {
+    font: var(--type-title-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cg-pk-price small {
+    font: var(--type-caption);
+    color: var(--text-3);
+    font-weight: 400;
+  }
+
+  .cg-pk-spacer {
+    flex: 1;
+  }
+
+  /* ── Trade ticket rows ─────────────────────────────────── */
+  .cg-ticket {
+    background: var(--bg-group);
+    border-radius: var(--r-l);
+    padding: var(--s-3);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cg-tk-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: var(--type-body);
+  }
+
+  .cg-tk-row .k {
+    color: var(--text-3);
+    font: var(--type-footnote);
+  }
+
+  .cg-tk-row .v {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    text-align: right;
+  }
+
+  /* The 合计 row: the one brand-text moment of the ticket before the flip */
+  .cg-tk-row.total .v {
+    color: var(--brand-text);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  /* ── SKU options: radio rows, selected = brand ring + tint ─ */
+  .cg-sku-opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: var(--r-m);
+    background: var(--fill-1);
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-instant) var(--ease-standard),
+      box-shadow var(--dur-instant) var(--ease-standard);
+  }
+
+  .cg-sku-opt + .cg-sku-opt {
+    margin-top: 6px;
+  }
+
+  .cg-sku-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .cg-sku-body b {
+    font: var(--type-body-strong);
+    font-weight: 600;
+  }
+
+  .cg-sku-body span {
+    font: var(--type-caption);
+    color: var(--text-3);
+  }
+
+  .cg-sku-price {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .cg-sku-opt.on {
+    box-shadow: 0 0 0 1.5px var(--brand);
+    background: var(--brand-tint);
+  }
+
+  @media (pointer: coarse) {
+    .cg-sku-opt {
+      min-height: 56px;
+    }
+  }
+
+  /* ── Entitlement cards (my-packages buyer view) ────────── */
+  .cg-ent-card {
+    background: var(--bg-row-card);
+    border-radius: var(--r-l);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cg-ent-card + .cg-ent-card {
+    margin-top: 6px;
+  }
+
+  .cg-ent-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cg-ent-title {
+    font: var(--type-body-strong);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cg-ent-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font: var(--type-caption);
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Morph overlay: one DOM, three endpoints ─────────────
+     Desktop: centered modal. Mobile (<768px): bottom sheet with a grab
+     handle. Applied to the shadcn dialog content via a .cg-morph class;
+     the rules win by specificity over the centering utilities. */
+  .cg-morph-grab {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    [data-slot='dialog-content'].cg-morph {
+      position: fixed;
+      top: auto;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      max-width: 100%;
+      max-height: 92dvh;
+      transform: none;
+      border-radius: var(--r-xl) var(--r-xl) 0 0;
+      padding: var(--s-2) var(--s-4)
+        calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
+    }
+
+    [data-slot='dialog-content'].cg-morph .cg-morph-grab {
+      display: block;
+      width: 36px;
+      height: 4px;
+      border-radius: var(--r-full);
+      background: var(--fill-3);
+      margin: 0 auto var(--s-1);
+      flex: none;
+    }
+  }
+
+  /* ── Ticket layout columns ───────────────────────────────
+     Desktop: supply left, bill right. Mobile: single column; the supply
+     detail collapses behind one expandable row. */
+  .cg-tk-cols {
+    display: flex;
+    gap: var(--s-4);
+    min-height: 0;
+  }
+
+  .cg-tk-supply {
+    flex: 1.1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cg-tk-bill {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  @media (max-width: 767px) {
+    .cg-tk-cols {
+      flex-direction: column;
+    }
+  }
+
+  /* Ticket supply detail: visible on desktop, collapsed behind one
+     expandable row on mobile. Visibility is a state, so the piece owns its
+     breakpoint here — Tailwind md:hidden on a flex/block host is the
+     batch-1 trap. */
+  .cg-tk-supply-toggle {
+    display: none;
+    border: none;
+    background: none;
+    padding: 2px 4px;
+    font: var(--type-caption);
+    color: var(--text-2);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  @media (max-width: 767px) {
+    .cg-tk-supply-detail {
+      display: none;
+    }
+
+    .cg-tk-supply-detail.open {
+      display: block;
+    }
+
+    .cg-tk-supply-toggle {
+      display: inline-block;
+    }
+  }
+
+  /* Consent checklist merged into the ticket — the risk dialog is gone */
+  .cg-consent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .cg-consent-list label {
+    display: flex;
+    gap: 7px;
+    align-items: flex-start;
+    font: var(--type-caption);
+    color: var(--text-2);
+    cursor: pointer;
+  }
+
+  /* Balance-short preemption row: never a half-payment */
+  .cg-balance-short {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: var(--type-caption);
+    color: var(--warn-text);
+    background: var(--warn-tint);
+    border-radius: var(--r-s);
+    padding: 6px 9px;
+  }
+
+  .cg-balance-short a {
+    color: var(--warn-text);
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* ── CodeY product domain ────────────────────────────────
+     The fixed ink stage never flips with the theme; cyan accents live
+     inside [data-product='codey'] scopes only. */
+  .cg-product-codey {
+    background: var(--stage-bg);
+    color: var(--stage-text);
+    border-radius: var(--r-xl);
+    padding: var(--s-8);
+  }
+
+  [data-product='codey'] .cg-product-accent {
+    color: var(--product);
+  }
+
+  /* ── Subscription plan cards ─────────────────────────────
+     Same grid rhythm as the market. Exactly one conversion red per screen:
+     only the recommended plan's button and tag wear the brand. */
+  .cg-plan-card {
+    background: var(--bg-group);
+    border-radius: var(--r-xl);
+    padding: var(--s-4);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .cg-plan-card[data-featured='true'] {
+    box-shadow: 0 0 0 1.5px var(--brand);
+  }
+
+  .cg-plan-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: var(--type-caption);
+    color: var(--text-3);
+  }
+
+  .cg-plan-tag {
+    margin-left: auto;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: var(--r-full);
+    background: var(--brand);
+    color: var(--on-brand);
+    font: var(--type-caption);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .cg-plan-name {
+    font: var(--type-title-3);
+  }
+
+  .cg-plan-sub {
+    font: var(--type-footnote);
+    color: var(--text-3);
+    margin-top: 2px;
+  }
+
+  .cg-plan-price {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .cg-plan-price strong {
+    font: var(--type-title-1);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .cg-plan-price-meta {
+    font: var(--type-footnote);
+    color: var(--text-3);
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .cg-plan-features {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font: var(--type-footnote);
+  }
+
+  .cg-plan-features li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--text-3);
+  }
+
+  .cg-plan-features .is-value {
+    margin-left: auto;
+    color: var(--text-1);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* ── Market filter row ─────────────────────────────────── */
+  .cg-mk-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .cg-mk-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .cg-mk-count {
+    margin-left: auto;
+    font: var(--type-footnote);
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Mobile: the tag strip scrolls horizontally at 44px touch height */
+  @media (max-width: 767px) {
+    .cg-mk-tags {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin-inline: calc(-1 * var(--s-5));
+      padding-inline: var(--s-5);
+      scrollbar-width: none;
+      min-height: 44px;
+      align-items: center;
+    }
+
+    .cg-mk-tags::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cg-mk-tags .cg-tag {
+      flex: none;
+    }
+  }
+
+  .cg-mk-pager {
+    display: flex;
+    justify-content: center;
+    padding-top: 2px;
+  }
+
+  /* ── Public landing: hero stats, terminal card ──────────
+     Port of the onboarding prototype's 落地页 hero strip and 第一次调用
+     terminal card. */
+
+  .cg-pub-stats {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    font: var(--type-footnote);
+    color: var(--text-3);
+  }
+
+  .cg-pub-stats .hs {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+
+  .cg-pub-stats .hs .hs-v {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The reel strip line-height is locked at 28px; the stat value sets
+     the same size so the rolling digit lands on the baseline. */
+  .cg-pub-stats .hs .cg-reel-value {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .cg-term {
+    background: var(--inverse-bg);
+    color: var(--inverse-text);
+    border-radius: var(--r-l);
+    overflow: hidden;
+  }
+
+  .cg-term .cg-term-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 12px;
+  }
+
+  .cg-term .cg-term-head i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--fill-3);
+  }
+
+  .cg-term .cg-term-label {
+    flex: 1;
+    text-align: right;
+    font: var(--type-caption);
+    letter-spacing: 0.04em;
+    color: inherit;
+    opacity: 0.55;
+  }
+
+  .cg-term pre {
+    margin: 0;
+    padding: 4px 14px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .cg-term pre .tk-k {
+    opacity: 0.65;
+  }
+
+  .cg-term [data-slot='button'] {
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  .cg-term [data-slot='button']:hover {
+    opacity: 1;
+    color: inherit;
+    background: rgba(128, 128, 128, 0.18);
+  }
+
+  /* ── Wallet recharge: tier chips, method chips, inline pay ──
+     Port of the purchase prototype's 充值 block. Selection uses the
+     tag family's ink fill; the single brand button is the wallet
+     screen's one conversion red. */
+
+  .cg-rc-tiers {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .cg-tier {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: var(--r-m);
+    background: var(--fill-1);
+    color: var(--text-1);
+    font: var(--type-footnote);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    transition:
+      background-color var(--dur-instant) var(--ease-standard),
+      color var(--dur-instant) var(--ease-standard);
+  }
+
+  .cg-tier:hover {
+    background: var(--fill-2);
+  }
+
+  .cg-tier[aria-pressed='true'],
+  .cg-tier[aria-pressed='true']:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  /* Savings/discount accents fade to plain text once the chip is
+     pressed — the ink fill is the selection signal and hue must stay
+     readable on it. */
+  .cg-tier[aria-pressed='true'] .cg-tier-save {
+    color: inherit;
+  }
+
+  .cg-tier:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (pointer: coarse) {
+    .cg-tier {
+      min-height: 44px;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .cg-rc-tiers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .cg-rc-tiers .cg-tier {
+      align-items: center;
+    }
+  }
+
+  .cg-pay-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .cg-rc-sum {
+    font: var(--type-footnote);
+    color: var(--text-2);
+    margin-left: auto;
+  }
+
+  .cg-rc-sum b {
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cg-rc-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Redemption strip: the wireframe's one-line 有兑换码？ tray row. */
+  .cg-rc-redeem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* ── Reduced motion ────────────────────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    .cg-pkg-card {
+      transition: none;
+    }
+
+    .cg-progress > i {
+      transition: none;
+    }
+  }
+}

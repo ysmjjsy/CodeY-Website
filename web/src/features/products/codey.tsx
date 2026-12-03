@@ -194,7 +194,15 @@ export function CodeyProduct() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <article className='relative overflow-hidden px-6 pt-24 pb-20 md:pt-28 md:pb-24'>
+      {/*
+        The whole product page lives inside the CodeY product scope: cyan
+        accents (--product / --link family) are legitimate here and here
+        only, alongside the ink/cream stage pair.
+      */}
+      <article
+        data-product='codey'
+        className='relative overflow-hidden px-6 pt-24 pb-20 md:pt-28 md:pb-24'
+      >
         <PublicAmbientGlow />
         <div
           aria-hidden='true'
@@ -222,7 +230,7 @@ export function CodeyProduct() {
         <div className='relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8'>
           <div className='flex flex-col items-start text-left lg:col-span-6'>
             <div className='mb-5 flex items-center gap-2.5'>
-              <span className='text-brand-accent-strong font-mono text-xs font-semibold tracking-[0.08em] uppercase'>
+              <span className='font-mono text-xs font-semibold tracking-[0.08em] text-(--product) uppercase'>
                 CodeY
               </span>
               {/* The body follows the text color, so it stays readable in both
@@ -265,7 +273,7 @@ export function CodeyProduct() {
                 <span className='text-sm font-semibold'>
                   {t('Repair the recovery path')}
                 </span>
-                <span className='text-brand-accent-strong font-mono text-xs'>
+                <span className='font-mono text-xs text-(--product)'>
                   {t('Running')}
                 </span>
               </figcaption>
@@ -285,8 +293,8 @@ export function CodeyProduct() {
                           aria-hidden='true'
                           className={
                             step.waiting
-                              ? 'border-brand-accent mt-1.5 size-2 shrink-0 rounded-full border motion-safe:animate-pulse'
-                              : 'bg-brand-accent mt-1.5 size-2 shrink-0 rounded-full'
+                              ? 'mt-1.5 size-2 shrink-0 rounded-full border border-(--product) motion-safe:animate-pulse'
+                              : 'mt-1.5 size-2 shrink-0 rounded-full bg-(--product)'
                           }
                         />
                         {!last && (
@@ -341,7 +349,7 @@ export function CodeyProduct() {
                 >
                   <span
                     aria-hidden='true'
-                    className='bg-brand-accent size-1.5 shrink-0 rounded-full opacity-0 in-data-active:opacity-100'
+                    className='size-1.5 shrink-0 rounded-full bg-(--product) opacity-0 in-data-active:opacity-100'
                   />
                   {t(entry.title)}
                 </TabsTrigger>
@@ -358,9 +366,7 @@ export function CodeyProduct() {
                     {entry.preview.map((line) => (
                       <span
                         key={line.text}
-                        className={
-                          line.accent ? 'text-brand-accent-strong' : ''
-                        }
+                        className={line.accent ? 'text-(--product)' : ''}
                       >
                         {line.text}
                       </span>
@@ -383,7 +389,7 @@ export function CodeyProduct() {
                 key={entry.title}
                 className='grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[4.5rem_16rem_1fr]'
               >
-                <dt className='text-brand-accent-strong font-mono text-xs font-semibold tabular-nums sm:row-span-2 sm:self-center'>
+                <dt className='font-mono text-xs font-semibold text-(--product) tabular-nums sm:row-span-2 sm:self-center'>
                   {entry.index}
                 </dt>
                 <dt className='text-sm font-semibold sm:self-center'>

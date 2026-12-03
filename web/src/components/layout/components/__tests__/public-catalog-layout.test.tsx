@@ -41,7 +41,11 @@ test('keeps the catalog heading, search and content in one responsive main landm
     getParentRoute: () => root,
     path: '/',
     component: () => (
-      <PublicCatalogLayout title='Model Square' description='Compare models'>
+      <PublicCatalogLayout
+        eyebrow='Catalog'
+        title='Model Square'
+        description='Compare models'
+      >
         <input aria-label='Search models' />
         <div>Catalog content</div>
       </PublicCatalogLayout>
@@ -59,12 +63,21 @@ test('keeps the catalog heading, search and content in one responsive main landm
   )
 
   const main = await screen.findByRole('main')
-  const header = screen.getByRole('heading', {
+  const heading = screen.getByRole('heading', {
     level: 1,
     name: 'Model Square',
-  }).parentElement?.parentElement
+  })
+  const header = heading.closest('header')
+  // The memory-history route is `/`, so PublicLayout treats this as the
+  // home page and skips the codey-public scope class, exactly as before.
   expect(main.closest('.codey-public')).toBeNull()
-  expect(main).toHaveClass('max-w-[1440px]', 'px-4', 'pt-24', 'sm:pt-28')
+  // Public density: the cg-pub measure, the quiet kicker, the clamped
+  // display title — the directory frame never spends brand hue on the
+  // eyebrow of a page with no conversion action.
+  expect(main).toHaveClass('cg-pub')
+  expect(heading).toHaveClass('cg-pub-display')
+  expect(screen.getByText('Catalog')).toHaveClass('cg-pub-kicker-quiet')
+  expect(header).not.toBeNull()
   expect(header).toHaveClass(
     'grid',
     'lg:grid-cols-[minmax(0,1fr)_minmax(320px,520px)]'

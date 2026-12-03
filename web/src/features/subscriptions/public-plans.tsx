@@ -34,8 +34,6 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 import { useAuthStore } from '@/stores/auth-store'
 
-import '@/styles/ledger-catalog.css'
-
 import { getPublicSubscriptionPlans } from './api'
 import { PlanComparison } from './components/plan-comparison'
 import { PlanFaq, PlanSteps } from './components/plan-sections'
@@ -80,7 +78,7 @@ export function PublicSubscriptionPlans() {
   if (plansQuery.isLoading) {
     content = (
       <div
-        className='ledger-plan-grid'
+        className='cg-pk-grid'
         role='status'
         aria-busy='true'
         aria-live='polite'
@@ -89,20 +87,15 @@ export function PublicSubscriptionPlans() {
         {Array.from({ length: 3 }, (_, index) => (
           <article
             key={`subscription-plan-skeleton-${index + 1}`}
-            className='ledger-plan'
+            className='cg-plan-card'
             aria-hidden='true'
           >
-            <div className='ledger-plan-kicker'>
-              <Skeleton className='h-3 w-16' />
-            </div>
-            <div className='ledger-plan-main space-y-2'>
+            <Skeleton className='h-3 w-16' />
+            <div className='space-y-2'>
               <Skeleton className='h-6 w-3/5' />
               <Skeleton className='h-4 w-4/5' />
             </div>
-            <div className='ledger-plan-price space-y-2'>
-              <Skeleton className='h-9 w-28' />
-              <Skeleton className='h-3 w-24' />
-            </div>
+            <Skeleton className='h-9 w-28' />
             <Skeleton className='h-11 w-full rounded-md' />
             <div className='space-y-3'>
               {Array.from({ length: 5 }, (_, featureIndex) => (
@@ -142,7 +135,7 @@ export function PublicSubscriptionPlans() {
     )
   } else {
     content = (
-      <div className='ledger-plan-grid'>
+      <div className='cg-pk-grid'>
         {plans.map((plan, index) => (
           <PublicPlanCard
             key={plan.id}
@@ -161,94 +154,76 @@ export function PublicSubscriptionPlans() {
       <div className='relative'>
         <PublicAmbientGlow />
         <PageTransition>
-          <main className='ledger-page'>
-            <section className='ledger-hero'>
-              <div>
-                <p className='ledger-kicker'>{t('Subscription')}</p>
-                <h1 className='ledger-display'>{t('Subscription plans')}</h1>
-                <p className='ledger-lead'>
-                  {t(
-                    'Fixed cycles and fixed quota. Quota is deducted at model prices after it is credited. No auto-renewal.'
-                  )}
-                </p>
-                <div className='ledger-meta'>
-                  <span>
-                    <span className='ledger-live-dot' aria-hidden='true' />
-                    {t('Live catalog')}
-                  </span>
-                  <span>·</span>
-                  <span>{t('Quota credited instantly')}</span>
-                  <span>·</span>
-                  <span>{t('Balance or online payment')}</span>
-                </div>
+          <main className='cg-pub'>
+            <section className='cg-pub-section'>
+              <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+                {t('Subscription')}
+              </p>
+              <h1 className='cg-pub-display mt-1'>{t('Subscription plans')}</h1>
+              <p className='cg-pub-lead mt-3'>
+                {t(
+                  'Fixed cycles and fixed quota. Quota is deducted at model prices after it is credited. No auto-renewal.'
+                )}
+              </p>
+              <div className='text-muted-foreground mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
+                <span>{t('Quota credited instantly')}</span>
+                <span aria-hidden='true'>·</span>
+                <span>{t('Balance or online payment')}</span>
               </div>
             </section>
 
-            <section className='ledger-section' aria-labelledby='plans-title'>
-              <div className='ledger-section-head'>
-                <div>
-                  <p className='ledger-kicker'>
-                    <span className='ledger-section-index'>01</span>
-                    {t('Plans')}
-                  </p>
-                  <h2 id='plans-title' className='ledger-h2'>
-                    {t('Choose a plan')}
-                  </h2>
-                </div>
+            <section className='cg-pub-section' aria-labelledby='plans-title'>
+              <div className='mb-5'>
+                <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+                  01 · {t('Plans')}
+                </p>
+                <h2 id='plans-title' className='cg-pub-title mt-1'>
+                  {t('Choose a plan')}
+                </h2>
               </div>
               {content}
             </section>
 
             {showCompare && (
               <section
-                className='ledger-section'
+                className='cg-pub-section'
                 aria-labelledby='compare-title'
               >
-                <div className='ledger-section-head'>
-                  <div>
-                    <p className='ledger-kicker'>
-                      <span className='ledger-section-index'>02</span>
-                      {t('Compare')}
-                    </p>
-                    <h2 id='compare-title' className='ledger-h2'>
-                      {t('Compare plans')}
-                    </h2>
-                  </div>
+                <div className='mb-5'>
+                  <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+                    02 · {t('Compare')}
+                  </p>
+                  <h2 id='compare-title' className='cg-pub-title mt-1'>
+                    {t('Compare plans')}
+                  </h2>
                 </div>
                 <PlanComparison plans={plans} onSelect={handleSelectPlan} />
               </section>
             )}
 
-            <section className='ledger-section' aria-labelledby='faq-title'>
-              <div className='ledger-section-head'>
-                <div>
-                  <p className='ledger-kicker'>
-                    <span className='ledger-section-index'>{faqIndex}</span>
-                    {t('FAQ')}
-                  </p>
-                  <h2 id='faq-title' className='ledger-h2'>
-                    {t('Frequently asked questions')}
-                  </h2>
-                </div>
+            <section className='cg-pub-section' aria-labelledby='faq-title'>
+              <div className='mb-5'>
+                <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+                  {faqIndex} · {t('FAQ')}
+                </p>
+                <h2 id='faq-title' className='cg-pub-title mt-1'>
+                  {t('Frequently asked questions')}
+                </h2>
               </div>
               <PlanFaq />
             </section>
 
-            <section
-              className='ledger-section ledger-section-compact'
-              aria-labelledby='how-title'
-            >
-              <div className='ledger-section-head'>
+            <section className='cg-pub-section' aria-labelledby='how-title'>
+              <div className='mb-5 flex flex-wrap items-end gap-x-6 gap-y-1'>
                 <div>
-                  <p className='ledger-kicker'>
-                    <span className='ledger-section-index'>{stepIndex}</span>
-                    {t('How it works')}
+                  <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+                    {stepIndex} · {t('How it works')}
                   </p>
-                  <h2 id='how-title' className='ledger-h2'>
+                  <h2 id='how-title' className='cg-pub-title mt-1'>
                     {t('How subscriptions work')}
                   </h2>
                 </div>
-                <p>
+                <p className='text-muted-foreground text-sm'>
                   {t(
                     'Subscription quota is tracked separately from token packages.'
                   )}

@@ -728,6 +728,9 @@ it('clears global records and open details on revocation, falls back to self, an
     </QueryClientProvider>
   )
   await screen.findByText('other-account')
+  expect(
+    screen.queryByText('Audit access changed. Showing only your records.')
+  ).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Details' }))
   expect(
     await screen.findByRole('dialog', { name: 'Log Details' })
@@ -743,6 +746,10 @@ it('clears global records and open details on revocation, falls back to self, an
   await waitFor(() => expect(get).toHaveBeenCalledWith('/api/user/self'))
   expect(screen.queryByText('other-account')).not.toBeInTheDocument()
   expect(screen.queryByRole('tab', { name: 'All' })).not.toBeInTheDocument()
+  const banner = await screen.findByText(
+    'Audit access changed. Showing only your records.'
+  )
+  expect(banner.closest('[role="status"]')).toHaveClass('cg-audit-banner')
   expect(client.getQueriesData({ queryKey: ['audit', 1, 'all'] })).toHaveLength(
     0
   )

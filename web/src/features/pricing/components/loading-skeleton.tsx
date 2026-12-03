@@ -55,7 +55,7 @@ export function LoadingSkeleton(props: LoadingSkeletonProps) {
             </div>
           </div>
           {props.viewMode === VIEW_MODES.TABLE ? (
-            <div className='bg-card border-border overflow-hidden rounded-lg border'>
+            <div className='cg-panel overflow-hidden'>
               {Array.from({ length: 10 }, (_, index) => (
                 <div
                   key={index}
@@ -68,7 +68,7 @@ export function LoadingSkeleton(props: LoadingSkeletonProps) {
               ))}
             </div>
           ) : (
-            <div className='grid grid-cols-1 gap-4 min-[1440px]:grid-cols-3 md:grid-cols-2'>
+            <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
               {Array.from({ length: 6 }, (_, index) => (
                 <Card key={index} className='gap-3'>
                   <CardHeader className='flex flex-row gap-3'>

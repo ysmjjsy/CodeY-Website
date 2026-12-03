@@ -16,11 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { GooeyNav } from '@/components/gooey-nav'
 import { SectionPageLayout } from '@/components/layout'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Button } from '@/components/ui/button'
 
 import { CreatedPackages } from './components/created-packages'
 import { PurchasedPackages } from './components/purchased-packages'
@@ -31,28 +33,30 @@ export function MyPackages() {
   const { t } = useTranslation()
   const [view, setView] = useState<PackageView>('created')
 
-  const changeView = (next: string) => {
-    setView(next === 'purchased' ? 'purchased' : 'created')
-  }
-
   return (
-    <SectionPageLayout>
+    <SectionPageLayout stackActionsOnMobile>
       <SectionPageLayout.Title>
         {t('My token packages')}
       </SectionPageLayout.Title>
+      <SectionPageLayout.Actions>
+        <GooeyNav
+          mode='tablist'
+          ariaLabel={t('View')}
+          items={[
+            { key: 'created', label: t('Created by me') },
+            { key: 'purchased', label: t('Purchased by me') },
+          ]}
+          activeKey={view}
+          onChange={(key) =>
+            setView(key === 'purchased' ? 'purchased' : 'created')
+          }
+        />
+        <Button size='sm' className='cg-btn-ink' render={<Link to='/market' />}>
+          {t('Browse the market')}
+        </Button>
+      </SectionPageLayout.Actions>
       <SectionPageLayout.Content>
-        <Tabs value={view} onValueChange={changeView}>
-          <TabsList>
-            <TabsTrigger value='created'>{t('Created by me')}</TabsTrigger>
-            <TabsTrigger value='purchased'>{t('Purchased by me')}</TabsTrigger>
-          </TabsList>
-          <TabsContent value='created' className='mt-4'>
-            <CreatedPackages />
-          </TabsContent>
-          <TabsContent value='purchased' className='mt-4'>
-            <PurchasedPackages />
-          </TabsContent>
-        </Tabs>
+        {view === 'created' ? <CreatedPackages /> : <PurchasedPackages />}
       </SectionPageLayout.Content>
     </SectionPageLayout>
   )

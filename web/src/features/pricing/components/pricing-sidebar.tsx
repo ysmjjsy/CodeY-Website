@@ -89,14 +89,15 @@ function FilterChip(props: {
   active: boolean
   onClick: () => void
 }) {
+  /* The selectable cg-tag pill: pressed state is structural ink, per the
+     筛选激活态 rule. data-pick lifts it to 36px on coarse pointers. */
   return (
-    <Button
+    <button
       type='button'
-      variant={props.active ? 'secondary' : 'outline'}
-      size='sm'
+      data-pick
       onClick={props.onClick}
       aria-pressed={props.active}
-      className='h-auto max-w-full gap-1.5 px-2 py-1 text-xs'
+      className='cg-tag h-auto max-w-full gap-1.5 px-2.5 py-1'
       title={props.option.label}
     >
       {props.option.icon && (
@@ -104,18 +105,11 @@ function FilterChip(props: {
       )}
       <span className='truncate'>{props.option.label}</span>
       {(props.option.suffix || props.option.count != null) && (
-        <span
-          className={cn(
-            'rounded-xs px-1.5 py-0.5 font-mono text-[11px] tabular-nums',
-            props.active
-              ? 'bg-background text-foreground'
-              : 'bg-muted text-muted-foreground'
-          )}
-        >
+        <span className='text-[11px] tabular-nums opacity-70'>
           {props.option.suffix ?? props.option.count}
         </span>
       )}
-    </Button>
+    </button>
   )
 }
 

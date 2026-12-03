@@ -663,7 +663,7 @@ describe('model cards', () => {
     expect(screen.getByRole('heading', { name: 'model-1' })).toBeVisible()
   })
 
-  it('switches the public card grid to three columns on wide desktop screens', () => {
+  it('keeps the public card grid to at most two columns inside the public container', () => {
     queryClient.setQueryData(['perf-metrics-summary', 24, ['example-model']], {
       success: true,
       data: { models: [] },
@@ -676,7 +676,11 @@ describe('model cards', () => {
     const grid = screen
       .getByRole('heading', { name: 'example-model' })
       .closest('.grid')
-    expect(grid).toHaveClass('min-[1440px]:grid-cols-3')
+    // Inside the 1200px public container the content column never fits
+    // three cards once the filter sidebar shows, so the grid tops out at
+    // two instead of the 1440px era's three.
+    expect(grid).toHaveClass('grid-cols-1', 'md:grid-cols-2')
+    expect(grid).not.toHaveClass('min-[1440px]:grid-cols-3')
     expect(grid).not.toHaveClass('xl:grid-cols-3')
     expect(grid).not.toHaveClass('2xl:grid-cols-3')
   })

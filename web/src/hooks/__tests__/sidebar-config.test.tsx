@@ -325,3 +325,161 @@ describe('model pricing badge', () => {
     expect(badgedEntries()).toHaveLength(0)
   })
 })
+
+describe('review queue badges', () => {
+  /** Lists the sidebar entries of the current view that carry a badge. */
+  function BadgedEntries() {
+    const { navGroups } = useSidebarView()
+    const entries = navGroups
+      .flatMap((group) => group.items)
+      .flatMap((item) => [item, ...(item.items ?? [])])
+      .filter((item) => item.badge)
+    return (
+      <ul aria-label='Badged entries'>
+        {entries.map((item) => (
+          <li key={item.title}>{`${item.title}: ${item.badge}`}</li>
+        ))}
+      </ul>
+    )
+  }
+
+  async function renderReviewSidebar(options: {
+    marketEnabled: boolean
+    reviewPermission: boolean
+    packageTotal?: number
+    verificationTotal?: number
+  }) {
+    const get = vi.spyOn(api, 'get').mockImplementation(async (url) => {
+      if (url === '/api/user/package-reviews') {
+        return {
+          data: {
+            success: true,
+            data: { items: [], total: options.packageTotal ?? 0 },
+          },
+        }
+      }
+      if (url === '/api/user/verifications') {
+        return {
+          data: {
+            success: true,
+            data: { items: [], total: options.verificationTotal ?? 0 },
+          },
+        }
+      }
+      return { data: { success: true, data: {} } }
+    })
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    client.setQueryData(['status'], {
+      SidebarModulesAdmin: '',
+      token_package_enabled: options.marketEnabled,
+    })
+    useAuthStore.getState().auth.setUser({
+      id: 1,
+      username: 'root',
+      role: ROLE.ADMIN,
+      permissions: {
+        admin_permissions: {
+          token_package: { review: options.reviewPermission },
+        },
+      },
+    })
+    const router = createRouter({
+      routeTree: createRootRoute({ component: BadgedEntries }),
+      history: createMemoryHistory({ initialEntries: ['/dashboard/overview'] }),
+    })
+    await router.load()
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    )
+    return { get }
+  }
+
+  function badgedEntries() {
+    return screen
+      .getByRole('list', { name: 'Badged entries' })
+      .querySelectorAll('li')
+  }
+
+  it('shows the pending totals on both review entries', async () => {
+    await renderReviewSidebar({
+      marketEnabled: true,
+      reviewPermission: true,
+      packageTotal: 4,
+      verificationTotal: 2,
+    })
+
+    expect(await screen.findByText('Package reviews: 4')).toBeInTheDocument()
+    expect(await screen.findByText('Real-name reviews: 2')).toBeInTheDocument()
+  })
+
+  it('a queue with nothing waiting carries no badge', async () => {
+    await renderReviewSidebar({
+      marketEnabled: true,
+      reviewPermission: true,
+      packageTotal: 0,
+      verificationTotal: 3,
+    })
+
+    await screen.findByText('Real-name reviews: 3')
+    expect(screen.queryByText(/^Package reviews:/)).not.toBeInTheDocument()
+  })
+
+  it('never fetches the counts without the review permission', async () => {
+    const { get } = await renderReviewSidebar({
+      marketEnabled: true,
+      reviewPermission: false,
+      packageTotal: 4,
+      verificationTotal: 2,
+    })
+
+    expect(
+      await screen.findByRole('list', { name: 'Badged entries' })
+    ).toBeInTheDocument()
+    expect(badgedEntries()).toHaveLength(0)
+    expect(get).not.toHaveBeenCalledWith(
+      '/api/user/package-reviews',
+      expect.anything()
+    )
+    expect(get).not.toHaveBeenCalledWith(
+      '/api/user/verifications',
+      expect.anything()
+    )
+  })
+
+  it('never fetches the counts when the token market is disabled', async () => {
+    const { get } = await renderReviewSidebar({
+      marketEnabled: false,
+      reviewPermission: true,
+      packageTotal: 4,
+    })
+
+    expect(
+      await screen.findByRole('list', { name: 'Badged entries' })
+    ).toBeInTheDocument()
+    expect(badgedEntries()).toHaveLength(0)
+    expect(get).not.toHaveBeenCalledWith(
+      '/api/user/package-reviews',
+      expect.anything()
+    )
+  })
+
+  it('reads only the first page: the count comes from the total', async () => {
+    const { get } = await renderReviewSidebar({
+      marketEnabled: true,
+      reviewPermission: true,
+      packageTotal: 47,
+    })
+
+    await screen.findByText('Package reviews: 47')
+    expect(get).toHaveBeenCalledWith(
+      '/api/user/package-reviews',
+      expect.objectContaining({
+        params: expect.objectContaining({ page_size: 1 }),
+      })
+    )
+  })
+})

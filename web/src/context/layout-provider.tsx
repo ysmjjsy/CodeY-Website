@@ -28,8 +28,9 @@ const LAYOUT_COLLAPSIBLE_COOKIE_NAME = 'layout_collapsible'
 const LAYOUT_VARIANT_COOKIE_NAME = 'layout_variant'
 const LAYOUT_COOKIE_MAX_AGE = 60 * 60 * 24 * 7 // 7 days
 
-// Default values
-const DEFAULT_VARIANT = 'inset'
+// Default values: the design system shell is flush — sidebar, rail and stage
+// share one plane with no floating insets (design/prototypes one-shell spec).
+const DEFAULT_VARIANT = 'sidebar'
 const DEFAULT_COLLAPSIBLE = 'icon'
 
 type LayoutContextType = {

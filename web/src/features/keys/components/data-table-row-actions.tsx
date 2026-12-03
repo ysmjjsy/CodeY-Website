@@ -13,31 +13,24 @@ GNU Affero General Public License for more details.
 
 You should have received a copy of the GNU Affero General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
-
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { Row } from '@tanstack/react-table'
 import {
-  Trash2,
-  Edit,
-  Power,
-  PowerOff,
-  ArrowRightLeft,
-  Copy,
-  Link,
-  Loader2,
-} from 'lucide-react'
+  ArrowDataTransferHorizontalIcon,
+  Copy01Icon,
+  Delete02Icon,
+  Link01Icon,
+  PencilEdit01Icon,
+} from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
+import type { Row } from '@tanstack/react-table'
+import { Power, PowerOff, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { DataTableRowActionMenu } from '@/components/data-table/core/row-action-menu'
+import { RingMenu, type RingMenuAction } from '@/components/ring-menu'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-} from '@/components/ui/dropdown-menu'
 import {
   Tooltip,
   TooltipContent,
@@ -115,6 +108,84 @@ export function DataTableRowActions<TData>({
     }
   }
 
+  const handleCopyKey = async () => {
+    if (isRealKeyLoading) return
+    const realKey = await resolveRealKey(apiKey.id)
+    if (!realKey) return
+    const ok = await copyToClipboard(realKey)
+    if (ok) toast.success(t('Copied'))
+  }
+
+  const handleCopyConnectionInfo = async () => {
+    if (isRealKeyLoading) return
+    const realKey = await resolveRealKey(apiKey.id)
+    if (!realKey) return
+    const connStr = encodeChannelConnectionInfo(realKey, getServerAddress())
+    const ok = await copyToClipboard(connStr)
+    if (ok) toast.success(t('Copied'))
+  }
+
+  const handleOpenCcSwitch = async () => {
+    const realKey = await resolveRealKey(apiKey.id)
+    if (!realKey) return
+    setResolvedKey(realKey)
+    setCurrentRow(apiKey)
+    setOpen('cc-switch')
+  }
+
+  // The fan spreads ±74px horizontally from its center at rest (more while
+  // the spring overshoots); its center sits ~104px in from the row's right
+  // edge thanks to this trailing padding, so the outermost 32px actions
+  // stay inside the pinned cell instead of clipping against the scroll
+  // container's right edge.
+  const fanActions: RingMenuAction[] = [
+    {
+      key: 'copy-key',
+      icon: <HugeiconsIcon icon={Copy01Icon} size={15} />,
+      label: t('Copy Key'),
+      disabled: isRealKeyLoading,
+      onSelect: () => {
+        void handleCopyKey()
+      },
+    },
+    {
+      key: 'copy-connection-info',
+      icon: <HugeiconsIcon icon={Link01Icon} size={15} />,
+      label: t('Copy Connection Info'),
+      disabled: isRealKeyLoading,
+      onSelect: () => {
+        void handleCopyConnectionInfo()
+      },
+    },
+    {
+      key: 'cc-switch',
+      icon: <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} size={15} />,
+      label: t('CC Switch'),
+      onSelect: () => {
+        void handleOpenCcSwitch()
+      },
+    },
+    {
+      key: 'edit',
+      icon: <HugeiconsIcon icon={PencilEdit01Icon} size={15} />,
+      label: t('Edit'),
+      onSelect: () => {
+        setCurrentRow(apiKey)
+        setOpen('update')
+      },
+    },
+    {
+      key: 'delete',
+      icon: <HugeiconsIcon icon={Delete02Icon} size={15} />,
+      label: t('Delete'),
+      danger: true,
+      onSelect: () => {
+        setCurrentRow(apiKey)
+        setOpen('delete')
+      },
+    },
+  ]
+
   let statusIcon = <Power className='size-4' />
   if (isTogglingStatus) {
     statusIcon = <Loader2 className='size-4 animate-spin' />
@@ -123,7 +194,9 @@ export function DataTableRowActions<TData>({
   }
 
   return (
-    <div className='-ml-1.5 flex items-center gap-1'>
+    <div className='flex items-center gap-1 pr-10'>
+      <RingMenu actions={fanActions} ariaLabel={t('Quick actions')} />
+
       <Tooltip>
         <TooltipTrigger
           render={
@@ -145,92 +218,6 @@ export function DataTableRowActions<TData>({
         </TooltipTrigger>
         <TooltipContent>{toggleLabel}</TooltipContent>
       </Tooltip>
-
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant='ghost'
-              size='icon-sm'
-              onClick={() => {
-                setCurrentRow(apiKey)
-                setOpen('update')
-              }}
-              aria-label={t('Edit')}
-            />
-          }
-        >
-          <Edit />
-        </TooltipTrigger>
-        <TooltipContent>{t('Edit')}</TooltipContent>
-      </Tooltip>
-
-      <DataTableRowActionMenu
-        ariaLabel={t('Open menu')}
-        contentClassName='w-[200px]'
-        modal={false}
-      >
-        <DropdownMenuItem
-          disabled={isRealKeyLoading}
-          onClick={async () => {
-            const realKey = await resolveRealKey(apiKey.id)
-            if (!realKey) return
-            const ok = await copyToClipboard(realKey)
-            if (ok) toast.success(t('Copied'))
-          }}
-        >
-          {t('Copy Key')}
-          <DropdownMenuShortcut>
-            <Copy size={16} />
-          </DropdownMenuShortcut>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={isRealKeyLoading}
-          onClick={async () => {
-            const realKey = await resolveRealKey(apiKey.id)
-            if (!realKey) return
-            const connStr = encodeChannelConnectionInfo(
-              realKey,
-              getServerAddress()
-            )
-            const ok = await copyToClipboard(connStr)
-            if (ok) toast.success(t('Copied'))
-          }}
-        >
-          {t('Copy Connection Info')}
-          <DropdownMenuShortcut>
-            <Link size={16} />
-          </DropdownMenuShortcut>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={async () => {
-            const realKey = await resolveRealKey(apiKey.id)
-            if (!realKey) return
-            setResolvedKey(realKey)
-            setCurrentRow(apiKey)
-            setOpen('cc-switch')
-          }}
-        >
-          {t('CC Switch')}
-          <DropdownMenuShortcut>
-            <ArrowRightLeft size={16} />
-          </DropdownMenuShortcut>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => {
-            setCurrentRow(apiKey)
-            setOpen('delete')
-          }}
-          className='text-destructive focus:text-destructive'
-        >
-          {t('Delete')}
-          <DropdownMenuShortcut>
-            <Trash2 size={16} />
-          </DropdownMenuShortcut>
-        </DropdownMenuItem>
-      </DataTableRowActionMenu>
     </div>
   )
 }

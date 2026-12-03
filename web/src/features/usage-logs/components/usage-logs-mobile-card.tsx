@@ -36,9 +36,16 @@ import { TASK_MOBILE_SUMMARY_FIELDS } from '../lib/task-mobile-layout'
 import type { LogCategory } from '../types'
 import { CommonLogMobileCard } from './common-log-mobile-card'
 
-const logTypeRowTint: Record<number, string> = {
-  [LOG_TYPE_ENUM.ERROR]: 'border-destructive/20 bg-destructive/5',
-  [LOG_TYPE_ENUM.REFUND]: 'border-info/20 bg-info/5',
+// Narrow-screen ruling (design/flows/console.html §4): error/refund rows drop
+// the desktop full-row tint in favour of a 3px left bar — crimson for errors,
+// info cyan for refunds. The bar keeps the type readable at card width where a
+// tinted fill would dominate the card. The width travels with the color so
+// common cards (1px border base) and the combined list (3px transparent base,
+// which keeps untinted rows edge-aligned with tinted ones) both render the
+// same bar.
+const logTypeLeftBar: Record<number, string> = {
+  [LOG_TYPE_ENUM.ERROR]: 'border-l-[3px] border-l-destructive',
+  [LOG_TYPE_ENUM.REFUND]: 'border-l-[3px] border-l-info',
 }
 
 interface UsageLogsMobileListProps<TData> {
@@ -286,7 +293,8 @@ export function UsageLogsMobileList<TData>({
         const logType = (row.original as Record<string, unknown>).type as
           | number
           | undefined
-        const tintClass = logType != null ? (logTypeRowTint[logType] ?? '') : ''
+        const leftBarClass =
+          logType != null ? (logTypeLeftBar[logType] ?? '') : ''
 
         return (
           <div
@@ -294,8 +302,8 @@ export function UsageLogsMobileList<TData>({
             className={cn(
               logCategory === 'common'
                 ? 'border-border bg-card min-w-0 rounded-lg border p-3.5 shadow-[var(--surface-shadow)]'
-                : 'border-border/40 border-b border-l-2 border-l-transparent p-3 transition-colors last:border-b-0',
-              tintClass
+                : 'border-border/40 border-b border-l-[3px] border-l-transparent p-3 transition-colors last:border-b-0',
+              leftBarClass
             )}
           >
             {logCategory === 'common' && (

@@ -16,18 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  CalendarClock,
-  Coins,
-  CreditCard,
-  RefreshCw,
-  Ticket,
-} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { formatQuota } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 import { durationInDays, formatDuration, formatResetPeriod } from '../lib'
 import type { PublicSubscriptionPlan } from '../types'
@@ -63,72 +57,56 @@ export function PublicPlanCard(props: PublicPlanCardProps) {
       : null
 
   const features = [
-    {
-      icon: Coins,
-      label: t('Included quota'),
-      value: total,
-    },
-    {
-      icon: RefreshCw,
-      label: t('Quota reset'),
-      value: formatResetPeriod(props.plan, t),
-    },
-    {
-      icon: CalendarClock,
-      label: t('Billing cycle'),
-      value: formatDuration(props.plan, t),
-    },
-    {
-      icon: Ticket,
-      label: t('Purchase limit'),
-      value: purchaseLimit,
-    },
-    {
-      icon: CreditCard,
-      label: t('Payment'),
-      value: t('Balance / online'),
-    },
+    { label: t('Included quota'), value: total },
+    { label: t('Quota reset'), value: formatResetPeriod(props.plan, t) },
+    { label: t('Billing cycle'), value: formatDuration(props.plan, t) },
+    { label: t('Purchase limit'), value: purchaseLimit },
+    { label: t('Payment'), value: t('Balance / online') },
   ]
 
   return (
     <article
-      className='ledger-plan'
+      className='cg-plan-card'
       data-featured={props.recommended ? 'true' : undefined}
     >
-      <div className='ledger-plan-kicker'>
+      <div className='cg-plan-kicker'>
         <span>
           {t('Plan {{index}}', {
             index: String(props.index + 1).padStart(2, '0'),
           })}
         </span>
         {props.recommended && (
-          <span className='ledger-plan-tag'>{t('Recommended')}</span>
+          <span className='cg-plan-tag'>{t('Recommended')}</span>
         )}
       </div>
 
-      <div className='ledger-plan-main'>
-        <h3 className='ledger-plan-name'>{props.plan.title}</h3>
-        <p className='ledger-plan-sub'>
+      <div>
+        <h3 className='cg-plan-name'>{props.plan.title}</h3>
+        <p className='cg-plan-sub'>
           {props.plan.subtitle || t('Subscription plan')}
         </p>
       </div>
 
-      <div className='ledger-plan-price'>
+      <div className='cg-plan-price'>
         <strong>{price}</strong>
-        <span className='ledger-plan-price-meta'>
-          / {formatDuration(props.plan, t)}
+        <span className='cg-plan-price-meta'>
+          <span>/ {formatDuration(props.plan, t)}</span>
           {perDay && <span>{t('≈ {{price}} / day', { price: perDay })}</span>}
         </span>
       </div>
 
-      <Button className='h-11 w-full rounded-md' onClick={props.onSelect}>
+      {/* Exactly one conversion red per screen: the recommended plan's
+          button. Every other plan uses the structural ink primary. */}
+      <Button
+        className={cn('w-full', !props.recommended && 'cg-btn-ink')}
+        onClick={props.onSelect}
+      >
         {t('Choose plan')}
       </Button>
 
-      <ul className='ledger-plan-features'>
+      <ul className='cg-plan-features'>
         {features.map((feature) => (
           <li key={feature.label}>
-            <feature.icon aria-hidden='true' />
             <span>{feature.label}</span>
             <span className='is-value'>{feature.value}</span>
           </li>

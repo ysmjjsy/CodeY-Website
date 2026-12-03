@@ -16,26 +16,32 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
-import { useState, useEffect } from 'react'
+/*
+ * Recharge card — quartz port of the purchase prototype's 充值 block:
+ * selectable tier chips (aria-pressed ink fill), payment-method chips
+ * that only SELECT, an inline 实付/到账 sum, and one brand pay button
+ * that dispatches directly. The old flow's click-method → confirm
+ * dialog → confirm-again chain is gone: the sum row is always visible,
+ * so the dialog added no information.
+ *
+ * Copy constraint: copy.test.tsx locks the per-tier pricing strings
+ * ('Pay {{amount}} • Save {{saved}}') at server precision, so the
+ * compact '¥200 · 省¥6' chip copy from the prototype is deliberately
+ * NOT used — precision is the contract.
+ */
+import { ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { IconBadge } from '@/components/ui/icon-badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TitledCard } from '@/components/ui/titled-card'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import { formatLocalCurrencyAmount } from '@/lib/currency'
 import { formatNumber } from '@/lib/format'
-import { cn } from '@/lib/utils'
 
 import {
   formatCurrency,
@@ -43,6 +49,7 @@ import {
   getPaymentIcon,
   getMinTopupAmount,
   calculatePresetPricing,
+  isWaffoPayment,
 } from '../lib'
 import type {
   PaymentMethod,
@@ -62,8 +69,15 @@ interface RechargeFormCardProps {
   onTopupAmountChange: (amount: number) => void
   paymentAmount: number
   calculating: boolean
+  /** Currently selected method (pressed chip), if any is selectable. */
+  selectedPaymentMethod?: PaymentMethod
+  selectedWaffoMethodIndex: number | null
+  /** Selection only — never starts a payment. */
   onPaymentMethodSelect: (method: PaymentMethod) => void
-  paymentLoading: string | null
+  onWaffoMethodSelect?: (method: WaffoPayMethod, index: number) => void
+  /** The one conversion action: calculate happened live, this dispatches. */
+  onPay: () => void
+  paying: boolean
   redemptionCode: string
   onRedemptionCodeChange: (code: string) => void
   onRedeem: () => void
@@ -79,71 +93,75 @@ interface RechargeFormCardProps {
   enableWaffoTopup?: boolean
   waffoPayMethods?: WaffoPayMethod[]
   waffoMinTopup?: number
-  onWaffoMethodSelect?: (method: WaffoPayMethod, index: number) => void
   enableWaffoPancakeTopup?: boolean
 }
 
-export function RechargeFormCard({
-  topupInfo,
-  presetAmounts,
-  selectedPreset,
-  onSelectPreset,
-  topupAmount,
-  onTopupAmountChange,
-  paymentAmount,
-  calculating,
-  onPaymentMethodSelect,
-  paymentLoading,
-  redemptionCode,
-  onRedemptionCodeChange,
-  onRedeem,
-  redeeming,
-  topupLink,
-  loading,
-  priceRatio = 1,
-  usdExchangeRate = 1,
-  onOpenBilling,
-  creemProducts,
-  enableCreemTopup,
-  onCreemProductSelect,
-  enableWaffoTopup,
-  waffoPayMethods,
-  waffoMinTopup,
-  onWaffoMethodSelect,
-  enableWaffoPancakeTopup,
-}: RechargeFormCardProps) {
+export function RechargeFormCard(props: RechargeFormCardProps) {
   const { t } = useTranslation()
-  const [localAmount, setLocalAmount] = useState(topupAmount.toString())
+  const priceRatio = props.priceRatio ?? 1
+  const usdExchangeRate = props.usdExchangeRate ?? 1
+  const [localAmount, setLocalAmount] = useState(props.topupAmount.toString())
 
   useEffect(() => {
     // Empty string must survive, otherwise the field can never be cleared
     setLocalAmount((prev) =>
-      prev === '' && topupAmount === 0 ? prev : topupAmount.toString()
+      prev === '' && props.topupAmount === 0
+        ? prev
+        : props.topupAmount.toString()
     )
-  }, [topupAmount])
+  }, [props.topupAmount])
 
   const handleAmountChange = (value: string) => {
     setLocalAmount(value)
     const numValue = Number.parseInt(value) || 0
     if (numValue >= 0) {
-      onTopupAmountChange(numValue)
+      props.onTopupAmountChange(numValue)
     }
   }
 
   const hasConfigurableTopup =
-    topupInfo?.enable_online_topup ||
-    topupInfo?.enable_stripe_topup ||
-    enableWaffoTopup ||
-    enableWaffoPancakeTopup
-  const hasAnyTopup = hasConfigurableTopup || enableCreemTopup
+    props.topupInfo?.enable_online_topup ||
+    props.topupInfo?.enable_stripe_topup ||
+    props.enableWaffoTopup ||
+    props.enableWaffoPancakeTopup
+  const hasAnyTopup = hasConfigurableTopup || props.enableCreemTopup
   const hasStandardPaymentMethods =
-    Array.isArray(topupInfo?.pay_methods) && topupInfo.pay_methods.length > 0
+    Array.isArray(props.topupInfo?.pay_methods) &&
+    props.topupInfo.pay_methods.length > 0
   const hasWaffoPaymentMethods =
-    Array.isArray(waffoPayMethods) && waffoPayMethods.length > 0
-  const minTopup = getMinTopupAmount(topupInfo)
-  const redemptionEnabled = topupInfo?.enable_redemption !== false
+    Array.isArray(props.waffoPayMethods) && props.waffoPayMethods.length > 0
+  const minTopup = getMinTopupAmount(props.topupInfo)
+  const redemptionEnabled = props.topupInfo?.enable_redemption !== false
 
-  if (loading) {
+  const belowGlobalMin = props.topupAmount < minTopup
+
+  // Minimum a method requires at the current global floor — mirrors the
+  // pay-time guard in the wallet container.
+  const standardMethodMin = (method: PaymentMethod) =>
+    Math.max(method.min_topup || 0, minTopup)
+  const waffoMethodMin = Math.max(props.waffoMinTopup || 0, minTopup)
+
+  const selectedType = props.selectedPaymentMethod?.type
+  const selectedMethodMin = (() => {
+    if (!selectedType) return null
+    if (isWaffoPayment(selectedType)) return waffoMethodMin
+    const entry = props.topupInfo?.pay_methods?.find(
+      (method) => method.type === selectedType
+    )
+    if (!entry) return null
+    return standardMethodMin(entry)
+  })()
+
+  const canPay =
+    !props.paying &&
+    !props.calculating &&
+    !belowGlobalMin &&
+    props.paymentAmount > 0 &&
+    selectedType !== undefined &&
+    selectedMethodMin !== null &&
+    props.topupAmount >= selectedMethodMin
+
+  if (props.loading) {
     return (
       <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
         <CardHeader className='border-b p-3 !pb-3 sm:p-5 sm:!pb-5'>
@@ -152,45 +170,70 @@ export function RechargeFormCard({
         </CardHeader>
         <CardContent className='space-y-4 p-3 sm:space-y-6 sm:p-5'>
           <div className='space-y-4 sm:space-y-6'>
-            {/* Preset Amounts Skeleton */}
+            {/* Tier chips skeleton */}
             <div className='space-y-3'>
               <Skeleton className='h-3 w-16' />
-              <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
-                {Array.from({ length: 8 }, (_, index) => `preset-${index}`).map(
+              <div className='flex flex-wrap gap-2'>
+                {Array.from({ length: 6 }, (_, index) => `preset-${index}`).map(
                   (key) => (
-                    <Skeleton key={key} className='h-[72px] rounded-lg' />
+                    <Skeleton key={key} className='h-12 w-24 rounded-xl' />
                   )
                 )}
               </div>
             </div>
 
-            {/* Custom Amount Input Skeleton */}
+            {/* Custom amount skeleton */}
             <div className='space-y-3'>
               <Skeleton className='h-3 w-28' />
-              <Skeleton className='h-[42px] w-full' />
+              <Skeleton className='h-9 w-full sm:h-10' />
             </div>
 
-            {/* Payment Methods Skeleton */}
+            {/* Payment method chips skeleton */}
             <div className='space-y-3'>
               <Skeleton className='h-3 w-32' />
-              <div className='flex flex-wrap gap-3'>
+              <div className='flex flex-wrap gap-2'>
                 {['primary', 'secondary', 'tertiary'].map((key) => (
-                  <Skeleton key={key} className='h-10 w-24 rounded-lg' />
+                  <Skeleton key={key} className='h-8 w-24 rounded-full' />
                 ))}
               </div>
             </div>
+
+            <Skeleton className='h-10 w-40 rounded-lg' />
           </div>
 
-          {/* Redemption Code Section Skeleton */}
+          {/* Redemption skeleton */}
           <div className='space-y-3 border-t pt-8'>
-            <Skeleton className='h-3 w-24' />
             <div className='flex gap-2'>
-              <Skeleton className='h-10 flex-1' />
-              <Skeleton className='h-10 w-20' />
+              <Skeleton className='h-9 flex-1' />
+              <Skeleton className='h-9 w-20' />
             </div>
           </div>
         </CardContent>
       </Card>
+    )
+  }
+
+  const creditDisplay = formatLocalCurrencyAmount(
+    props.topupAmount * usdExchangeRate,
+    { digitsLarge: 2, digitsSmall: 2, abbreviate: false }
+  )
+
+  let sumContent: ReactNode
+  if (props.calculating) {
+    sumContent = <Skeleton className='inline-block h-4 w-32' />
+  } else if (belowGlobalMin) {
+    sumContent = t('Minimum {{amount}}', { amount: minTopup })
+  } else {
+    sumContent = (
+      <Trans
+        t={t}
+        i18nKey='You pay <pay>{{amount}}</pay> · <credit>{{credit}}</credit> credited'
+        values={{
+          amount: formatCurrency(props.paymentAmount),
+          credit: creditDisplay,
+        }}
+        components={{ pay: <b />, credit: <b /> }}
+      />
     )
   }
 
@@ -202,11 +245,11 @@ export function RechargeFormCard({
       iconTone='success'
       disableHoverEffect
       action={
-        onOpenBilling ? (
+        props.onOpenBilling ? (
           <Button
             variant='outline'
             size='sm'
-            onClick={onOpenBilling}
+            onClick={props.onOpenBilling}
             className='w-full gap-2 sm:w-auto'
           >
             <Receipt className='h-4 w-4' />
@@ -216,21 +259,24 @@ export function RechargeFormCard({
       }
       contentClassName='space-y-4 sm:space-y-6'
     >
-      {/* Online Topup Section */}
       {hasAnyTopup ? (
         <div className='space-y-4 sm:space-y-6'>
           {hasConfigurableTopup && (
             <>
-              {presetAmounts.length > 0 && (
+              {props.presetAmounts.length > 0 && (
                 <div className='space-y-2.5 sm:space-y-3'>
                   <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
                     {t('Amount')}
                   </Label>
-                  <div className='grid grid-cols-2 gap-1.5 sm:gap-3 md:grid-cols-4'>
-                    {presetAmounts.map((preset) => {
+                  <div
+                    className='cg-rc-tiers'
+                    role='group'
+                    aria-label={t('Amount')}
+                  >
+                    {props.presetAmounts.map((preset) => {
                       const discount =
                         preset.discount ||
-                        topupInfo?.discount?.[preset.value] ||
+                        props.topupInfo?.discount?.[preset.value] ||
                         1.0
                       const {
                         displayValue,
@@ -243,29 +289,30 @@ export function RechargeFormCard({
                         discount,
                         usdExchangeRate
                       )
+                      const pressed = props.selectedPreset === preset.value
                       return (
-                        <Button
+                        <button
                           key={preset.value}
-                          variant='outline'
-                          className={cn(
-                            'flex min-h-16 flex-col items-start rounded-lg px-3 py-2.5 text-left whitespace-normal sm:min-h-[72px] sm:p-4',
-                            selectedPreset === preset.value
-                              ? 'border-foreground bg-foreground/5 dark:border-foreground dark:bg-foreground/10'
-                              : 'border-muted'
-                          )}
-                          onClick={() => onSelectPreset(preset)}
+                          type='button'
+                          className='cg-tier'
+                          aria-pressed={pressed}
+                          onClick={() => props.onSelectPreset(preset)}
                         >
-                          <div className='flex w-full items-center justify-between'>
-                            <div className='text-base font-semibold sm:text-lg'>
+                          {/* Keep this exact element order and div structure:
+                              the copy test locks both the accessible name
+                              (div boundaries become spaces) and the raw
+                              textContent concatenation at server precision. */}
+                          <div className='flex w-full items-center justify-between gap-2'>
+                            <div className='text-sm font-semibold'>
                               {formatNumber(displayValue)}
                             </div>
                             {hasDiscount && (
-                              <div className='text-success-strong text-xs font-medium'>
+                              <div className='cg-tier-save text-success-strong text-xs font-medium'>
                                 {getDiscountLabel(discount, t)}
                               </div>
                             )}
                           </div>
-                          <div className='text-muted-foreground mt-1.5 w-full text-xs sm:mt-2'>
+                          <div className='text-xs opacity-80'>
                             {hasDiscount && savedAmount > 0 ? (
                               <Trans
                                 t={t}
@@ -276,7 +323,7 @@ export function RechargeFormCard({
                                 }}
                                 components={{
                                   savings: (
-                                    <span className='text-success-strong' />
+                                    <span className='cg-tier-save text-success-strong' />
                                   ),
                                 }}
                               />
@@ -286,7 +333,7 @@ export function RechargeFormCard({
                               })
                             )}
                           </div>
-                        </Button>
+                        </button>
                       )
                     })}
                   </div>
@@ -300,103 +347,127 @@ export function RechargeFormCard({
                 >
                   {t('Custom Amount')}
                 </Label>
-                <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center'>
-                  <Input
-                    id='topup-amount'
-                    type='number'
-                    value={localAmount}
-                    onChange={(e) => handleAmountChange(e.target.value)}
-                    min={minTopup}
-                    placeholder={t('Minimum {{amount}}', { amount: minTopup })}
-                    className='h-9 text-base sm:h-10 sm:text-lg'
-                  />
-                  <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 lg:min-w-52'>
-                    <span className='text-muted-foreground truncate text-xs'>
-                      {t('Amount to pay:')}
-                    </span>
-                    {calculating ? (
-                      <Skeleton className='h-5 w-16' />
-                    ) : (
-                      <span className='text-sm font-semibold'>
-                        {formatCurrency(paymentAmount)}
-                      </span>
-                    )}
-                  </div>
-                </div>
+                <Input
+                  id='topup-amount'
+                  type='number'
+                  value={localAmount}
+                  onChange={(e) => handleAmountChange(e.target.value)}
+                  min={minTopup}
+                  placeholder={t('Minimum {{amount}}', { amount: minTopup })}
+                  className='h-9 text-base sm:h-10 sm:max-w-72'
+                />
               </div>
 
               <div className='space-y-2.5 sm:space-y-3'>
                 <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
                   {t('Payment Method')}
                 </Label>
-                {hasStandardPaymentMethods ? (
-                  <div className='grid grid-cols-2 gap-1.5 sm:gap-3 lg:grid-cols-3'>
-                    {topupInfo?.pay_methods?.map((method) => {
-                      const minTopup = Math.max(
-                        method.min_topup || 0,
-                        getMinTopupAmount(topupInfo)
-                      )
-                      const disabled = minTopup > topupAmount
+                {hasStandardPaymentMethods || hasWaffoPaymentMethods ? (
+                  <div
+                    className='cg-pay-row'
+                    role='group'
+                    aria-label={t('Payment Method')}
+                  >
+                    {props.topupInfo?.pay_methods?.map((method) => {
+                      const methodMin = standardMethodMin(method)
+                      const disabled = methodMin > props.topupAmount
                       const disabledReason = disabled
                         ? t('Minimum topup amount: {{amount}}', {
-                            amount: minTopup,
+                            amount: methodMin,
                           })
                         : undefined
-                      const disabledLabel = disabled
-                        ? `${t('Minimum:')} ${minTopup}`
-                        : undefined
 
-                      const button = (
-                        <Button
+                      // aria-disabled (not disabled) keeps the chip focusable
+                      // and hoverable, so the native title explaining the
+                      // minimum stays reachable on every input modality.
+                      return (
+                        <button
                           key={method.type}
-                          variant='outline'
-                          onClick={() => onPaymentMethodSelect(method)}
-                          disabled={disabled || !!paymentLoading}
+                          type='button'
+                          className='cg-tag'
+                          data-pick
+                          aria-pressed={selectedType === method.type}
+                          aria-disabled={disabled || undefined}
+                          onClick={() => {
+                            if (!disabled) props.onPaymentMethodSelect(method)
+                          }}
                           title={disabledReason}
                           aria-label={
                             disabledReason
                               ? `${method.name}. ${disabledReason}`
                               : method.name
                           }
-                          className='min-h-14 min-w-0 justify-start gap-2 rounded-lg px-3 py-2 text-left'
                         >
-                          {paymentLoading === method.type ? (
-                            <Loader2 className='h-4 w-4 animate-spin' />
-                          ) : (
-                            getPaymentIcon(
-                              method.type,
-                              'h-4 w-4',
-                              method.icon,
-                              method.name
-                            )
+                          {getPaymentIcon(
+                            method.type,
+                            'h-3.5 w-3.5',
+                            method.icon,
+                            method.name
                           )}
-                          <span className='flex min-w-0 flex-col items-start gap-0.5'>
-                            <span className='max-w-full truncate'>
-                              {method.name}
-                            </span>
-                            {disabledLabel && (
-                              <span className='text-muted-foreground max-w-full truncate text-[11px] leading-4 font-normal'>
-                                {disabledLabel}
-                              </span>
-                            )}
+                          <span className='max-w-32 truncate'>
+                            {method.name}
                           </span>
-                        </Button>
-                      )
-
-                      return disabled ? (
-                        <TooltipProvider key={method.type}>
-                          <Tooltip>
-                            <TooltipTrigger render={button} />
-                            <TooltipContent>{disabledReason}</TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      ) : (
-                        button
+                        </button>
                       )
                     })}
+
+                    {props.enableWaffoTopup &&
+                      hasWaffoPaymentMethods &&
+                      props.onWaffoMethodSelect &&
+                      props.waffoPayMethods?.map((method, index) => {
+                        const belowMin = waffoMethodMin > props.topupAmount
+                        const disabledReason = belowMin
+                          ? t('Minimum topup amount: {{amount}}', {
+                              amount: waffoMethodMin,
+                            })
+                          : undefined
+                        const pressed =
+                          isWaffoPayment(selectedType ?? '') &&
+                          props.selectedWaffoMethodIndex === index
+                        const methodKey = `${method.payMethodType ?? 'unknown'}-${method.payMethodName ?? method.name}`
+
+                        return (
+                          <button
+                            key={methodKey}
+                            type='button'
+                            className='cg-tag'
+                            data-pick
+                            aria-pressed={pressed}
+                            aria-disabled={belowMin || undefined}
+                            onClick={() => {
+                              if (!belowMin) {
+                                props.onWaffoMethodSelect?.(method, index)
+                              }
+                            }}
+                            title={disabledReason}
+                            aria-label={
+                              disabledReason
+                                ? `${method.name}. ${disabledReason}`
+                                : method.name
+                            }
+                          >
+                            {method.icon ? (
+                              <img
+                                src={method.icon}
+                                alt=''
+                                aria-hidden='true'
+                                className='h-3.5 w-3.5 object-contain'
+                              />
+                            ) : (
+                              getPaymentIcon('waffo', 'h-3.5 w-3.5')
+                            )}
+                            <span className='max-w-32 truncate'>
+                              {method.name}
+                            </span>
+                          </button>
+                        )
+                      })}
+
+                    <span className='cg-rc-sum' aria-live='polite'>
+                      {sumContent}
+                    </span>
                   </div>
-                ) : null}
-                {!hasStandardPaymentMethods && !hasWaffoPaymentMethods && (
+                ) : (
                   <Alert>
                     <AlertDescription>
                       {t(
@@ -405,87 +476,32 @@ export function RechargeFormCard({
                     </AlertDescription>
                   </Alert>
                 )}
-              </div>
 
-              {enableWaffoTopup &&
-                hasWaffoPaymentMethods &&
-                onWaffoMethodSelect && (
-                  <div className='space-y-2.5 sm:space-y-3'>
-                    <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
-                      {t('Waffo Payment')}
-                    </Label>
-                    <div className='grid grid-cols-2 gap-1.5 sm:gap-3 lg:grid-cols-3'>
-                      {waffoPayMethods?.map((method, index) => {
-                        const loadingKey = `waffo-${index}`
-                        const methodKey = `${method.payMethodType ?? 'unknown'}-${method.payMethodName ?? method.name}`
-                        const waffoMin = waffoMinTopup || 0
-                        const belowMin = waffoMin > topupAmount
-                        const disabledReason = belowMin
-                          ? t('Minimum topup amount: {{amount}}', {
-                              amount: waffoMin,
-                            })
-                          : undefined
-                        const disabledLabel = belowMin
-                          ? `${t('Minimum:')} ${waffoMin}`
-                          : undefined
-
-                        let methodIcon = getPaymentIcon('waffo')
-                        if (paymentLoading === loadingKey) {
-                          methodIcon = (
-                            <Loader2 className='h-4 w-4 animate-spin' />
-                          )
-                        } else if (method.icon) {
-                          methodIcon = (
-                            <img
-                              src={method.icon}
-                              alt={method.name}
-                              className='h-4 w-4 object-contain'
-                            />
-                          )
-                        }
-
-                        const button = (
-                          <Button
-                            key={methodKey}
-                            variant='outline'
-                            onClick={() => onWaffoMethodSelect(method, index)}
-                            disabled={belowMin || !!paymentLoading}
-                            title={disabledReason}
-                            aria-label={
-                              disabledReason
-                                ? `${method.name}. ${disabledReason}`
-                                : method.name
-                            }
-                            className='min-h-14 min-w-0 justify-start gap-2 rounded-lg px-3 py-2 text-left'
-                          >
-                            {methodIcon}
-                            <span className='flex min-w-0 flex-col items-start gap-0.5'>
-                              <span className='max-w-full truncate'>
-                                {method.name}
-                              </span>
-                              {disabledLabel && (
-                                <span className='text-muted-foreground max-w-full truncate text-[11px] leading-4 font-normal'>
-                                  {disabledLabel}
-                                </span>
-                              )}
-                            </span>
-                          </Button>
-                        )
-
-                        return belowMin ? (
-                          <TooltipProvider key={methodKey}>
-                            <Tooltip>
-                              <TooltipTrigger render={button} />
-                              <TooltipContent>{disabledReason}</TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        ) : (
-                          button
-                        )
-                      })}
-                    </div>
+                {(hasStandardPaymentMethods || hasWaffoPaymentMethods) && (
+                  <div className='cg-rc-foot'>
+                    {/* The wallet screen's one conversion red. */}
+                    <Button
+                      onClick={props.onPay}
+                      disabled={!canPay}
+                      className='cg-btn-brand min-w-36'
+                    >
+                      {props.paying && (
+                        <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                      )}
+                      {props.paymentAmount > 0 && !belowGlobalMin
+                        ? t('Pay {{amount}}', {
+                            amount: formatCurrency(props.paymentAmount),
+                          })
+                        : t('Pay')}
+                    </Button>
+                    <span className='text-muted-foreground text-xs'>
+                      {t(
+                        'You will be redirected to the payment provider; your balance is credited automatically once the payment completes.'
+                      )}
+                    </span>
                   </div>
                 )}
+              </div>
             </>
           )}
         </div>
@@ -500,58 +516,56 @@ export function RechargeFormCard({
       )}
 
       {/* Creem Products Section */}
-      {enableCreemTopup &&
-        Array.isArray(creemProducts) &&
-        creemProducts.length > 0 &&
-        onCreemProductSelect && (
+      {props.enableCreemTopup &&
+        Array.isArray(props.creemProducts) &&
+        props.creemProducts.length > 0 &&
+        props.onCreemProductSelect && (
           <div className='space-y-2.5 border-t pt-4 sm:space-y-3 sm:pt-6'>
             <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
               {t('Creem Payment')}
             </Label>
             <CreemProductsSection
-              products={creemProducts}
-              onProductSelect={onCreemProductSelect}
+              products={props.creemProducts}
+              onProductSelect={props.onCreemProductSelect}
             />
           </div>
         )}
 
-      {/* Redemption Code Section */}
+      {/* Redemption strip — the wireframe's one-line 有兑换码？ row */}
       {redemptionEnabled ? (
-        <div className='space-y-2.5 border-t pt-4 sm:space-y-3 sm:pt-6'>
-          <div className='flex items-center gap-2'>
-            <IconBadge tone='warning' size='xs'>
-              <Gift />
-            </IconBadge>
+        <div className='space-y-2 border-t pt-4 sm:pt-5'>
+          <div className='cg-rc-redeem'>
             <Label
               htmlFor='redemption-code'
-              className='text-muted-foreground text-xs font-medium tracking-wider uppercase'
+              className='text-muted-foreground shrink-0 text-xs font-medium'
             >
               {t('Have a Code?')}
             </Label>
-          </div>
-          <div className='grid grid-cols-[minmax(0,1fr)_auto] gap-2'>
             <Input
               id='redemption-code'
-              value={redemptionCode}
-              onChange={(e) => onRedemptionCodeChange(e.target.value)}
+              value={props.redemptionCode}
+              onChange={(e) => props.onRedemptionCodeChange(e.target.value)}
               placeholder={t('Enter your redemption code')}
-              className='h-9 min-w-0'
+              className='h-8 min-w-0 flex-1'
             />
             <Button
-              onClick={onRedeem}
-              disabled={redeeming}
+              onClick={props.onRedeem}
+              disabled={props.redeeming}
               variant='outline'
-              className='h-9 px-4'
+              size='sm'
+              className='h-8'
             >
-              {redeeming && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
+              {props.redeeming && (
+                <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+              )}
               {t('Redeem')}
             </Button>
           </div>
-          {topupLink && (
+          {props.topupLink && (
             <p className='text-muted-foreground text-xs'>
               {t('Need a redemption code?')}{' '}
               <a
-                href={topupLink}
+                href={props.topupLink}
                 target='_blank'
                 rel='noopener noreferrer'
                 className='inline-flex items-center gap-1 underline-offset-4 hover:underline'

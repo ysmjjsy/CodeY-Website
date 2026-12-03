@@ -85,7 +85,7 @@ function PulseCard(props: {
   children: React.ReactNode
 }) {
   return (
-    <div className='bg-card border-border overflow-hidden rounded-lg border shadow-[var(--surface-shadow)]'>
+    <div className='cg-panel overflow-hidden'>
       <header className='border-border/70 border-b px-4 py-3.5'>
         <h3 className='text-foreground inline-flex items-center gap-2 text-sm font-semibold'>
           {props.icon}
@@ -128,7 +128,7 @@ function MoverRow(props: { row: RankingMover; intent: 'up' | 'down' }) {
       </div>
       <span
         className={cn(
-          'inline-flex shrink-0 items-center gap-0.5 font-mono text-xs font-semibold tabular-nums',
+          'inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold tabular-nums',
           props.intent === 'up' ? 'text-success-strong' : 'text-destructive'
         )}
       >

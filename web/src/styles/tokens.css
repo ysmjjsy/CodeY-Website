@@ -1,0 +1,497 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/*
+ * CodeGuys design tokens v1 — production mirror of design/ui-system/tokens.css.
+ *
+ * design/ is a read-only upstream spec that web/ must never import; this file
+ * is the hand-synced production copy and the single source of truth for the
+ * brand layer. Three layers: raw values → semantic roles → component skins
+ * (skins live in console-design.css and per-feature CSS).
+ *
+ * Color division of labor (design-direction.md §1):
+ *   --brand   CodeGuys vermilion: conversion CTAs, on-switches, selection,
+ *             chart primary series. At most one brand-filled primary button
+ *             per screen.
+ *   --accent  structural ink (black on light / cream on dark): the console's
+ *             regular primary buttons, selected pills and sliders. NOT the
+ *             quiet hover fill — shadcn's bg-accent utility maps to --fill-1
+ *             instead (see theme.css).
+ *   --product CodeY cyan, only inside [data-product="codey"] scopes.
+ *
+ * Danger is a cool crimson (~346°), deliberately separated from the warm
+ * vermilion brand (~15°); it must never rely on hue alone.
+ *
+ * The app toggles themes with .light/.dark classes on <html> (ThemeProvider);
+ * [data-theme] selectors are honored as equivalents so spec-conformant markup
+ * keeps working.
+ */
+
+/* ── 1. Raw values ─────────────────────────────────────────── */
+:root {
+  /* CodeGuys logo colors */
+  --cg-vermilion: #e5311f;
+  --cg-white: #ffffff;
+
+  /* CodeY logo colors (product scope) */
+  --cy-black: #050504;
+  --cy-cream: #f8f4eb;
+  --cy-cyan: #01c4f4;
+
+  /* Quartz neutrals: warm-dark bases, yellow-free light grays */
+  --n-0: #ffffff;
+  --n-25: #f8f8f7;
+  --n-50: #f4f4f3;
+  --n-100: #ececeb;
+  --n-150: #e3e3e1;
+  --n-200: #d5d5d2;
+  --n-300: #c4c4c0;
+  --n-400: #a3a39e;
+  --n-500: #878783;
+  --n-600: #71716e;
+  --n-700: #575754;
+  --n-800: #3a3a37;
+  --n-850: #2e2e2c;
+  --n-875: #242422;
+  --n-900: #1e1e1c;
+  --n-925: #141413;
+  --n-950: #0a0a09;
+  --ink: #0d0d0c;
+
+  /* Vermilion ramp: the raw logo color is too bright for fills; press it down
+     for white-text contrast, one more step for small text */
+  --verm-700: #a5260f;
+  --verm-600: #be2b12;
+  --verm-500: #ce2e15;
+  --verm-400: #d2341f;
+  --verm-300: #ff6b55;
+  --verm-tint-light: #fcebe7;
+  --verm-ink: #7c1a0a;
+
+  /* Cyan ramp: links, focus, CodeY product domain */
+  --cyan-700: #006f94;
+  --cyan-600: #0092c2;
+  --cyan-550: #00b8e6;
+  --cyan-500: var(--cy-cyan);
+  --cyan-300: #3bd0f7;
+
+  /* Status */
+  --green-500: #2a9d4a;
+  --green-700: #1f7a33;
+  --green-300: #5fcb73;
+  --orange-500: #f08c00;
+  --orange-700: #9c4e00;
+  --orange-300: #f5a742;
+  --crimson-500: #c81e3f;
+  --crimson-700: #a31636;
+  --crimson-300: #f2607f;
+
+  /* Multi-series chart accents beyond brand+cyan: indigo, emerald, amber */
+  --indigo-500: #5b54d6;
+  --indigo-300: #8f88f0;
+  --emerald-500: #1f9e6e;
+  --emerald-300: #4ecb93;
+  --amber-500: #d98700;
+  --amber-300: #f2b23e;
+
+  /* Type scale. Console density uses body (13px); public density uses
+     body-l (16px); display steps are the desktop stops — pages use clamp(). */
+  --type-caption: 400 11px/14px var(--font-sans);
+  --type-footnote: 400 12px/16px var(--font-sans);
+  --type-body: 400 13px/19px var(--font-sans);
+  --type-body-strong: 500 13px/19px var(--font-sans);
+  --type-body-l: 400 16px/26px var(--font-sans);
+  --type-message: 400 14px/21px var(--font-sans);
+  --type-headline: 600 15px/20px var(--font-sans);
+  --type-title-3: 600 17px/22px var(--font-sans);
+  --type-title-2: 600 22px/28px var(--font-sans);
+  --type-title-1: 700 28px/34px var(--font-sans);
+  --type-display-2: 650 36px/42px var(--font-sans);
+  --type-display-1: 650 48px/54px var(--font-sans);
+  --tracking-display: -0.022em;
+
+  /* 4px spacing grid */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+  --s-24: 96px;
+
+  /* Radius scale — new form language: pills, 12px inputs, 16–20px cards.
+     Tailwind's rounded-* scale is remapped onto these in theme.css. */
+  --r-xs: 6px;
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 16px;
+  --r-xl: 20px;
+  --r-full: 999px;
+
+  /* Sizes */
+  --icon-s: 14px;
+  --icon-m: 16px;
+  --icon-l: 18px;
+  --icon-xl: 20px;
+  --w-console-container: 1320px;
+  --w-public-container: 1200px;
+  --w-reading: 720px;
+  --w-sidebar: 252px;
+  --w-rail: 68px;
+  --w-sheet: 380px;
+  --w-modal: 820px;
+  --w-menu: 232px;
+
+  /* Control heights (desktop); coarse pointers lift to --h-touch */
+  --h-s: 28px;
+  --h-m: 32px;
+  --h-l: 36px;
+  --h-xl: 40px;
+  --h-touch: 44px;
+
+  /* Motion — same durations/eases as the CodeY desktop lineage */
+  --dur-instant: 100ms;
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-notice: 300ms;
+  --dur-morph: 420ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-standard: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring-press: 350ms
+    linear(
+      0,
+      0.3049,
+      0.6506,
+      0.8453,
+      0.936,
+      0.9746,
+      0.9902,
+      0.9963,
+      0.9986,
+      0.9995,
+      1,
+      1
+    );
+  --spring-toggle: 500ms
+    linear(
+      0,
+      0.1478,
+      0.409,
+      0.6423,
+      0.8083,
+      0.9107,
+      0.9666,
+      0.9933,
+      1.0038,
+      1.0063,
+      1.0055,
+      1.0039,
+      1.0024,
+      1.0013,
+      1.0006,
+      1,
+      1
+    );
+  --spring-pop: 550ms
+    linear(
+      0,
+      0.0942,
+      0.2989,
+      0.5275,
+      0.73,
+      0.8839,
+      0.9858,
+      1.0425,
+      1.0655,
+      1.0666,
+      1.0558,
+      1.0405,
+      1.0255,
+      1.0131,
+      1.0043,
+      0.9989,
+      0.9962,
+      1
+    );
+  --press-scale: 0.97;
+  --press-scale-s: 0.92;
+
+  /* Glass */
+  --glass-filter: blur(20px) saturate(1.6);
+  --scrim-filter: blur(6px);
+
+  /* Static build-channel fallback consumed when JS hasn't booted yet. */
+  --app-rev: '2k6e8r7p';
+}
+
+/* ── 2. Semantic roles: light ──────────────────────────────── */
+:root,
+.light,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-window: var(--n-25); /* sidebar, grouped navigation */
+  --bg-content: var(--n-0); /* main canvas — pure white */
+  --bg-raised: var(--n-0); /* floating pieces: capsule nav, menus, popovers */
+  --bg-group: var(--n-50); /* group trays, table trays — quartz light gray */
+  --bg-row-card: var(--bg-raised); /* row-cards inside the soft table tray */
+
+  --fill-1: var(--n-100); /* gray buttons, inputs, selected rows */
+  --fill-2: var(--n-150); /* hover, segment tracks */
+  --fill-3: var(--n-200); /* off-switch tracks, pressed */
+  --fill-hover: rgba(13, 13, 12, 0.05);
+  --fill-press: rgba(13, 13, 12, 0.09);
+
+  --text-1: var(--ink);
+  --text-2: var(--n-700);
+  --text-3: var(--n-600);
+  --text-disabled: var(--n-400);
+
+  --border-1: rgba(13, 13, 12, 0.08); /* in-row breathing hairlines */
+  --border-2: rgba(13, 13, 12, 0.14); /* control outlines (only when needed) */
+  --border-control: var(--n-400); /* hollow checkbox outline */
+
+  --brand: var(--verm-500);
+  --on-brand: #ffffff;
+  --brand-hover: var(--verm-700);
+  --brand-text: var(--verm-600);
+  --brand-tint: var(--verm-tint-light);
+  --on-brand-tint: var(--verm-ink);
+
+  --accent: var(--cy-black);
+  --on-accent: var(--cy-cream);
+
+  --product: var(--cyan-550);
+  --on-product: var(--cy-black);
+  --link: var(--cyan-700);
+  --focus: var(--cyan-600);
+
+  --ok: var(--green-500);
+  --ok-text: var(--green-700);
+  --ok-tint: #e6f3e4;
+  --warn: var(--orange-500);
+  --warn-text: var(--orange-700);
+  --warn-tint: #fdf0dc;
+  --danger: var(--crimson-500);
+  --danger-text: var(--crimson-700);
+  --danger-tint: #fbe9ee;
+  --info-tint: #dff5fc;
+  --danger-solid: var(--crimson-500);
+  --on-danger: #ffffff;
+
+  --knob: #ffffff;
+  --on-warn: #ffffff;
+
+  /* Code and diff */
+  --code-bg: var(--n-50);
+  --code-comment: var(--n-600);
+  --code-keyword: #7a3fc2;
+  --code-string: var(--green-700);
+  --code-number: var(--orange-700);
+  --code-function: #0b5f99;
+  --code-type: var(--cyan-700);
+  --code-attr: #a6336a;
+  --code-punct: var(--n-700);
+  --diff-add-bg: #e6f3e4;
+  --diff-del-bg: #fbe9ee;
+
+  /* Thin glass carries primary text and icons; thick carries secondary too */
+  --glass-thin: rgba(255, 255, 255, 0.82);
+  --glass-thick: rgba(255, 255, 255, 0.92);
+  --glass-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
+
+  --scrim: rgba(5, 5, 4, 0.34);
+  --inverse-bg: var(--cy-black);
+  --inverse-text: var(--cy-cream);
+  /* The ink stage never flips with the theme: the CodeY product domain's dark
+     ink floor stays fixed in both modes — it is the brand relay point. */
+  --stage-bg: var(--cy-black);
+  --stage-text: var(--cy-cream);
+
+  /* Shadows: slightly warm charcoal, three stacked layers */
+  --shade: 18 18 16;
+  --shadow-control:
+    0 0 0 0.5px rgb(var(--shade) / 0.08), 0 1px 2px rgb(var(--shade) / 0.16);
+  --shadow-1:
+    0 0 0 0.5px rgb(var(--shade) / 0.08), 0 1px 2px rgb(var(--shade) / 0.06),
+    0 3px 10px rgb(var(--shade) / 0.07);
+  --shadow-2:
+    0 0 0 0.5px rgb(var(--shade) / 0.1), 0 2px 6px rgb(var(--shade) / 0.07),
+    0 10px 28px rgb(var(--shade) / 0.14);
+  --shadow-3:
+    0 0 0 0.5px rgb(var(--shade) / 0.1), 0 8px 20px rgb(var(--shade) / 0.11),
+    0 28px 72px rgb(var(--shade) / 0.24);
+}
+
+/* ── 2. Semantic roles: dark ───────────────────────────────── */
+.dark,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-window: var(--n-950);
+  --bg-content: var(--n-925);
+  --bg-raised: var(--n-900);
+  --bg-group: var(--n-900);
+  --bg-row-card: var(
+    --fill-1
+  ); /* row cards lift one fill step above the dark tray */
+
+  --fill-1: var(--n-875);
+  --fill-2: var(--n-850);
+  --fill-3: var(--n-800);
+  --fill-hover: rgba(248, 244, 235, 0.06);
+  --fill-press: rgba(248, 244, 235, 0.11);
+
+  --text-1: #f2eee5;
+  --text-2: #a8a7a2;
+  --text-3: #878783;
+  --text-disabled: #5c5b57;
+
+  --border-1: rgba(248, 244, 235, 0.08);
+  --border-2: rgba(248, 244, 235, 0.16);
+  --border-control: #71716e;
+
+  --brand: var(--verm-400);
+  --on-brand: #ffffff;
+  --brand-hover: var(--verm-500);
+  --brand-text: var(--verm-300);
+  --brand-tint: rgba(255, 107, 85, 0.14);
+  --on-brand-tint: #ffb3a6;
+
+  --accent: var(--cy-cream);
+  --on-accent: var(--cy-black);
+
+  --product: var(--cyan-500);
+  --on-product: var(--cy-black);
+  --link: var(--cyan-300);
+  --focus: var(--cyan-300);
+
+  --ok: var(--green-300);
+  --ok-text: var(--green-300);
+  --ok-tint: rgba(95, 203, 115, 0.16);
+  --warn: var(--orange-300);
+  --warn-text: var(--orange-300);
+  --warn-tint: rgba(245, 167, 66, 0.16);
+  --danger: var(--crimson-300);
+  --danger-text: var(--crimson-300);
+  --danger-tint: rgba(242, 96, 127, 0.16);
+  --info-tint: rgba(1, 196, 244, 0.16);
+  --danger-solid: var(--crimson-500);
+  --on-danger: #ffffff;
+
+  --knob: var(--cy-cream);
+  --on-warn: var(--ink);
+
+  --code-bg: var(--n-900);
+  --code-comment: #8d897f;
+  --code-keyword: #c4a6ff;
+  --code-string: #7fd38f;
+  --code-number: #f5a742;
+  --code-function: #7cc4f5;
+  --code-type: #3bd0f7;
+  --code-attr: #f59ac2;
+  --code-punct: #a9a59b;
+  --diff-add-bg: rgba(95, 203, 115, 0.14);
+  --diff-del-bg: rgba(242, 96, 127, 0.14);
+
+  --glass-thin: rgba(32, 31, 29, 0.72);
+  --glass-thick: rgba(32, 31, 29, 0.9);
+  --glass-edge: inset 0 0.5px 0 rgba(248, 244, 235, 0.16);
+
+  --scrim: rgba(0, 0, 0, 0.55);
+  --inverse-bg: var(--cy-cream);
+  --inverse-text: var(--cy-black);
+
+  /* Dark mode layers by surface brightness + cream hairlines + top highlights,
+     not by shadow weight */
+  --shade: 0 0 0;
+  --shadow-control: 0 1px 2px rgb(var(--shade) / 0.45);
+  --shadow-1:
+    0 0 0 0.5px rgba(248, 244, 235, 0.11), 0 1px 3px rgb(var(--shade) / 0.35);
+  --shadow-2:
+    0 0 0 0.5px rgba(248, 244, 235, 0.13), 0 4px 14px rgb(var(--shade) / 0.45);
+  --shadow-3:
+    0 0 0 0.5px rgba(248, 244, 235, 0.13), 0 10px 24px rgb(var(--shade) / 0.4),
+    0 32px 80px rgb(var(--shade) / 0.6);
+}
+
+/* ── CodeY product scope: product pages and CodeY surfaces only ── */
+[data-product='codey'] {
+  --product: var(--cyan-550);
+  --on-product: var(--cy-black);
+}
+:is(.dark, [data-theme='dark']) [data-product='codey'] {
+  --product: var(--cyan-500);
+  --on-product: var(--cy-black);
+}
+
+/* ── Glass fallbacks ───────────────────────────────────────── */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  :root,
+  .light,
+  .dark,
+  [data-theme] {
+    --glass-thin: var(--bg-raised);
+    --glass-thick: var(--bg-raised);
+    --glass-edge: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .light,
+  .dark,
+  [data-theme] {
+    --glass-thin: var(--bg-raised);
+    --glass-thick: var(--bg-raised);
+    --glass-edge: 0 0 0 0 transparent;
+    --glass-filter: none;
+    --scrim-filter: none;
+  }
+}
+[data-glass='off'] {
+  --glass-thin: var(--bg-raised);
+  --glass-thick: var(--bg-raised);
+  --glass-edge: 0 0 0 0 transparent;
+  --glass-filter: none;
+  --scrim-filter: none;
+}
+
+/* ── Reduced motion: remove displacement and loops, keep state changes ── */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  .light,
+  .dark,
+  [data-theme] {
+    --dur-instant: 1ms;
+    --dur-fast: 1ms;
+    --dur-base: 1ms;
+    --dur-notice: 1ms;
+    --dur-morph: 1ms;
+    --spring-press: 1ms linear(0, 1);
+    --spring-toggle: 1ms linear(0, 1);
+    --spring-pop: 1ms linear(0, 1);
+  }
+}

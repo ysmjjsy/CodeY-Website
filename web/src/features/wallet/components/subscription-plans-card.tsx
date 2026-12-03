@@ -268,8 +268,10 @@ export function SubscriptionPlansCard({
         disableHoverEffect
         contentClassName='space-y-4 sm:space-y-5'
       >
-        {/* My subscriptions & billing preference */}
-        <div className='bg-muted/25 border-border rounded-lg border p-3 sm:p-4'>
+        {/* My subscriptions & billing preference — a quiet fill tray inside
+            the titled card; outline-free per the quartz form language
+            (fill depth and whitespace separate, not borders). */}
+        <div className='bg-muted/25 rounded-lg p-3 sm:p-4'>
           <div className='flex flex-wrap items-center justify-between gap-2.5 sm:gap-3'>
             <div className='flex min-w-0 flex-wrap items-center gap-2'>
               <span className='text-sm font-medium'>
@@ -449,7 +451,7 @@ export function SubscriptionPlansCard({
                   return (
                     <div
                       key={subscription?.id}
-                      className='bg-background rounded-md border p-3 text-xs'
+                      className='bg-background rounded-md p-3 text-xs'
                     >
                       <div className='flex items-center justify-between'>
                         <div className='flex items-center gap-2'>
@@ -553,7 +555,7 @@ export function SubscriptionPlansCard({
                 <Card
                   key={plan.id}
                   data-card-hover='false'
-                  className={cn(isPopular && 'border-primary/70')}
+                  className={cn(isPopular && 'border-foreground/30')}
                 >
                   <CardContent className='flex h-full flex-col p-3.5 sm:p-4'>
                     <div className='mb-2 flex items-start justify-between gap-3'>
@@ -580,7 +582,7 @@ export function SubscriptionPlansCard({
                     </div>
 
                     <div className='py-2'>
-                      <span className='text-primary text-2xl font-bold'>
+                      <span className='text-foreground text-2xl font-bold'>
                         ${price}
                       </span>
                     </div>
@@ -591,7 +593,7 @@ export function SubscriptionPlansCard({
                           key={label}
                           className='text-muted-foreground flex items-center gap-2 text-xs'
                         >
-                          <Check className='text-primary h-3 w-3 shrink-0' />
+                          <Check className='text-foreground h-3 w-3 shrink-0' />
                           <span>{label}</span>
                         </div>
                       ))}

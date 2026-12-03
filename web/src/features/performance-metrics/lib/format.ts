@@ -76,13 +76,18 @@ const SUCCESS_RATE_DOT_CLASS: Record<SuccessRateLevel, string> = {
   unknown: 'bg-muted-foreground',
 }
 
-// Hex colors for non-CSS contexts (e.g. chart libraries that need raw values).
+// Hex colors for non-CSS contexts (e.g. chart libraries that need raw
+// literals). These are the exact values of the design tokens in tokens.css —
+// keep them in sync: --green-500 (--ok light) for excellent, --emerald-300
+// (the --chart-4 series light step) for the lighter good green,
+// --orange-500 (--warn light) for warning, --crimson-500 (--danger solid)
+// for critical and --n-400 (the --neutral quartz gray) for unknown.
 const SUCCESS_RATE_HEX_COLOR: Record<SuccessRateLevel, string> = {
-  excellent: '#10b981', // emerald-500 (full green)
-  good: '#34d399', // emerald-400 (slightly lighter green)
-  warning: '#f59e0b', // amber-500
-  critical: '#ef4444', // red-500
-  unknown: '#9ca3af', // gray-400
+  excellent: '#2a9d4a', // tokens.css --green-500 (--ok light)
+  good: '#4ecb93', // tokens.css --emerald-300 (lighter chart-series green)
+  warning: '#f08c00', // tokens.css --orange-500 (--warn light)
+  critical: '#c81e3f', // tokens.css --crimson-500 (--danger solid)
+  unknown: '#a3a39e', // tokens.css --n-400 (quartz neutral gray)
 }
 
 export function getSuccessRateTextClass(rate: number): string {

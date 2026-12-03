@@ -978,14 +978,8 @@ export const STATIC_I18N_KEYS = [
   'Price published',
   'UNIFIED API',
   'USAGE LEDGER',
-  // Buyer real-name notices (token package market), passed to t at runtime.
-  'Real-name verification is required to buy',
-  'Verify your real name once before your first purchase.',
-  'Verify now',
-  'Your real-name verification is under review',
-  'You can buy packages once it is approved. You will be notified.',
+  // Seller-center review actions, passed to t at runtime.
   'View status',
   'Your real-name verification was rejected',
   'Correct your details and submit again.',
-  'Submit again',
 ] as const

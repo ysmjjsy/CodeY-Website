@@ -59,12 +59,19 @@ export function DataTableView<TData>(props: DataTableViewProps<TData>) {
     props.pinnedColumns
   )
 
+  let variant: 'continuous' | 'row-cards'
+  if (props.variant === 'continuous' || props.variant === 'row-cards') {
+    variant = props.variant
+  } else {
+    // auto: small lists float as row-cards, larger datasets stay continuous
+    variant = rows.length <= 10 ? 'row-cards' : 'continuous'
+  }
+
   return (
     <div
-      className={cn(
-        'bg-card border-border overflow-hidden rounded-lg border shadow-[var(--surface-shadow)]',
-        props.containerClassName
-      )}
+      data-slot='data-table-view'
+      data-table-variant={variant}
+      className={cn('cg-dt overflow-hidden', props.containerClassName)}
       {...props.containerProps}
     >
       {props.splitHeader ? (

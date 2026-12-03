@@ -65,9 +65,9 @@ interface MobileCardListProps<TData> {
 
 function ListSkeleton() {
   return (
-    <div className='divide-y overflow-hidden rounded-lg border'>
+    <div className='flex flex-col gap-2 rounded-2xl bg-[var(--bg-group)] p-2'>
       {[1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className='px-3 py-2.5'>
+        <div key={i} className='rounded-xl bg-[var(--bg-row-card)] px-3 py-2.5'>
           <div className='flex items-center justify-between'>
             <Skeleton className='h-4 w-32' />
             <Skeleton className='h-5 w-16 rounded-md' />
@@ -90,9 +90,12 @@ function ListSkeleton() {
 
 function FallbackListSkeleton() {
   return (
-    <div className='divide-y overflow-hidden rounded-lg border'>
+    <div className='flex flex-col gap-2 rounded-2xl bg-[var(--bg-group)] p-2'>
       {[1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className='space-y-1.5 px-3 py-2.5'>
+        <div
+          key={i}
+          className='space-y-1.5 rounded-xl bg-[var(--bg-row-card)] px-3 py-2.5'
+        >
           {[1, 2, 3].map((j) => (
             <div key={j} className='flex items-center justify-between'>
               <Skeleton className='h-2.5 w-16' />
@@ -145,7 +148,7 @@ export function MobileCardList<TData>(props: MobileCardListProps<TData>) {
 
   if (!rows || rows.length === 0) {
     return (
-      <div className='rounded-lg border p-6'>
+      <div className='rounded-2xl bg-[var(--bg-group)] p-6'>
         <Empty className='border-none p-0'>
           <EmptyHeader>
             <EmptyMedia variant='icon'>
@@ -160,7 +163,7 @@ export function MobileCardList<TData>(props: MobileCardListProps<TData>) {
   }
 
   return (
-    <div className='divide-y overflow-hidden rounded-lg border'>
+    <div className='flex flex-col gap-2 overflow-hidden rounded-2xl bg-[var(--bg-group)] p-2'>
       {enableRowSelection && (
         <label className='flex items-center gap-2 px-3 py-2 text-xs'>
           <Checkbox
@@ -179,7 +182,7 @@ export function MobileCardList<TData>(props: MobileCardListProps<TData>) {
           <div
             key={key}
             className={cn(
-              '[background-color:var(--data-table-card-bg,var(--table-row))] px-3 py-2.5',
+              'rounded-xl [background-color:var(--data-table-card-bg,var(--bg-row-card))] px-3 py-2.5',
               getRowClassName?.(row)
             )}
           >

@@ -35,19 +35,21 @@ export function PlanComparison(props: PlanComparisonProps) {
 
   return (
     <div>
-      <div className='ledger-compare-wrap'>
-        <table className='ledger-compare'>
+      <div className='cg-table-soft overflow-x-auto'>
+        <table>
           <thead>
             <tr>
               <th scope='col'>{t('Plan')}</th>
-              <th scope='col'>{t('Price')}</th>
+              <th scope='col' className='num'>
+                {t('Price')}
+              </th>
               <th scope='col'>{t('Cycle')}</th>
-              <th scope='col'>{t('Included quota')}</th>
+              <th scope='col' className='num'>
+                {t('Included quota')}
+              </th>
               <th scope='col'>{t('Quota reset')}</th>
               <th scope='col'>{t('Purchase limit')}</th>
-              <th scope='col' className='is-action'>
-                {t('Action')}
-              </th>
+              <th scope='col'>{t('Action')}</th>
             </tr>
           </thead>
           <tbody>
@@ -60,24 +62,28 @@ export function PlanComparison(props: PlanComparisonProps) {
                     })
               return (
                 <tr key={plan.id}>
-                  <td className='plan-cell'>
-                    <strong>{plan.title}</strong>
-                    <span>{plan.subtitle || t('Subscription plan')}</span>
+                  <td>
+                    <div className='flex min-w-40 flex-col'>
+                      <strong className='font-medium'>{plan.title}</strong>
+                      <span className='text-muted-foreground text-xs'>
+                        {plan.subtitle || t('Subscription plan')}
+                      </span>
+                    </div>
                   </td>
-                  <td className='is-num'>
+                  <td className='num'>
                     {plan.price_amount === 0
                       ? t('Free')
                       : formatBillingCurrencyFromUSD(plan.price_amount)}
                   </td>
                   <td>{formatDuration(plan, t)}</td>
-                  <td className='is-num'>
+                  <td className='num'>
                     {plan.total_amount === 0
                       ? t('Unlimited')
                       : formatQuota(plan.total_amount)}
                   </td>
                   <td>{formatResetPeriod(plan, t)}</td>
                   <td>{limit}</td>
-                  <td className='is-action'>
+                  <td>
                     <Button
                       variant='outline'
                       size='sm'
@@ -92,10 +98,10 @@ export function PlanComparison(props: PlanComparisonProps) {
           </tbody>
         </table>
       </div>
-      <p className='ledger-scroll-hint'>
+      <p className='text-muted-foreground mt-2 text-xs md:hidden'>
         {t('Scroll horizontally to compare →')}
       </p>
-      <div className='ledger-compare-note'>
+      <div className='text-muted-foreground mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs'>
         <span>{t('Credit does not roll over (except reset plans)')}</span>
         <span>{t('No auto-renewal')}</span>
       </div>

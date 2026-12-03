@@ -16,6 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+/*
+ * Buyer verification flow — the gate comes BEFORE the trade ticket.
+ * Anonymous visitors detour through the auth dialog; signed-in buyers get
+ * their verification checked when they click buy, and only a verified
+ * buyer ever sees the ticket.
+ */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   createMemoryHistory,
@@ -24,7 +30,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -65,11 +71,12 @@ type RenderOptions = {
   signedIn?: boolean
   verification?: VerificationState
   purchaseRejectedAsUnverified?: boolean
+  quota?: number
 }
 
 async function renderMarket(options: RenderOptions = {}) {
   let verificationCalls = 0
-  const get = vi.spyOn(api, 'get').mockImplementation(async (url) => {
+  vi.spyOn(api, 'get').mockImplementation(async (url) => {
     if (url === '/api/user/verification') {
       verificationCalls += 1
       const status =
@@ -83,6 +90,22 @@ async function renderMarket(options: RenderOptions = {}) {
         data: {
           success: true,
           data: { items: [listedPackage], total: 1, page: 1, page_size: 12 },
+        },
+      }
+    }
+    if (url === '/api/pricing') {
+      return { data: { success: true, data: [], vendors: [] } }
+    }
+    if (url === '/api/user/self') {
+      return {
+        data: {
+          success: true,
+          data: {
+            id: 1,
+            username: 'alice',
+            role: 1,
+            quota: options.quota ?? 5000000,
+          },
         },
       }
     }
@@ -112,7 +135,7 @@ async function renderMarket(options: RenderOptions = {}) {
       id: 1,
       username: 'alice',
       role: 1,
-      quota: 5000000,
+      quota: options.quota ?? 5000000,
     })
   }
 
@@ -149,82 +172,126 @@ async function renderMarket(options: RenderOptions = {}) {
   )
   await screen.findByText('Claude fast lane')
 
-  return { get }
+  return {
+    verificationRequestCount: () => verificationCalls,
+  }
 }
 
 afterEach(() => {
   vi.restoreAllMocks()
+  window.sessionStorage.clear()
   useAuthDialogStore.getState().closeAuthDialog()
   useAuthStore.getState().auth.reset()
 })
 
-test('lets anonymous visitors browse without requesting verification', async () => {
-  const { get } = await renderMarket()
+test('sends anonymous buyers to the auth dialog without requesting verification', async () => {
+  const market = await renderMarket()
 
-  expect(get.mock.calls.some(([url]) => url === '/api/user/verification')).toBe(
-    false
-  )
+  expect(market.verificationRequestCount()).toBe(0)
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Sign in to buy $1' })
-  )
 
   expect(useAuthDialogStore.getState().view).toBe('sign-in')
   expect(useAuthDialogStore.getState().redirectTo).toBe('/market')
+  expect(market.verificationRequestCount()).toBe(0)
 })
 
-test('does not request verification when a signed-in buyer opens a package', async () => {
-  const { get } = await renderMarket({
-    signedIn: true,
-    verification: 'unverified',
-  })
+test('opens the verification gate instead of the ticket for an unverified buyer', async () => {
+  await renderMarket({ signedIn: true, verification: 'unverified' })
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
+
+  const gate = await screen.findByRole('dialog', {
+    name: 'Complete real-name verification first',
+  })
+  expect(gate).toBeVisible()
   expect(
-    await screen.findByRole('button', { name: 'Continue $1' })
-  ).toBeEnabled()
-  expect(get.mock.calls.some(([url]) => url === '/api/user/verification')).toBe(
-    false
-  )
+    within(gate).getByRole('button', { name: 'Submit for review' })
+  ).toBeDisabled()
+  expect(screen.queryByText('Trade ticket')).not.toBeInTheDocument()
 })
 
-test('checks verification only after the buyer clicks Continue', async () => {
-  const { get } = await renderMarket({
-    signedIn: true,
-    verification: 'unverified',
-  })
+test('tells a pending buyer the review is in flight', async () => {
+  await renderMarket({ signedIn: true, verification: 'pending' })
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Continue $1' })
-  )
 
+  const gate = await screen.findByRole('dialog', {
+    name: 'Real-name verification is under review',
+  })
+  expect(gate).toBeVisible()
   expect(
-    await screen.findByText('Real-name verification is required to buy')
-  ).toBeVisible()
-  expect(get.mock.calls.some(([url]) => url === '/api/user/verification')).toBe(
-    true
-  )
+    within(gate).queryByRole('button', { name: 'Submit for review' })
+  ).not.toBeInTheDocument()
+  expect(screen.queryByText('Trade ticket')).not.toBeInTheDocument()
 })
 
-test('opens the purchase confirmation when Continue finds a verified buyer', async () => {
+test('opens the trade ticket directly for a verified buyer', async () => {
   await renderMarket({ signedIn: true, verification: 'verified' })
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Continue $1' })
-  )
 
+  const ticket = await screen.findByRole('dialog', { name: /Claude fast lane/ })
+  expect(ticket).toHaveTextContent('Trade ticket')
   expect(
-    await screen.findByRole('alertdialog', { name: 'Confirm purchase' })
-  ).toBeVisible()
-  expect(
-    screen.queryByText('Real-name verification is required to buy')
+    screen.queryByRole('dialog', {
+      name: 'Complete real-name verification first',
+    })
   ).not.toBeInTheDocument()
 })
 
-test('shows the verification dialog when the server rejects an unverified purchase', async () => {
+test('keeps the payment slide disabled until both consent rules are checked', async () => {
+  await renderMarket({ signedIn: true, verification: 'verified' })
+
+  await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
+  const ticket = await screen.findByRole('dialog', { name: /Claude fast lane/ })
+
+  expect(ticket).toHaveTextContent('Check the two rules above first')
+  const checkboxes = within(ticket).getAllByRole('checkbox')
+  expect(checkboxes).toHaveLength(2)
+  await userEvent.click(checkboxes[0])
+  expect(ticket).toHaveTextContent('Check the two rules above first')
+  await userEvent.click(checkboxes[1])
+
+  expect(ticket).not.toHaveTextContent('Check the two rules above first')
+  expect(ticket).toHaveTextContent('Hold and slide right to pay $1')
+})
+
+test('preempts a buyer whose balance cannot cover the tier', async () => {
+  await renderMarket({ signedIn: true, verification: 'verified', quota: 100 })
+
+  await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
+  const ticket = await screen.findByRole('dialog', { name: /Claude fast lane/ })
+
+  expect(ticket).toHaveTextContent(
+    'Insufficient balance — top up before paying'
+  )
+  expect(ticket).toHaveTextContent('Insufficient balance — top up first')
+  expect(ticket).not.toHaveTextContent('Check the two rules above first')
+})
+
+test('completes a purchase through the slide and shows the success dialog', async () => {
+  await renderMarket({ signedIn: true, verification: 'verified' })
+
+  await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
+  const ticket = await screen.findByRole('dialog', { name: /Claude fast lane/ })
+  for (const checkbox of within(ticket).getAllByRole('checkbox')) {
+    await userEvent.click(checkbox)
+  }
+
+  /* The slider thumb carries full keyboard equivalence: End confirms. */
+  const thumb = within(ticket).getByRole('slider', {
+    name: 'Slide to confirm payment',
+  })
+  thumb.focus()
+  await userEvent.keyboard('{End}')
+
+  expect(
+    await screen.findByRole('dialog', { name: 'Package purchased' })
+  ).toBeVisible()
+})
+
+test('reopens the verification gate when the server rejects an unverified purchase', async () => {
   await renderMarket({
     signedIn: true,
     verification: 'verified',
@@ -232,19 +299,21 @@ test('shows the verification dialog when the server rejects an unverified purcha
   })
 
   await userEvent.click(screen.getByRole('button', { name: 'View and buy' }))
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Continue $1' })
-  )
-  const checkboxes = await screen.findAllByRole('checkbox')
-  await userEvent.click(checkboxes[0])
-  await userEvent.click(checkboxes[1])
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Confirm purchase' })
-  )
+  const ticket = await screen.findByRole('dialog', { name: /Claude fast lane/ })
+  for (const checkbox of within(ticket).getAllByRole('checkbox')) {
+    await userEvent.click(checkbox)
+  }
+  const thumb = within(ticket).getByRole('slider', {
+    name: 'Slide to confirm payment',
+  })
+  thumb.focus()
+  await userEvent.keyboard('{End}')
 
   await waitFor(() => {
     expect(
-      screen.getByText('Real-name verification is required to buy')
+      screen.getByRole('dialog', {
+        name: 'Complete real-name verification first',
+      })
     ).toBeVisible()
   })
 })

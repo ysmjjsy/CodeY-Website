@@ -64,7 +64,12 @@ export function CreemConfirmDialog({
           >
             {t('Cancel')}
           </Button>
-          <Button onClick={onConfirm} disabled={processing}>
+          {/* The creem checkout screen's one conversion red. */}
+          <Button
+            onClick={onConfirm}
+            disabled={processing}
+            className='cg-btn-brand'
+          >
             {processing && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             {t('Confirm Payment')}
           </Button>
@@ -78,7 +83,7 @@ export function CreemConfirmDialog({
         </div>
         <div className='flex items-center justify-between'>
           <span className='text-muted-foreground'>{t('Price')}</span>
-          <span className='text-primary font-medium'>
+          <span className='font-medium'>
             {formatCreemPrice(product.price, product.currency)}
           </span>
         </div>

@@ -32,8 +32,9 @@ export function Header({
 }: HeaderProps) {
   return (
     <header
+      data-slot='console-topbar'
       className={cn(
-        'border-border bg-background/85 supports-[backdrop-filter]:bg-background/75 sticky top-0 z-40 h-[var(--app-header-height,3rem)] w-full shrink-0 border-b backdrop-blur-md',
+        'cg-topbar sticky top-0 z-40 h-[var(--app-header-height,3rem)] w-full shrink-0',
         className
       )}
       {...props}

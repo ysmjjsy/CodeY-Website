@@ -27,13 +27,12 @@ import { getSelf } from '@/lib/api'
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
-import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { SellerRevenueCard } from './components/seller-revenue-card'
 import { SubscriptionPlansCard } from './components/subscription-plans-card'
 import { WalletStatsCard } from './components/wallet-stats-card'
-import { DEFAULT_DISCOUNT_RATE, PAYMENT_TYPES } from './constants'
+import { PAYMENT_TYPES } from './constants'
 import {
   useTopupInfo,
   usePayment,
@@ -47,6 +46,7 @@ import {
   getDefaultPaymentType,
   getMinTopupAmount,
   dispatchSelectedPayment,
+  isWaffoPayment,
 } from './lib'
 import type {
   UserWalletData,
@@ -73,8 +73,6 @@ export function Wallet(props: WalletProps) {
   const [selectedWaffoMethodIndex, setSelectedWaffoMethodIndex] = useState<
     number | null
   >(null)
-  const [paymentLoading, setPaymentLoading] = useState<string | null>(null)
-  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [transferDialogOpen, setTransferDialogOpen] = useState(false)
   const [billingDialogOpen, setBillingDialogOpen] = useState(false)
   const [redemptionCode, setRedemptionCode] = useState('')
@@ -139,7 +137,10 @@ export function Wallet(props: WalletProps) {
     }
   }, [props.initialShowHistory])
 
-  // Initialize topup amount when topup info is loaded
+  // Initialize topup amount when topup info is loaded, and preselect the
+  // first visible payment chip matching the server's default type. Chips
+  // select rather than pay, so a pressed default is honest — the pay
+  // button's click is the conversion action.
   const topupAmountInitializedRef = useRef(false)
   useEffect(() => {
     if (topupInfo && !topupAmountInitializedRef.current) {
@@ -147,9 +148,29 @@ export function Wallet(props: WalletProps) {
       const minTopup = getMinTopupAmount(topupInfo)
       setTopupAmount(minTopup)
 
+      const defaultType = getDefaultPaymentType(topupInfo)
+      const waffoMethods = topupInfo.waffo_pay_methods
+      const standardEntry = topupInfo.pay_methods?.find(
+        (method) => method.type === defaultType
+      )
+      if (standardEntry) {
+        setSelectedPaymentMethod(standardEntry)
+      } else if (
+        defaultType === PAYMENT_TYPES.WAFFO &&
+        waffoMethods &&
+        waffoMethods.length > 0
+      ) {
+        const first = waffoMethods[0]
+        setSelectedPaymentMethod({
+          name: first.name,
+          type: PAYMENT_TYPES.WAFFO,
+          icon: first.icon,
+        })
+        setSelectedWaffoMethodIndex(0)
+      }
+
       // Calculate initial payment amount with default payment type
-      const defaultPaymentType = getDefaultPaymentType(topupInfo)
-      calculatePaymentAmount(minTopup, defaultPaymentType)
+      calculatePaymentAmount(minTopup, defaultType)
     }
   }, [topupInfo, calculatePaymentAmount])
 
@@ -172,30 +193,47 @@ export function Wallet(props: WalletProps) {
     calculatePaymentAmount(amount, getCurrentPaymentType())
   }
 
-  // Handle payment method selection
-  const handlePaymentMethodSelect = async (method: PaymentMethod) => {
+  // Handle payment method selection — selection only, no payment starts.
+  // The inline sum recalculates against the method's own rate.
+  const handlePaymentMethodSelect = (method: PaymentMethod) => {
     setSelectedPaymentMethod(method)
     setSelectedWaffoMethodIndex(null)
-    setPaymentLoading(method.type)
-
-    try {
-      // Validate minimum topup
-      const minTopup = getMinTopupAmount(topupInfo)
-      if (topupAmount < minTopup) {
-        return
-      }
-
-      // Calculate payment amount and show confirmation dialog
-      await calculatePaymentAmount(topupAmount, method.type)
-      setConfirmDialogOpen(true)
-    } finally {
-      setPaymentLoading(null)
-    }
+    calculatePaymentAmount(topupAmount, method.type)
   }
 
-  // Handle payment confirmation
-  const handlePaymentConfirm = async () => {
+  const handleWaffoMethodSelect = (method: WaffoPayMethod, index: number) => {
+    setSelectedPaymentMethod({
+      name: method.name,
+      type: PAYMENT_TYPES.WAFFO,
+      icon: method.icon,
+    })
+    setSelectedWaffoMethodIndex(index)
+    calculatePaymentAmount(topupAmount, PAYMENT_TYPES.WAFFO)
+  }
+
+  // The one conversion action: dispatch the selected payment directly.
+  // The sum row already shows what the method will charge, so no confirm
+  // dialog stands between the button and the provider redirect.
+  const handlePay = async () => {
     if (!selectedPaymentMethod) return
+
+    const minTopup = getMinTopupAmount(topupInfo)
+    if (topupAmount < minTopup) return
+
+    // Re-check the method's own minimum: it may have been valid when
+    // selected and gone stale after a custom amount edit.
+    let methodMin = minTopup
+    if (isWaffoPayment(selectedPaymentMethod.type)) {
+      methodMin = Math.max(topupInfo?.waffo_min_topup || 0, minTopup)
+    } else {
+      const entry = topupInfo?.pay_methods?.find(
+        (method) => method.type === selectedPaymentMethod.type
+      )
+      if (entry) {
+        methodMin = Math.max(entry.min_topup || 0, minTopup)
+      }
+    }
+    if (topupAmount < methodMin) return
 
     const success = await dispatchSelectedPayment(
       selectedPaymentMethod,
@@ -209,7 +247,6 @@ export function Wallet(props: WalletProps) {
     )
 
     if (success) {
-      setConfirmDialogOpen(false)
       await fetchUser()
     }
   }
@@ -252,32 +289,6 @@ export function Wallet(props: WalletProps) {
     }
   }
 
-  const handleWaffoMethodSelect = async (
-    method: WaffoPayMethod,
-    index: number
-  ) => {
-    const loadingKey = `waffo-${index}`
-    setSelectedPaymentMethod({
-      name: method.name,
-      type: PAYMENT_TYPES.WAFFO,
-      icon: method.icon,
-    })
-    setSelectedWaffoMethodIndex(index)
-    setPaymentLoading(loadingKey)
-
-    try {
-      await calculatePaymentAmount(topupAmount, PAYMENT_TYPES.WAFFO)
-      setConfirmDialogOpen(true)
-    } finally {
-      setPaymentLoading(null)
-    }
-  }
-
-  // Get discount rate for current topup amount
-  const getDiscountRate = useCallback(() => {
-    return topupInfo?.discount?.[topupAmount] || DEFAULT_DISCOUNT_RATE
-  }, [topupInfo, topupAmount])
-
   const handleSubscriptionAvailabilityChange = useCallback(
     (available: boolean) => {
       setShowSubscriptionPanel(available)
@@ -312,8 +323,12 @@ export function Wallet(props: WalletProps) {
                   onTopupAmountChange={handleTopupAmountChange}
                   paymentAmount={paymentAmount}
                   calculating={calculating}
+                  selectedPaymentMethod={selectedPaymentMethod}
+                  selectedWaffoMethodIndex={selectedWaffoMethodIndex}
                   onPaymentMethodSelect={handlePaymentMethodSelect}
-                  paymentLoading={paymentLoading}
+                  onWaffoMethodSelect={handleWaffoMethodSelect}
+                  onPay={() => void handlePay()}
+                  paying={processing || waffoProcessing || pancakeProcessing}
                   redemptionCode={redemptionCode}
                   onRedemptionCodeChange={setRedemptionCode}
                   onRedeem={handleRedeem}
@@ -329,7 +344,6 @@ export function Wallet(props: WalletProps) {
                   enableWaffoTopup={topupInfo?.enable_waffo_topup}
                   waffoPayMethods={topupInfo?.waffo_pay_methods}
                   waffoMinTopup={topupInfo?.waffo_min_topup}
-                  onWaffoMethodSelect={handleWaffoMethodSelect}
                   enableWaffoPancakeTopup={
                     topupInfo?.enable_waffo_pancake_topup
                   }
@@ -360,19 +374,6 @@ export function Wallet(props: WalletProps) {
           </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>
-
-      <PaymentConfirmDialog
-        open={confirmDialogOpen}
-        onOpenChange={setConfirmDialogOpen}
-        onConfirm={handlePaymentConfirm}
-        topupAmount={topupAmount}
-        paymentAmount={paymentAmount}
-        paymentMethod={selectedPaymentMethod}
-        calculating={calculating}
-        processing={processing || waffoProcessing || pancakeProcessing}
-        discountRate={getDiscountRate()}
-        usdExchangeRate={effectiveUsdExchangeRate}
-      />
 
       <TransferDialog
         open={transferDialogOpen}

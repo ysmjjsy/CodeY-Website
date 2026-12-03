@@ -286,7 +286,7 @@ export function SubscriptionPurchaseDialog(props: Props) {
           <Separator />
           <div className='flex items-center justify-between'>
             <span className='text-sm font-medium'>{t('Amount Due')}</span>
-            <span className='text-primary text-lg font-bold'>${price}</span>
+            <span className='text-lg font-bold'>${price}</span>
           </div>
         </div>
 
@@ -383,9 +383,13 @@ export function SubscriptionPurchaseDialog(props: Props) {
                   disabled={limitReached}
                   className='flex-1'
                 />
+                {/* The purchase dialog's one conversion red: the only
+                    primary dispatch button in the dialog. The provider-method
+                    buttons above deliberately stay quiet outline. */}
                 <Button
                   onClick={handlePayEpay}
                   disabled={paying || !selectedEpayMethod || limitReached}
+                  className='cg-btn-brand'
                 >
                   {t('Pay')}
                 </Button>

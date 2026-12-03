@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LanguageSwitcher } from '@/components/language-switcher'
@@ -34,7 +34,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AuthDialogs } from '@/features/auth/components/auth-dialogs'
-import { useMediaQuery } from '@/hooks/use-media-query'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
@@ -63,6 +62,16 @@ export interface PublicHeaderProps {
   className?: string
 }
 
+/**
+ * Public site header — one shell, three endpoints.
+ *
+ * Desktop (≥1024px): the primary navigation floats as a centered glass
+ * capsule; brand on the left, utilities and auth on the right.
+ * Tablet keeps the capsule; mobile (<768px) collapses it into the
+ * menu-morph button whose glass dropdown carries the same links — the
+ * menu-morph pattern from the design spec replaces the old full-screen
+ * overlay.
+ */
 export function PublicHeader(props: PublicHeaderProps) {
   const {
     navLinks = defaultTopNavLinks,
@@ -76,10 +85,8 @@ export function PublicHeader(props: PublicHeaderProps) {
   } = props
 
   const { t } = useTranslation()
-  const [scrolled, setScrolled] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const isDesktop = useMediaQuery('(min-width: 1024px)')
   const openAuthDialog = useAuthDialogStore((state) => state.openAuthDialog)
   // The user, not the whole store: selecting `auth` returns a fresh object on
   // every write, so the header would miss a sign-in that happens after mount.
@@ -94,6 +101,7 @@ export function PublicHeader(props: PublicHeaderProps) {
   const notifications = useNotifications()
   const routerState = useRouterState()
   const pathname = routerState.location.pathname
+  const morphRef = useRef<HTMLDivElement>(null)
 
   const isAuthenticated = !!user
   const displaySiteName = customSiteName || systemName
@@ -113,7 +121,7 @@ export function PublicHeader(props: PublicHeaderProps) {
   let authContent = (
     <Button
       size='sm'
-      className='h-8 rounded-lg px-3.5 text-xs font-semibold'
+      className='h-8 px-3.5 text-xs font-semibold'
       onClick={() => openAuthDialog('sign-in')}
     >
       {t('Sign in')}
@@ -126,7 +134,6 @@ export function PublicHeader(props: PublicHeaderProps) {
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 8)
       const scrollable =
         document.documentElement.scrollHeight - window.innerHeight
       setScrollProgress(
@@ -138,27 +145,32 @@ export function PublicHeader(props: PublicHeaderProps) {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  useEffect(() => {
-    document.body.style.overflow = mobileOpen ? 'hidden' : ''
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [mobileOpen])
-
+  // menu-morph open state: close on Escape, outside press, and navigation.
   useEffect(() => {
     if (!mobileOpen) return
-    if (isDesktop) {
-      setMobileOpen(false)
-      return
-    }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape') setMobileOpen(false)
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        morphRef.current &&
+        event.target instanceof Node &&
+        !morphRef.current.contains(event.target)
+      ) {
         setMobileOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isDesktop, mobileOpen])
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [mobileOpen])
+
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [pathname])
 
   // A menu entry is current when the page sits under any of its children.
   const isCurrent = useCallback(
@@ -201,306 +213,282 @@ export function PublicHeader(props: PublicHeaderProps) {
     [openAuthDialog]
   )
 
-  const linkClassName = (current: boolean, disabled?: boolean) =>
-    cn(
-      'relative inline-flex h-8 min-w-0 items-center gap-1 truncate rounded-sm px-2.5 text-[13px] font-medium transition-colors duration-150 after:origin-left after:transition-transform after:duration-200',
-      current
-        ? 'text-foreground bg-muted/70 after:bg-primary after:absolute after:inset-x-2.5 after:-bottom-[13px] after:h-0.5'
-        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
-      disabled && 'pointer-events-none opacity-50'
-    )
+  const capsuleLinks = (
+    <>
+      {links.map((link) => {
+        const current = isCurrent(link)
+        if (link.children) {
+          return (
+            <DropdownMenu key={link.title}>
+              <DropdownMenuTrigger
+                className='cg-pn-link'
+                data-current={current || undefined}
+                aria-label={link.title}
+              >
+                {link.title}
+                <ChevronDown className='size-3.5' aria-hidden='true' />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='start' className='w-72 p-1.5'>
+                {link.children.map((child) => (
+                  <DropdownMenuItem
+                    key={child.href}
+                    className='items-start gap-3 p-2.5'
+                    render={<Link to={child.href} />}
+                  >
+                    <span
+                      aria-hidden='true'
+                      className={cn(
+                        'mt-1.5 size-1.5 shrink-0 rounded-full',
+                        child.accent ? 'bg-brand-accent' : 'bg-primary'
+                      )}
+                    />
+                    <span className='flex min-w-0 flex-col gap-0.5'>
+                      <span className='text-sm font-medium'>{child.title}</span>
+                      {child.description && (
+                        <span className='text-muted-foreground text-xs leading-relaxed'>
+                          {child.description}
+                        </span>
+                      )}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )
+        }
+        if (link.external) {
+          return (
+            <a
+              key={`${link.title}:${link.href}`}
+              href={link.href}
+              title={link.title}
+              target='_blank'
+              rel='noopener noreferrer'
+              data-disabled={link.disabled || undefined}
+              tabIndex={link.disabled ? -1 : undefined}
+              onClick={(event) => handleNavLinkClick(event, link)}
+              className='cg-pn-link'
+            >
+              {link.title}
+            </a>
+          )
+        }
+        return (
+          <Link
+            key={`${link.title}:${link.href}`}
+            to={link.href}
+            title={link.title}
+            disabled={link.disabled}
+            aria-current={current ? 'page' : undefined}
+            onClick={(event) => handleNavLinkClick(event, link)}
+            className='cg-pn-link'
+          >
+            {link.title}
+          </Link>
+        )
+      })}
+    </>
+  )
+
+  const morphItems = (
+    <>
+      {links.map((link) => {
+        const current = isCurrent(link)
+        if (link.children) {
+          return (
+            <div key={link.title}>
+              <div className='cg-mm-group-label'>{link.title}</div>
+              {link.children.map((child) => (
+                <Link
+                  key={child.href}
+                  to={child.href}
+                  className='cg-mm-item'
+                  aria-current={
+                    pathname === child.href ||
+                    pathname.startsWith(`${child.href}/`)
+                      ? 'page'
+                      : undefined
+                  }
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <span className='dot' aria-hidden='true' />
+                  {child.title}
+                </Link>
+              ))}
+            </div>
+          )
+        }
+        if (link.external) {
+          return (
+            <a
+              key={`${link.title}:${link.href}`}
+              href={link.href}
+              target='_blank'
+              rel='noopener noreferrer'
+              data-disabled={link.disabled || undefined}
+              tabIndex={link.disabled ? -1 : undefined}
+              onClick={(event) => handleNavLinkClick(event, link, true)}
+              className='cg-mm-item'
+            >
+              <span className='dot' aria-hidden='true' />
+              {link.title}
+            </a>
+          )
+        }
+        return (
+          <Link
+            key={`${link.title}:${link.href}`}
+            to={link.href}
+            disabled={link.disabled}
+            aria-current={current ? 'page' : undefined}
+            onClick={(event) => handleNavLinkClick(event, link, true)}
+            className='cg-mm-item'
+          >
+            <span className='dot' aria-hidden='true' />
+            {link.title}
+          </Link>
+        )
+      })}
+      {showAuthButtons && !isAuthenticated && !loading && (
+        <button
+          type='button'
+          className='cg-mm-item'
+          onClick={() => {
+            setMobileOpen(false)
+            openAuthDialog('sign-in')
+          }}
+        >
+          <span className='dot' aria-hidden='true' />
+          {t('Sign in')}
+        </button>
+      )}
+    </>
+  )
 
   return (
     <>
-      <header className='fixed inset-x-0 top-0 z-50'>
+      <header
+        data-slot='public-topbar'
+        className='cg-topbar fixed inset-x-0 top-0 z-50'
+      >
+        {/* Reading progress. Two pixels of brand red, drawn as the page
+            scrolls, so the bar never has to move to show where you are. */}
         <div
-          className={cn(
-            'border-b transition-[background-color,border-color,backdrop-filter] duration-200',
-            scrolled
-              ? 'border-border/80 bg-background/85 backdrop-blur-xl'
-              : 'border-transparent bg-transparent'
-          )}
-        >
-          {/* Reading progress. Two pixels of brand red, drawn as the page
-              scrolls, so the bar never has to move to show where you are. */}
-          <div
-            aria-hidden='true'
-            className='bg-primary absolute inset-x-0 top-0 h-0.5 origin-left'
-            style={{ transform: `scaleX(${scrollProgress})` }}
-          />
-          <nav className='mx-auto flex h-14 max-w-[1440px] items-center gap-2 px-4 sm:px-6 lg:px-10'>
-            {/* Logo */}
-            <div className='@container/system-brand flex min-w-0 items-center gap-1 lg:min-w-36'>
-              <Link
-                to={homeUrl}
-                className='group flex min-w-0 items-center gap-2.5'
+          aria-hidden='true'
+          className='bg-primary absolute inset-x-0 top-0 h-0.5 origin-left'
+          style={{ transform: `scaleX(${scrollProgress})` }}
+        />
+
+        {/* Centered glass capsule nav — desktop and tablet */}
+        {links.length > 0 && (
+          <nav className='cg-pubnav-wrap' aria-label={t('Site navigation')}>
+            <div className='cg-pubnav'>{capsuleLinks}</div>
+          </nav>
+        )}
+
+        <div className='relative mx-auto flex h-full max-w-[1440px] items-center gap-2 px-3 sm:px-6 lg:px-10'>
+          {/* Brand */}
+          <div className='flex min-w-0 items-center gap-1'>
+            <Link
+              to={homeUrl}
+              className='group flex min-w-0 items-center gap-2.5'
+            >
+              <div className='flex size-7 shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105'>
+                {logoContent}
+              </div>
+              <span
+                className='max-w-48 truncate text-sm font-semibold tracking-tight'
+                title={displaySiteName}
               >
-                <div className='flex size-7 shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105'>
-                  {logoContent}
-                </div>
-                <span
-                  className='max-w-48 truncate text-sm font-semibold tracking-tight'
-                  title={displaySiteName}
-                >
-                  {loading ? (
-                    <Skeleton className='h-4 w-16' />
-                  ) : (
-                    displaySiteName
-                  )}
-                </span>
-              </Link>
-            </div>
+                {loading ? <Skeleton className='h-4 w-16' /> : displaySiteName}
+              </span>
+            </Link>
+          </div>
 
-            {/* Desktop nav */}
-            <div className='hidden min-w-0 items-center gap-0.5 lg:flex'>
-              {links.map((link) => {
-                const current = isCurrent(link)
-                if (link.children) {
-                  return (
-                    <DropdownMenu key={link.title}>
-                      <DropdownMenuTrigger
-                        className={linkClassName(current)}
-                        aria-label={t(link.title)}
-                      >
-                        {t(link.title)}
-                        <ChevronDown className='size-3.5' aria-hidden='true' />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align='start' className='w-72 p-1.5'>
-                        {link.children.map((child) => (
-                          <DropdownMenuItem
-                            key={child.href}
-                            className='items-start gap-3 p-2.5'
-                            render={<Link to={child.href} />}
-                          >
-                            <span
-                              aria-hidden='true'
-                              className={cn(
-                                'mt-1.5 size-1.5 shrink-0 rounded-full',
-                                child.accent ? 'bg-brand-accent' : 'bg-primary'
-                              )}
-                            />
-                            <span className='flex min-w-0 flex-col gap-0.5'>
-                              <span className='text-sm font-medium'>
-                                {child.title}
-                              </span>
-                              {child.description && (
-                                <span className='text-muted-foreground text-xs leading-relaxed'>
-                                  {child.description}
-                                </span>
-                              )}
-                            </span>
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )
-                }
-                if (link.external) {
-                  return (
-                    <a
-                      key={`${link.title}:${link.href}`}
-                      href={link.href}
-                      title={t(link.title)}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      aria-disabled={link.disabled}
-                      tabIndex={link.disabled ? -1 : undefined}
-                      onClick={(event) => handleNavLinkClick(event, link)}
-                      className={linkClassName(false, link.disabled)}
-                    >
-                      {t(link.title)}
-                    </a>
-                  )
-                }
-                return (
-                  <Link
-                    key={`${link.title}:${link.href}`}
-                    to={link.href}
-                    title={t(link.title)}
-                    disabled={link.disabled}
-                    onClick={(event) => handleNavLinkClick(event, link)}
-                    className={linkClassName(current, link.disabled)}
-                  >
-                    {t(link.title)}
-                  </Link>
-                )
-              })}
-            </div>
+          {/* Spacer — pushes the right cluster to the content edge */}
+          <div className='flex-1' />
 
-            {/* Spacer — pushes the right cluster to the content edge */}
-            <div className='flex-1' />
+          {/* Desktop right cluster */}
+          <div className='hidden min-w-0 items-center gap-0.5 md:flex'>
+            {showLanguageSwitcher && <LanguageSwitcher />}
+            {showThemeSwitch && <ThemeSwitch />}
+            {showNotifications && (
+              <NotificationPopover
+                open={notifications.popoverOpen}
+                onOpenChange={notifications.setPopoverOpen}
+                unreadCount={notifications.unreadCount}
+                activeTab={notifications.activeTab}
+                onTabChange={notifications.setActiveTab}
+                notice={notifications.notice}
+                announcements={notifications.announcements}
+                loading={notifications.loading}
+              />
+            )}
 
-            {/* Desktop right cluster */}
-            <div className='hidden min-w-0 items-center gap-0.5 lg:flex'>
-              {(showLanguageSwitcher ||
-                showThemeSwitch ||
-                showNotifications) && <div className='w-2' />}
+            {showAuthButtons && (
+              <>
+                <div aria-hidden='true' className='bg-border mx-2 h-4 w-px' />
+                <div className='flex items-center gap-2.5'>{authContent}</div>
+              </>
+            )}
+          </div>
 
-              {showLanguageSwitcher && <LanguageSwitcher />}
-              {showThemeSwitch && <ThemeSwitch />}
-              {showNotifications && (
-                <NotificationPopover
-                  open={notifications.popoverOpen}
-                  onOpenChange={notifications.setPopoverOpen}
-                  unreadCount={notifications.unreadCount}
-                  activeTab={notifications.activeTab}
-                  onTabChange={notifications.setActiveTab}
-                  notice={notifications.notice}
-                  announcements={notifications.announcements}
-                  loading={notifications.loading}
-                />
-              )}
-
-              {showAuthButtons && (
-                <>
-                  <div aria-hidden='true' className='bg-border mx-2 h-4 w-px' />
-                  <div className='flex items-center gap-2.5'>{authContent}</div>
-                </>
-              )}
-            </div>
-
-            {/* Mobile: compact actions + hamburger */}
-            <div className='flex shrink-0 items-center gap-2 lg:hidden'>
-              {showThemeSwitch && <ThemeSwitch />}
-              {showAuthButtons && !loading && isAuthenticated && (
-                <ProfileDropdown />
-              )}
-              <Button
+          {/* Mobile: compact actions + menu-morph */}
+          <div className='flex shrink-0 items-center gap-2 md:hidden'>
+            {showThemeSwitch && <ThemeSwitch />}
+            {showAuthButtons && !loading && isAuthenticated && (
+              <ProfileDropdown />
+            )}
+            <div className='cg-mm-wrap' ref={morphRef}>
+              <button
                 type='button'
-                variant='ghost'
-                size='icon'
-                className='size-9'
+                className='cg-mm-btn'
                 onClick={() => setMobileOpen((v) => !v)}
                 aria-label={t('Toggle navigation menu')}
                 aria-expanded={mobileOpen}
                 aria-controls='public-mobile-menu'
               >
-                <div className='relative size-4'>
-                  <span
-                    className={cn(
-                      'absolute inset-x-0 block h-[1.5px] origin-center rounded-full bg-current transition-all duration-300',
-                      mobileOpen ? 'top-[7px] rotate-45' : 'top-[3px]'
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'absolute inset-x-0 top-[7px] block h-[1.5px] rounded-full bg-current transition-all duration-300',
-                      mobileOpen ? 'scale-x-0 opacity-0' : 'opacity-100'
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'absolute inset-x-0 block h-[1.5px] origin-center rounded-full bg-current transition-all duration-300',
-                      mobileOpen ? 'top-[7px] -rotate-45' : 'top-[11px]'
-                    )}
-                  />
-                </div>
-              </Button>
-            </div>
-          </nav>
-        </div>
-      </header>
-
-      {/* Mobile full-screen overlay */}
-      <div
-        id='public-mobile-menu'
-        data-slot='public-mobile-menu'
-        aria-hidden={!mobileOpen}
-        inert={!mobileOpen}
-        className={cn(
-          'bg-background fixed inset-0 z-40 transition-opacity duration-200 ease-out lg:pointer-events-none lg:hidden',
-          mobileOpen
-            ? 'pointer-events-auto opacity-100'
-            : 'pointer-events-none opacity-0'
-        )}
-      >
-        <div className='flex h-full flex-col justify-between px-8 pt-20 pb-10'>
-          <nav className='flex flex-col gap-1'>
-            {links.map((link) => {
-              const current = isCurrent(link)
-              const mobileItemClassName = cn(
-                'flex items-center gap-3 py-3 text-base font-medium tracking-tight',
-                current ? 'text-foreground' : 'text-muted-foreground',
-                link.disabled && 'pointer-events-none opacity-50'
-              )
-              if (link.children) {
-                return (
-                  <div key={link.title} className='flex flex-col'>
-                    <span className='text-muted-foreground py-3 text-xs font-medium'>
-                      {t(link.title)}
-                    </span>
-                    {link.children.map((child) => (
-                      <Link
-                        key={child.href}
-                        to={child.href}
-                        onClick={() => setMobileOpen(false)}
-                        className='flex flex-col gap-0.5 py-2 pl-1'
-                      >
-                        <span className='flex items-center gap-2 text-base font-medium'>
-                          <span
-                            aria-hidden='true'
-                            className={cn(
-                              'size-1.5 rounded-full',
-                              child.accent ? 'bg-brand-accent' : 'bg-primary'
-                            )}
-                          />
-                          {child.title}
-                        </span>
-                        {child.description && (
-                          <span className='text-muted-foreground pl-3.5 text-xs'>
-                            {child.description}
-                          </span>
-                        )}
-                      </Link>
-                    ))}
-                  </div>
-                )
-              }
-              if (link.external) {
-                return (
-                  <a
-                    key={`${link.title}:${link.href}`}
-                    href={link.href}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    aria-disabled={link.disabled}
-                    tabIndex={link.disabled ? -1 : undefined}
-                    onClick={(event) => handleNavLinkClick(event, link, true)}
-                    className={mobileItemClassName}
-                  >
-                    {t(link.title)}
-                  </a>
-                )
-              }
-              return (
-                <Link
-                  key={`${link.title}:${link.href}`}
-                  to={link.href}
-                  disabled={link.disabled}
-                  onClick={(event) => handleNavLinkClick(event, link, true)}
-                  className={mobileItemClassName}
+                <svg
+                  className='cg-mm-icon'
+                  viewBox='0 0 18 18'
+                  aria-hidden='true'
                 >
-                  {t(link.title)}
-                </Link>
-              )
-            })}
-          </nav>
-
-          <div className='flex flex-col gap-3'>
-            {showAuthButtons && !isAuthenticated && (
-              <Button
-                onClick={() => {
-                  setMobileOpen(false)
-                  openAuthDialog('sign-in')
-                }}
-                className='bg-foreground text-background hover:bg-foreground/90 h-10 w-full'
-              >
-                {t('Sign in')}
-              </Button>
-            )}
+                  <line
+                    className='cg-mm-line top'
+                    x1='2'
+                    y1='4'
+                    x2='16'
+                    y2='4'
+                  />
+                  <line
+                    className='cg-mm-line mid'
+                    x1='2'
+                    y1='9'
+                    x2='16'
+                    y2='9'
+                  />
+                  <line
+                    className='cg-mm-line bot'
+                    x1='2'
+                    y1='14'
+                    x2='16'
+                    y2='14'
+                  />
+                </svg>
+              </button>
+              {mobileOpen && (
+                <div
+                  id='public-mobile-menu'
+                  data-slot='public-mobile-menu'
+                  className='cg-mm-menu'
+                >
+                  {morphItems}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </header>
 
       <AuthDialogs />
     </>

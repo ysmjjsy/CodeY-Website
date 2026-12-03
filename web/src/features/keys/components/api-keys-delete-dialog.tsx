@@ -13,23 +13,13 @@ GNU Affero General Public License for more details.
 
 You should have received a copy of the GNU Affero General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
-
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import { deleteApiKey } from '../api'
@@ -42,7 +32,7 @@ export function ApiKeysDeleteDialog() {
   const [isDeleting, setIsDeleting] = useState(false)
 
   const handleDelete = async () => {
-    if (!currentRow) return
+    if (!currentRow || isDeleting) return
 
     setIsDeleting(true)
     try {
@@ -62,32 +52,23 @@ export function ApiKeysDeleteDialog() {
   }
 
   return (
-    <AlertDialog
+    <ConfirmDialog
+      destructive
       open={open === 'delete'}
-      onOpenChange={(open) => !open && setOpen(null)}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('Are you sure?')}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t('This will permanently delete API key')}{' '}
-            <span className='font-semibold'>{currentRow?.name}</span>
-            {t('. This action cannot be undone.')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>
-            {t('Cancel')}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            onClick={handleDelete}
-            disabled={isDeleting}
-            variant='destructive'
-          >
-            {isDeleting ? t('Deleting...') : t('Delete')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      onOpenChange={(next) => !next && !isDeleting && setOpen(null)}
+      handleConfirm={handleDelete}
+      isLoading={isDeleting}
+      className='max-w-md'
+      title={t('Delete API key?')}
+      desc={
+        <>
+          {t('You are about to delete API key')}{' '}
+          <span className='font-semibold'>{currentRow?.name}</span>
+          {'. '}
+          {t('This action cannot be undone.')}
+        </>
+      }
+      confirmText={isDeleting ? t('Deleting...') : t('Delete')}
+    />
   )
 }
