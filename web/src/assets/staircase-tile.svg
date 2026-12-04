@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Pixel-staircase wave tile distilled from the CodeGuys mark:
+       five steps down, three back up — every vertical transition is
+       exactly one 15-unit step, so the tile boundary is indistinguishable
+       from any other step and the wave tiles seamlessly in x. Filled
+       black; callers use it as a mask where only luminance matters. -->
+  <path fill="#000" d="M0 90 h15 v-15 h15 v-15 h15 v-15 h15 v-15 h15 v15 h15 v15 h15 v15 h15 v45 h-120 z"/>
+</svg>

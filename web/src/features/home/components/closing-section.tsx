@@ -22,20 +22,40 @@ For commercial licensing, please contact support@quantumnous.com
  * (same precedent as cg-btn-ink in production) — the page's one buyer
  * conversion red goes to the market entry, and even here the market
  * button is outline because the hero already spent the red.
+ *
+ * Entrance ruling (the page's one drama quota): on first scroll-into-view
+ * an ink circle expands from the section's center and the whole block
+ * inverts — the closing is the conversion moment, so it is the one place
+ * the editorial restraint lifts. Reduced motion renders the inverted
+ * final state immediately; the reveal never gates the buttons.
  */
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
+import { useReducedMotion } from 'motion/react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { useInViewOnce } from '@/hooks/use-in-view-once'
+import { cn } from '@/lib/utils'
 import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 
 export function ClosingSection(props: { isAuthenticated: boolean }) {
   const { t } = useTranslation()
   const openAuthDialog = useAuthDialogStore((state) => state.openAuthDialog)
+  const reducedMotion = useReducedMotion() === true
+  const ref = useRef<HTMLElement>(null)
+  const inView = useInViewOnce(ref, '-20% 0px -20% 0px')
+  /* The ink state is the destination, not the animation: reduced motion
+     starts there, everyone else arrives once and stays. */
+  const inked = reducedMotion || inView
 
   return (
-    <section className='hl-closing' aria-labelledby='landing-closing'>
+    <section
+      ref={ref}
+      className={cn('hl-closing', inked && 'inked')}
+      aria-labelledby='landing-closing'
+    >
       <p className='cg-pub-kicker cg-pub-kicker-quiet'>
         {t('CodeGuys model access and trading platform')}
       </p>
@@ -55,7 +75,10 @@ export function ClosingSection(props: { isAuthenticated: boolean }) {
         </Button>
         {props.isAuthenticated ? (
           <Button
-            className='cg-btn-ink'
+            className={cn(
+              'hl-closing-publish',
+              inked ? 'cg-btn-ink-inverse' : 'cg-btn-ink'
+            )}
             size='lg'
             render={<Link to='/my-channels' />}
           >
@@ -63,7 +86,10 @@ export function ClosingSection(props: { isAuthenticated: boolean }) {
           </Button>
         ) : (
           <Button
-            className='cg-btn-ink'
+            className={cn(
+              'hl-closing-publish',
+              inked ? 'cg-btn-ink-inverse' : 'cg-btn-ink'
+            )}
             size='lg'
             onClick={() => openAuthDialog('sign-up', '/my-channels')}
           >

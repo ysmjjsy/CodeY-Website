@@ -228,3 +228,74 @@ CodeY-Website 所有界面共用的一套设计语言：视觉方向、设计 to
 **验收方式与结果**：门禁全绿——`bun check -b` 1615 文件零类型错误；`bun run test` **3127/3127 全过**（新增 12 例回归：status-badge-truncation 2、filter-chips 3、user-avatar 2、summary-tones 2、toggle-group 2、form-control-slot 1，加 section-whitespace 3 CSS 契约）；`bun run lint` 零 error；`format:check` / `i18n:sync` / `design:check` / `build` 全过。**浏览器实证**（CDP 驱动 headless Chrome，明暗双态）：keys 页进度条 `rgb(95,203,115)` 绿色语义生效、状态徽章全词、头像中性灰；定价芯片 aria-hidden/opacity 1/分节「供应商」/分段胶囊 999px；概览热力图 lv4 cyan、火花线 朱朱青 无靛；设置输入 quiet-fill；主页节距 96px；零控制台错误。五页浅色截图人工复核（final-keys/pricing/dashboard/settings/home.png）。
 
 偏离与边界：审计范围是桌面浅色静态 pass——深色、移动、交互态、空/错/载态未审计；playground 与 market 空态重设计按裁决缓议（独立设计项目）；非 keys 表的状态徽章未批量加 truncate=false（裁决范围外，视觉风险自担）；验证在 headless Chrome 进行，未跑 Safari/Firefox/真实设备。未提交 git——全部改动留在工作区。
+
+### 主页动效编排 v1 · 2026-12-04
+
+用户点名的九项官网效果经设计分析后全量落地（先设计讨论、用户拍板「按推荐方案」）。设计核心:**九效果不是九个并列功能,按争夺的资源分四组编排**——进场序列(开场/渐显/遮罩)、滚动编排(视差/横滚/叙事)、常驻框架(吸顶/悬停)、持续氛围(跑马灯);滚动驱动权配给制,同屏动画 ≤2 组,持续运动源只有跑马灯一个,全部按石英令牌(220-420ms、enter 曲线)调音。逐项落地与裁决:
+
+1. **开场动画 = hero 阶梯进场**(否决全屏 splash——回头客不该每次被拦):kicker 0 → 标题两行遮罩揭幕 70/150(overflow 裁剪框+内部升起) → lead 230 → 双钮 310 → 邀请行 380 → 统计带 460 → 场景 300ms 错峰;交换场景 SMIL 包流新增 `packetDelayMs` 延迟挂载(首演不藏在进场底下)。
+2. **吸顶导航 = 冷凝不隐藏**(否决自动隐藏——目录型产品,滚动意图是阅读):滚过 120px 胶囊 44→38px、发线加深+弥散影;52px 栏体不动(命中面纪律),transition 合并进 `.cg-pubnav` 基座规则。
+3. **滚动渐显 = 通用 `Reveal` 组件**:`useInViewOnce` 自实现(margin -15%、once、无 IO 环境视为已在视口)——**七节标题/控件/内容分组阶梯 60-120ms**;once 语义实证:快进跳过的内容留在 0,真看才显;交互物渐显是位置式,控件永不卸载。步进器四步按序 50ms 级联。
+4. **悬停菜单 = Base UI 原生 openOnHover**:150ms 驻留开/200ms 宽限关,点击/键盘/触屏语义零改动(悬浮是纯增量)——手写 hover 意图层半途放弃,primitive 自带契约更完整。
+5. **跑马灯 = vendor 名录带**:内容裁决唯一诚实选项是真实供应方名录(假回执流违反零演示纪律);按模型数排序与市场 chips 同规,36s 线性循环、双份轨道无缝、悬停/聚焦即停(WCAG 2.2.2)、边缘渐隐遮罩;**<8 条退化为静态居中行**(循环填空是破绽不是氛围);读屏只读 sr-only 摘要一份。
+6. **微视差**(否决多层剧场):hero 场景列 500px 滚动滞后 30px、公共氛围辉光 0.2 速率漂移——只动氛围层与场景件,内容永不脱离阅读框;触屏/reduced-motion 全关。
+7. **横向滚动 → 否决滚动劫持**,并入滚动叙事块(见 9);原生吸附滑轨留作后续市场精选轨的候选形态。
+8. **遮罩展开**:标题行 overflow 揭幕(开场)+ 收尾节墨圆 `clip-path: circle(0→120%)` 600ms——**全页唯一戏剧性配额花在转化时刻**;整节反色,发布钮翻转 `cg-btn-ink-inverse`(新增 quartz 变体)。
+9. **滚动叙事 = 网关板块单块钉住**(否决全页叙事——市场节是工具不是故事):桌面 280svh 行程 + 原生 `position:sticky` 吸顶(不是 JS 劫持),三条输入路径按阅读序 0.04-0.52 区间依次 `pathLength` 绘出、账本输出 0.56-0.86 收尾——顺序即故事;移动/reduced-motion 渲染静态全绘板块,零钉住零叙事税。`useScroll` 与绘制变换收进仅叙事态挂载的 `NarrativePin`(reduced 环境下 ref 水合竞态实证教训)。
+
+**验收方式与结果**:门禁全绿——`bun check -b` 1622 文件零类型错误;`bun run test` 全量过(新增 21 例回归:reveal 2、vendor-marquee 5、gateway-plate 2、public-header 冷凝/点击 2、home-motion-contracts 10 CSS 契约);lint 零 error;format/i18n:sync(新键『Model providers on sale』七语言)/design:check/build 全过。**浏览器实证**(CDP 驱动 headless Chrome,fixture 注入 9 vendor/18 模型,明暗双态+移动 390):**17/17 探针**——hero 进场终态 opacity/transform 归位、遮罩行 2 条、包流延迟挂载 3 条、跑马灯双轨+动画+悬停暂停、悬浮菜单受信 pointermove 开合、顶部 44px/滚动 38px 冷凝、钉住 pinTop 0 + 输入满绘/输出渐进 0.17/末段满绘、渐显 before 0 after 1(once 语义)、墨圆 circle(120%) + h2 奶油色反转、桌面/移动零横向溢出零控制台错误、移动无钉住结构纯静态板块。截图 light-top/light-narrative/light-closing/dark-closing/dark-hero 人工复核。
+
+验收中发现并修复的缺陷(教训记录):
+
+1. **负 z-index 墨盘沉底——`z-index:-1` 没有父级层叠上下文就是隐形**:首版墨盘 circle(120%) 计算值全对但视觉零着墨——父无 stacking context 时伪元素沉到 body 不透明背景之下。修复:`.hl-closing` 加 `isolation: isolate`。教训:**负 z 层叠前先问父级有没有自己的层叠上下文;计算值全对 ≠ 像素着漆,截图复核不可替代**。
+2. **分层级联打败特异性——页面层覆写静默输给 utilities 层**:发布钮翻转规则写在 home-landing.css(@layer components),`cg-btn-ink` 基座在 quartz.css(@layer utilities)——(0,3,1) 输给 (0,1,2),层序优先于特异性。修复:新增 `cg-btn-ink-inverse` 变体入 quartz 同层、组件按 inked 条件切换类。教训:**跨层覆写是假动作——同层变体或显式层序才是答案**(继 :where 降特异之后第二条层叠战争定律)。
+3. **Reveal 无 IO 环境假隐藏**:jsdom 无 IntersectionObserver,inView 永续 false 时 initial={false} 把首帧钉在 opacity 0——降级反而比不降级更糟。修复:无 IO 环境与 reduced-motion 同路,直出纯 div。教训:**降级链每一环都要有自己的测试,不能只在 happy path 验证 happy path**。
+4. **useScroll ref 水合竞态**:reduced-motion 分支里 useScroll 初始化后组件卸载,motion 抛 "Target ref is defined but not hydrated" 未捕获异常。修复:scroll 钩子与变换收进仅叙事态挂载的子组件——**条件 hooks 的正确形态是条件挂载,不是注释里的警告**。
+5. **西里尔字符经工具调用传输层丢失**:i18n 俄语值两次写入为空格串——echo/heredoc 路径剥非 ASCII 不可控。修法:base64 编码写入 + 码点断言验证。教训:**非 ASCII 内容写文件必须走编码通道(base64)或 Write 工具,写完按码点验收**。
+6. **探针两犯作用域陷阱**:SVG path 计数收入 Check 图标(6 vs 4)、移动探针断言钉住结构存在而非缺席——断言选择器必须带类作用域,缺席态也是契约。教训重申:测试断言按语义 role/类作用域,不按文档序第一个匹配。
+
+偏离与边界:交换场景轮换保持 3800ms 定时器(hero 内钉住无意义,叙事块用网关图版代替——设计稿原话「交换场景改滚动驱动」按素材在场原则落位网关图版);fr/vi/ja 译文为机器初译未审校;「精选模型」原生横滑轨未做(裁决为后续候选,非本期范围);验证在 headless Chrome 进行,未跑 Safari/Firefox/真实设备;触屏 parallax 关闭按 pointer:coarse 探测,平板键鼠混合环境取 coarse。未提交 git——全部改动留在工作区。
+
+#### 网关图版视觉重设计 · 2026-12-04(同日,用户裁决「太丑,没有美感」后返工)
+
+首版图版是组织架构图式的失败:六个等权圆角胶囊 + 直线折线 + 9px 全大写标签——无层级、无品牌、无美感。重设计按 frontend-design 流程先定稿:**图版是仪器不是组织架构图,层级即故事**。
+
+- **叙事主角**:「/v1」端点是全图唯一实心墨块(88×48 圆角矩形,奶油反色文字,title 级 15px 字号)——供应商退成名字(10.5px 正体,Claude/OpenAI/DeepSeek 右对齐贴线),账本退成无框结构。暗色态自动反转为奶油块墨字(--accent/--on-accent 令牌自带)。
+- **流而非折线**:三条输入改三次贝塞尔汇入(直线只配组织架构图),笔触 text-1@24% 1.4px;**汇出流 2px 加重——并流后的流量物理上更重**。
+- **账本 = 无框线条堆**:四行圆头线长短不一(真账目就不整齐),**最新一行朱色——会计的红墨水,全图唯一朱砂配额**;先前帧里的芯片框全部拆除。
+- **叙事绘序修正**:账本说明文字并入 ledger 组的淡入——给尚未落笔的条目贴标签破坏绘序故事。
+- 朱点改 cx 207(贴墨块内缘),账本行距 10px 收紧,说明文字靠近行堆。
+
+**验收**:16/16 回归全绿(gateway-plate 新增层级行为断言:正体供应商名表列/唯一墨块/账本四行一朱;home-motion-contracts 新增三例 CSS 契约:墨块 --accent/--on-accent 反转、朱色仅属最新行、汇出 2px 重于输入 1.4px);`bun check -b` 零错;lint/format/i18n:sync(新键「Usage ledger」七语言,码点验收)/design:check 全过。浏览器实证:浅色钉住终态/中段绘序/暗色/移动静态四态截图人工复核,零横向溢出零控制台错误。陷阱记录:预览截图在 Reveal 渐显动画中途会拍到半透明态,**实证截图必须等进场动画沉降后截取,泛白伪影不能当设计缺陷修**。未提交 git。
+
+##### 钉住舞台化 · 2026-12-04(同日第二轮,用户裁决「背景太空,高度太高」)
+
+图版重设计后用户第二轮反馈:钉住期间板块只是白墙中央的小卡片——pin 100svh 视口 vs 板块 ~240px,上下全是死白;280svh 行程后半段是无内容死滚。三轮探索被否:巨版 logo 水印(透明度一低就像矩形补丁/污渍,logo 需要的是形而不是块)、放大卡片(1728 实证:板块变大只暴露内容撑不满)。**定案:拆卡、满幅、台阶纹**——pin 期间不再是「白墙上漂卡片」,整个视口就是场景:
+
+- **无卡舞台**:`.hl-plate` 卡片退场,叙事态改 `.hl-stage`——标题居顶作为场景说明,图版 92vw 满幅横贯(负 margin 抵消内容列内边距,pin 上 overflow:clip 兜住),三条溪流起点移到 x=0 从**画外**汇入(汇聚是作用于场景的力,不是卡片里的图)。静态态(移动/reduced)保留卡片与卡内起点,两套几何常量分离。
+- **台阶死线**:品牌像素阶梯提炼成周期波砖(五降三升,每跳整 15 单位,周期边界与内部跳跃不可分辨,横向无缝平铺)——`staircase-tile.svg` 经 mask-composite 叠上向渐隐,96px 高贴视口底,语义正是**账本在地上沉积**;随叙事进度 ±24px 慢速漂移。
+- **垂直节奏重算**:pin 钉死 `height: 100svh`(原 min-height 让 padding 把 pin 撑高 120px 变成死带);行程 280svh→200svh(后半程死滚消除);图版 margin-block:auto 在文案与死线间自由居中,任何视口高度下三段(标题/巨图/地面)呼吸均衡。
+- 1728×1117 大屏实证构图成立;暗色奶油节点为全场唯一亮物;移动 375 实证静态板块完好零溢出。
+
+**验收**:3154/3154 全量绿;新增三例舞台契约测试(满幅 bleed/pin 钉死 100svh/台阶纹渐变平铺合成)加原有三例图版层级契约;lint/typecheck/format/i18n/design:check 全过;明暗双态+移动截图人工复核,零控制台错误。新陷阱记录:**SVG width:100% 在无宽度中间包装里循环依赖**——svg 无内在宽度时 100% 解析失败回退 300px 默认宽,包装必须带定宽;**mask-composite 双层语法** webkit 用 source-in/标准用 intersect,两属性都要写;视口仿真在每次 location.reload 后可能被面板重置,大屏实证要在导航后重新设置。未提交 git。
+
+###### 类名碰撞事故与舞台收敛 · 2026-12-04(同日第三轮,用户实证「顶部和中间都坏了」)
+
+**事故**:叙事舞台命名 `.hl-stage` 撞上交换场景面板早已占用的同名类——双向污染:hero 场景面板被叠上 `min-height:100svh`+居中+padding,鼓成一个视口高的空灰盒,stats 统计带被挤出一屏之外(图1);叙事舞台自身也吃进面板样式。教训:**hl- 前缀防的是跨文件碰撞,同文件内两个组件同名才是漏网之鱼——新类命名前先 rg 全仓**。叙事舞台改名 `.hl-nstage`,事故修复(hero 429px/场景 367px/stats 紧随),并新增契约测试断言 `.hl-nstage` 区块内不得裸写 `.hl-stage {`。
+
+**收敛**:修复过程中尝试了满幅出血构图(图版绝对定位横跨视口),1728 实证二连败——svg 放大后与居中文案必然相撞、供应商标签被裁出画外。撤回:图版回到文档流、宽度 min(92vw,1500px)。**出血是错误乐器,舞台构图靠三个节拍成立:顶部题注、中央仪器、底部地线**。同时发现的布局真因:flex 子元素带负 margin 时自身宽度在 margin 内侧计算,出血在 flex 流里结构上不可能(撤回后无实际影响,存档备查)。
+
+最终验收:3158/3158 全量绿(+4 舞台契约),lint/typecheck/format/i18n/design:check 全过;1728 明暗双态 hero/钉住区/移动端截图复核,零控制台错误。未提交 git。
+
+###### 顶栏净空治理 · 2026-12-04(同日第四轮,用户裁决「导航栏和顶部区域没有间距」)
+
+**缺陷本质**:顶栏 fixed 悬浮必然压住下方内容,而净空从来没人负责——公开页长出了四种手工补偿:默认容器 pt-20、legal/model-details 页 pt-24/28、`.cg-pub` 系(home/market/rankings/subscriptions/catalog)**零补偿**(首内容直接压进栏底,移动端栏高 56px 时 h1 视觉藏在栏后 −16px)、about 页零补偿。实测签名:`/pricing` 移动端 `barBottom:56, h1Top:40`。
+
+**裁决:净空是外壳的责任,一次性在根部支付**。`.cg-public-shell` 类挂上 PublicLayout 两个分支,`padding-top: var(--app-header-height)` 一处付清;默认容器撤 pt-20、legal/model-details 撤 pt-24/28 改 pt-10/sm:pt-14(保持其原有视觉总高);锚点scroll-margin-top `calc(token + 8px)`——页内锚点不再被固定栏吃掉(hero「发布到 CodeGuys」#providers 实证落点栏下恰 8px)。hero 首屏框架的 52px 字面量改 token,移动端 56px 压缩第一次被正确计入。
+
+**连环三陷阱(全部实证,层叠战争第三定律)**:
+1. 移动端 token 覆盖原写在 shell.css 且作用域 `.codey-console/.codey-public`——**主页外壳按裁决不带 .codey-public,覆盖在唯一最需要它的页面上失效**。
+2. 移到 `:root` 后依然静默失效:shell.css 的规则在 `@layer utilities` 内,而 theme.css 的基础定义**无层**——无层规则永远胜过有层规则,与书写顺序无关(分层级联定律的推论:覆盖变量前先查基础定义在第几层)。
+3. 移进 theme.css 后仍然无效:两条无层同特异自定义属性按**源码顺序**决胜,覆盖写在前=全宽度死代码。终态:压缩覆盖必须无层、与基础定义同文件、且排在其后——三条缺一不可,契约测试逐条把守。
+
+**验收**:3164/3164 全量绿(+6 净空契约);lint/typecheck/format/i18n/design:check 全过;实证矩阵:1728 hero 文案栏下 190px/跑马灯折叠线露头 166px、375 移动端 kicker 栏下 64px、/pricing 移动端 h1 从 −16px(被压)到 +46px、/market 栏下 76px、#providers 锚点精确落栏下 8px。design:check 的 home-isolation 不变量以类序调整兼容(cg-public-shell 后置,'codey-public bg-background' 字面量保留)。未提交 git。

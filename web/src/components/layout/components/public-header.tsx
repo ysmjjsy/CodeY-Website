@@ -45,6 +45,14 @@ import { defaultTopNavLinks } from '../config/top-nav.config'
 import type { TopNavLink } from '../types'
 import { HeaderLogo } from './header-logo'
 
+/* Hover intent on capsule submenus: fine-pointer users open them by
+   resting 150ms and the menu lingers 200ms after the pointer leaves —
+   the diagonal-path grace. Base UI's openOnHover applies to mouse input
+   only, so click, keyboard, and touch behaviour is exactly as before:
+   hover is additive, never a replacement. */
+const HOVER_OPEN_MS = 150
+const HOVER_CLOSE_MS = 200
+
 export interface PublicHeaderProps {
   navLinks?: TopNavLink[]
   mobileLinks?: TopNavLink[]
@@ -86,6 +94,12 @@ export function PublicHeader(props: PublicHeaderProps) {
 
   const { t } = useTranslation()
   const [scrollProgress, setScrollProgress] = useState(0)
+  /* Condensed chrome: past 120px of scroll the bar densifies — stronger
+     glass, hairline shadow — so it stays legible over long light pages
+     without ever hiding. Hiding the nav on scroll-down was rejected: this
+     is a catalog product, the reader's scroll intent is reading, and the
+     reading-progress bar needs a permanent home anyway. */
+  const [condensed, setCondensed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const openAuthDialog = useAuthDialogStore((state) => state.openAuthDialog)
   // The user, not the whole store: selecting `auth` returns a fresh object on
@@ -139,6 +153,7 @@ export function PublicHeader(props: PublicHeaderProps) {
       setScrollProgress(
         scrollable > 0 ? Math.min(window.scrollY / scrollable, 1) : 0
       )
+      setCondensed(window.scrollY > 120)
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -224,6 +239,9 @@ export function PublicHeader(props: PublicHeaderProps) {
                 className='cg-pn-link'
                 data-current={current || undefined}
                 aria-label={link.title}
+                openOnHover
+                delay={HOVER_OPEN_MS}
+                closeDelay={HOVER_CLOSE_MS}
               >
                 {link.title}
                 <ChevronDown className='size-3.5' aria-hidden='true' />
@@ -369,7 +387,10 @@ export function PublicHeader(props: PublicHeaderProps) {
     <>
       <header
         data-slot='public-topbar'
-        className='cg-topbar fixed inset-x-0 top-0 z-50'
+        className={cn(
+          'cg-topbar fixed inset-x-0 top-0 z-50',
+          condensed && 'cg-topbar-condensed'
+        )}
       >
         {/* Reading progress. Two pixels of brand red, drawn as the page
             scrolls, so the bar never has to move to show where you are. */}

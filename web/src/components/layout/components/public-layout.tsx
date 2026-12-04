@@ -44,8 +44,11 @@ export function PublicLayout(props: PublicLayoutProps) {
     <div
       className={
         isHome
-          ? 'bg-background text-foreground relative min-h-svh overflow-x-clip'
-          : 'codey-public bg-background text-foreground relative min-h-svh overflow-x-clip'
+          ? 'cg-public-shell bg-background text-foreground relative min-h-svh overflow-x-clip'
+          : // cg-public-shell trails so design:check can keep asserting the
+            // literal 'codey-public bg-background' opener — its invariant is
+            // only that the homepage branch above stays outside that scope.
+            'codey-public bg-background text-foreground cg-public-shell relative min-h-svh overflow-x-clip'
       }
     >
       <PublicHeader
@@ -60,9 +63,9 @@ export function PublicLayout(props: PublicLayoutProps) {
       />
 
       {props.showMainContainer !== false ? (
-        <main className='container px-4 py-6 pt-20 md:px-4'>
-          {props.children}
-        </main>
+        /* Top clearance comes from .cg-public-shell — pt-20 here would
+           double-pay the bar's height. */
+        <main className='container px-4 py-6 md:px-4'>{props.children}</main>
       ) : (
         props.children
       )}

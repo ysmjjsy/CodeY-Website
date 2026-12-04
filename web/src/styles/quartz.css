@@ -111,6 +111,21 @@ For commercial licensing, please contact support@quantumnous.com
     background: color-mix(in srgb, var(--accent) 88%, var(--bg-content));
   }
 
+  /* Inverse ink: the button variant for actions sitting ON the ink
+     surface itself (the closing reveal's publish entry) — an ink button
+     on ink is invisible. Same layer as the base variant so neither can
+     silently lose the cascade to a page-level rule. */
+  .cg-btn-ink-inverse[data-slot='button'] {
+    background: transparent;
+    color: var(--on-accent);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--on-accent) 40%, transparent);
+  }
+
+  .cg-btn-ink-inverse[data-slot='button']:hover {
+    background: color-mix(in srgb, var(--on-accent) 10%, transparent);
+  }
+
   /* ── Tag chips: selectable 24px pills ────────────────────
      Pressed state is ink. Tags that never toggle (model lists on cards)
      render as spans with pointer-events off at the call site. */

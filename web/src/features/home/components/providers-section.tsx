@@ -29,6 +29,7 @@ import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Reveal } from '@/components/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -106,106 +107,113 @@ export function ProvidersSection(props: ProvidersSectionProps) {
       className='cg-pub-section'
       aria-labelledby='landing-providers'
     >
-      <div className='mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-2'>
-        <div>
-          <p className='cg-pub-kicker cg-pub-kicker-quiet'>
-            03 · {t('Model providers')}
+      <Reveal>
+        <div className='mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-2'>
+          <div>
+            <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+              03 · {t('Model providers')}
+            </p>
+            <h2 id='landing-providers' className='cg-pub-title mt-1'>
+              {t('Bring your model')}
+              <br />
+              {t('into the market.')}
+            </h2>
+          </div>
+          <p className='cg-pub-lead max-w-sm'>
+            {t(
+              'Connect a model, complete its intro and call pricing, and publish it to CodeGuys users. Turn a model into a service that can be bought and called.'
+            )}
           </p>
-          <h2 id='landing-providers' className='cg-pub-title mt-1'>
-            {t('Bring your model')}
-            <br />
-            {t('into the market.')}
-          </h2>
         </div>
-        <p className='cg-pub-lead max-w-sm'>
-          {t(
-            'Connect a model, complete its intro and call pricing, and publish it to CodeGuys users. Turn a model into a service that can be bought and called.'
-          )}
-        </p>
-      </div>
+      </Reveal>
 
       <div className='hl-journey' role='group' aria-label={t('Publish flow')}>
         {STEPS.map((s, i) => (
-          <button
-            key={s.key}
-            type='button'
-            aria-pressed={i === active}
-            onClick={() => setActive(i)}
-            className='hl-step'
-          >
-            <span className='st-n' aria-hidden='true'>
-              {i + 1}
-            </span>
-            <span className='st-name'>{t(s.nameKey)}</span>
-            <span className='st-cap'>{t(s.captionKey)}</span>
-          </button>
+          <Reveal key={s.key} delay={80 + i * 50}>
+            <button
+              type='button'
+              aria-pressed={i === active}
+              onClick={() => setActive(i)}
+              className='hl-step'
+            >
+              <span className='st-n' aria-hidden='true'>
+                {i + 1}
+              </span>
+              <span className='st-name'>{t(s.nameKey)}</span>
+              <span className='st-cap'>{t(s.captionKey)}</span>
+            </button>
+          </Reveal>
         ))}
       </div>
 
-      <div className='hl-provider-detail mt-4'>
-        <div className='hl-story'>
-          <p className='cg-pub-kicker cg-pub-kicker-quiet'>
-            {t(step.labelKey)}
-          </p>
-          <h3>{t(step.titleKey)}</h3>
-          <p>{t(step.descKey)}</p>
-          {props.isAuthenticated ? (
-            <Button
-              className='cg-btn-ink hl-story-action'
-              render={<Link to='/my-channels' />}
-            >
-              {t('Publish model')}
-              <ArrowRight aria-hidden='true' />
-            </Button>
-          ) : (
-            <Button
-              className='cg-btn-ink hl-story-action'
-              onClick={() => openAuthDialog('sign-up', '/my-channels')}
-            >
-              {t('Publish model')}
-              <ArrowRight aria-hidden='true' />
-            </Button>
-          )}
+      <Reveal delay={280}>
+        <div className='hl-provider-detail mt-4'>
+          <div className='hl-story'>
+            <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+              {t(step.labelKey)}
+            </p>
+            <h3>{t(step.titleKey)}</h3>
+            <p>{t(step.descKey)}</p>
+            {props.isAuthenticated ? (
+              <Button
+                className='cg-btn-ink hl-story-action'
+                render={<Link to='/my-channels' />}
+              >
+                {t('Publish model')}
+                <ArrowRight aria-hidden='true' />
+              </Button>
+            ) : (
+              <Button
+                className='cg-btn-ink hl-story-action'
+                onClick={() => openAuthDialog('sign-up', '/my-channels')}
+              >
+                {t('Publish model')}
+                <ArrowRight aria-hidden='true' />
+              </Button>
+            )}
+          </div>
+          <div className='hl-listing'>
+            <div className='flex items-center gap-2'>
+              <Badge variant='secondary'>{t('Model page preview')}</Badge>
+              <span className={cn('hl-listing-state', isOpen && 'open')}>
+                {t(step.stateKey)}
+              </span>
+            </div>
+            <div className='hl-listing-model'>
+              <span className='hl-node-glyph hl-mono-x' aria-hidden='true'>
+                Y
+              </span>
+              <div>
+                <h4>{t('Your model')}</h4>
+                <p>{t('Your team · model provider')}</p>
+              </div>
+            </div>
+            <p className='hl-listing-desc'>
+              {active === 0
+                ? t(
+                    'Use one clear sentence to say what your model solves best.'
+                  )
+                : t(
+                    'A model service for long-document understanding and professional Q&A.'
+                  )}
+            </p>
+            <div className='hl-listing-data'>
+              <div>
+                <span>{t('Capability tags')}</span>
+                <strong>{t(step.tagsKey)}</strong>
+              </div>
+              <div>
+                <span>{t('Call price')}</span>
+                <strong>{t(step.priceKey)}</strong>
+              </div>
+              <div>
+                <span>{t('Open status')}</span>
+                <strong>{t(step.statusKey)}</strong>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className='hl-listing'>
-          <div className='flex items-center gap-2'>
-            <Badge variant='secondary'>{t('Model page preview')}</Badge>
-            <span className={cn('hl-listing-state', isOpen && 'open')}>
-              {t(step.stateKey)}
-            </span>
-          </div>
-          <div className='hl-listing-model'>
-            <span className='hl-node-glyph hl-mono-x' aria-hidden='true'>
-              Y
-            </span>
-            <div>
-              <h4>{t('Your model')}</h4>
-              <p>{t('Your team · model provider')}</p>
-            </div>
-          </div>
-          <p className='hl-listing-desc'>
-            {active === 0
-              ? t('Use one clear sentence to say what your model solves best.')
-              : t(
-                  'A model service for long-document understanding and professional Q&A.'
-                )}
-          </p>
-          <div className='hl-listing-data'>
-            <div>
-              <span>{t('Capability tags')}</span>
-              <strong>{t(step.tagsKey)}</strong>
-            </div>
-            <div>
-              <span>{t('Call price')}</span>
-              <strong>{t(step.priceKey)}</strong>
-            </div>
-            <div>
-              <span>{t('Open status')}</span>
-              <strong>{t(step.statusKey)}</strong>
-            </div>
-          </div>
-        </div>
-      </div>
+      </Reveal>
       <p className='text-muted-foreground mt-4 text-xs'>
         {t(
           'Publishing permission, pricing rules, revenue share, and settlement follow the official provider agreement.'

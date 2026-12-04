@@ -64,7 +64,7 @@ export function LegalDocument({
       <PublicLayout showMainContainer={false}>
         <div className='relative flex min-h-svh flex-col'>
           <PublicAmbientGlow />
-          <main className='relative mx-auto w-full max-w-4xl flex-1 px-6 pt-24 pb-16 sm:pt-28'>
+          <main className='relative mx-auto w-full max-w-4xl flex-1 px-6 pt-10 pb-16 sm:pt-14'>
             <div className='flex flex-col gap-4'>
               <Skeleton className='h-8 w-[45%]' />
               <Skeleton className='h-4 w-full' />
@@ -83,7 +83,7 @@ export function LegalDocument({
       <PublicLayout showMainContainer={false}>
         <div className='relative flex min-h-svh flex-col'>
           <PublicAmbientGlow />
-          <main className='relative mx-auto w-full max-w-2xl flex-1 px-6 pt-24 pb-16 sm:pt-28'>
+          <main className='relative mx-auto w-full max-w-2xl flex-1 px-6 pt-10 pb-16 sm:pt-14'>
             <Card className='border-dashed'>
               <CardHeader className='flex flex-row items-center gap-4'>
                 <div className='bg-muted border-border rounded-md border p-2'>
@@ -111,7 +111,7 @@ export function LegalDocument({
       <PublicLayout showMainContainer={false}>
         <div className='relative flex min-h-svh flex-col'>
           <PublicAmbientGlow />
-          <main className='relative mx-auto w-full max-w-2xl flex-1 px-6 pt-24 pb-16 sm:pt-28'>
+          <main className='relative mx-auto w-full max-w-2xl flex-1 px-6 pt-10 pb-16 sm:pt-14'>
             <Card>
               <CardHeader>
                 <CardTitle as='h1'>{title}</CardTitle>
@@ -149,7 +149,7 @@ export function LegalDocument({
       ) : (
         <div className='relative flex min-h-svh flex-col'>
           <PublicAmbientGlow />
-          <main className='relative mx-auto w-full max-w-4xl flex-1 px-6 pt-24 pb-16 sm:pt-28'>
+          <main className='relative mx-auto w-full max-w-4xl flex-1 px-6 pt-10 pb-16 sm:pt-14'>
             <div className='border-border mb-8 border-b pb-6'>
               <h1 className='text-3xl font-semibold tracking-[-0.03em]'>
                 {title}

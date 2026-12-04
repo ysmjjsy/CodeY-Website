@@ -119,8 +119,12 @@ For commercial licensing, please contact support@quantumnous.com
 :root {
   --radius: 0.5rem;
 
-  /* Shell frame */
-  --app-header-height: 3.25rem; /* 52px shared by both shells */
+  /* Shell frame: the fixed topbar is 52px, compressing to 56px on mobile.
+     This definition must stay UNLAYERED — the bar's own stylesheet lives
+     in @layer utilities, and any layered :root redefinition silently loses
+     to this one regardless of order (verified 2026-12-04: the mobile
+     override in shell.css never applied). */
+  --app-header-height: 3.25rem;
   --font-body: var(--font-sans);
 
   /* shadcn surface roles → quartz semantic roles */
@@ -206,6 +210,18 @@ For commercial licensing, please contact support@quantumnous.com
   --table-disabled: var(--bg-group);
   --table-disabled-hover: var(--fill-1);
   --table-disabled-border: var(--border-2);
+}
+
+/* The mobile topbar compresses to 56px; the clearance token follows it.
+   Top-level and unlayered for the same reason as the base definition —
+   and it must come AFTER the base :root block: two unlayered same-
+   specificity custom-property definitions resolve by source order, so an
+   override written earlier is dead code at every width (verified live
+   2026-12-04). */
+@media (max-width: 767px) {
+  :root {
+    --app-header-height: 3.5rem;
+  }
 }
 
 .dark {

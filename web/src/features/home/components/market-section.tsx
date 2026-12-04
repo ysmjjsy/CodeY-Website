@@ -32,6 +32,7 @@ import { useTranslation } from 'react-i18next'
 import { ElasticSearch } from '@/components/elastic-search'
 import { EmptyState } from '@/components/empty-state'
 import { PriceFigure } from '@/components/price-figure'
+import { Reveal } from '@/components/reveal'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -205,104 +206,112 @@ export function MarketSection(props: MarketSectionProps) {
       className='cg-pub-section'
       aria-labelledby='landing-market'
     >
-      <div className='mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-2'>
-        <div>
-          <p className='cg-pub-kicker cg-pub-kicker-quiet'>
-            01 · {t('Model market')}
+      <Reveal>
+        <div className='mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-2'>
+          <div>
+            <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+              01 · {t('Model market')}
+            </p>
+            <h2 id='landing-market' className='cg-pub-title mt-1'>
+              {t('For your next call,')}
+              <br />
+              {t('find the right model.')}
+            </h2>
+          </div>
+          <p className='cg-pub-lead max-w-sm'>
+            {t(
+              'Compare model capability, provider, and call price, and spend your credit on the capability that fits the job.'
+            )}
           </p>
-          <h2 id='landing-market' className='cg-pub-title mt-1'>
-            {t('For your next call,')}
-            <br />
-            {t('find the right model.')}
-          </h2>
         </div>
-        <p className='cg-pub-lead max-w-sm'>
-          {t(
-            'Compare model capability, provider, and call price, and spend your credit on the capability that fits the job.'
-          )}
-        </p>
-      </div>
+      </Reveal>
 
-      <div className='mb-4 flex flex-wrap items-center gap-3'>
-        <div
-          className='flex flex-wrap items-center gap-1.5'
-          role='group'
-          aria-label={t('Filter by vendor')}
-        >
-          <button
-            type='button'
-            className='cg-tag'
-            data-pick
-            aria-pressed={filter === 'all'}
-            onClick={() => setFilter('all')}
+      {/* Controls ride their own early reveal — the entrance is positional
+          only, and once it completes (220ms) nothing ever gates them again. */}
+      <Reveal delay={60}>
+        <div className='mb-4 flex flex-wrap items-center gap-3'>
+          <div
+            className='flex flex-wrap items-center gap-1.5'
+            role='group'
+            aria-label={t('Filter by vendor')}
           >
-            {t('All models')}
-          </button>
-          {vendorTags.map((vendor) => (
             <button
-              key={vendor.id}
               type='button'
               className='cg-tag'
               data-pick
-              aria-pressed={filter === String(vendor.id)}
-              onClick={() =>
-                setFilter(
-                  filter === String(vendor.id) ? 'all' : String(vendor.id)
-                )
-              }
+              aria-pressed={filter === 'all'}
+              onClick={() => setFilter('all')}
             >
-              {vendor.name}
+              {t('All models')}
             </button>
-          ))}
-        </div>
-        <span className='flex-1' />
-        <ElasticSearch
-          value={query}
-          onValueChange={setQuery}
-          placeholder={t('Search a model or provider')}
-          expandLabel={t('Search')}
-          collapseLabel={t('Collapse search')}
-        />
-      </div>
-
-      <div className='cg-table-soft hl-mk-table overflow-x-auto'>
-        <table>
-          <thead>
-            <tr>
-              <th scope='col'>{t('Model / Provider')}</th>
-              <th scope='col' className='num'>
-                {t('Input / 1M Token')}
-              </th>
-              <th scope='col' className='num'>
-                {t('Output / 1M Token')}
-              </th>
-              <th scope='col'>
-                <span className='sr-only'>{t('Action')}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>{renderRows()}</tbody>
-        </table>
-        {!props.isLoading && rows.length === 0 && (
-          <div className='py-6'>
-            <EmptyState
-              title={t('No matching models')}
-              action={
-                <Button
-                  variant='outline'
-                  size='sm'
-                  onClick={() => {
-                    setQuery('')
-                    setFilter('all')
-                  }}
-                >
-                  {t('Clear filters')}
-                </Button>
-              }
-            />
+            {vendorTags.map((vendor) => (
+              <button
+                key={vendor.id}
+                type='button'
+                className='cg-tag'
+                data-pick
+                aria-pressed={filter === String(vendor.id)}
+                onClick={() =>
+                  setFilter(
+                    filter === String(vendor.id) ? 'all' : String(vendor.id)
+                  )
+                }
+              >
+                {vendor.name}
+              </button>
+            ))}
           </div>
-        )}
-      </div>
+          <span className='flex-1' />
+          <ElasticSearch
+            value={query}
+            onValueChange={setQuery}
+            placeholder={t('Search a model or provider')}
+            expandLabel={t('Search')}
+            collapseLabel={t('Collapse search')}
+          />
+        </div>
+      </Reveal>
+
+      <Reveal delay={120}>
+        <div className='cg-table-soft hl-mk-table overflow-x-auto'>
+          <table>
+            <thead>
+              <tr>
+                <th scope='col'>{t('Model / Provider')}</th>
+                <th scope='col' className='num'>
+                  {t('Input / 1M Token')}
+                </th>
+                <th scope='col' className='num'>
+                  {t('Output / 1M Token')}
+                </th>
+                <th scope='col'>
+                  <span className='sr-only'>{t('Action')}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>{renderRows()}</tbody>
+          </table>
+          {!props.isLoading && rows.length === 0 && (
+            <div className='py-6'>
+              <EmptyState
+                title={t('No matching models')}
+                action={
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    onClick={() => {
+                      setQuery('')
+                      setFilter('all')
+                    }}
+                  >
+                    {t('Clear filters')}
+                  </Button>
+                }
+              />
+            </div>
+          )}
+        </div>
+      </Reveal>
 
       <div className='mt-3 flex flex-wrap items-center gap-3'>
         <span className='inline-flex items-center gap-1.5'>

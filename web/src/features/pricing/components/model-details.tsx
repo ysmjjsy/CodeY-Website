@@ -1673,7 +1673,7 @@ export function ModelDetails() {
       <PublicLayout showMainContainer={false}>
         <div className='relative flex min-h-svh flex-col'>
           <PublicAmbientGlow />
-          <main className='relative mx-auto w-full max-w-5xl flex-1 px-4 pt-24 pb-16 sm:px-6 sm:pt-28'>
+          <main className='relative mx-auto w-full max-w-5xl flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14'>
             <Skeleton className='mb-4 h-5 w-16' />
             <div className='space-y-2'>
               <Skeleton className='h-7 w-64' />
@@ -1702,7 +1702,7 @@ export function ModelDetails() {
       <PublicLayout showMainContainer={false}>
         <div className='relative flex min-h-svh flex-col'>
           <PublicAmbientGlow />
-          <main className='relative mx-auto w-full max-w-2xl flex-1 px-4 pt-28 pb-16 text-center sm:px-6'>
+          <main className='relative mx-auto w-full max-w-2xl flex-1 px-4 pt-14 pb-16 text-center sm:px-6'>
             <h2 className='mb-1 text-base font-semibold'>
               {t('Model not found')}
             </h2>
@@ -1723,7 +1723,7 @@ export function ModelDetails() {
     <PublicLayout showMainContainer={false}>
       <div className='relative flex min-h-svh flex-col'>
         <PublicAmbientGlow />
-        <main className='relative mx-auto w-full max-w-5xl flex-1 px-4 pt-24 pb-16 sm:px-6 sm:pt-28'>
+        <main className='relative mx-auto w-full max-w-5xl flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14'>
           <Button
             variant='ghost'
             size='sm'

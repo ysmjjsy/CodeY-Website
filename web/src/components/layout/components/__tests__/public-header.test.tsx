@@ -23,7 +23,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -79,7 +79,9 @@ function renderHeader(signedIn: boolean) {
     })
   }
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <PublicHeader /> }),
+    routeTree: createRootRoute({
+      component: () => <PublicHeader />,
+    }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
   // The header reads the signed-in user on its first render, so the router has
@@ -206,5 +208,46 @@ describe('the public header', () => {
       document.querySelector('[data-slot="public-mobile-menu"]')
     ).toBeNull()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('condenses the chrome past 120px of scroll and restores it at the top', async () => {
+    await renderHeader(false)
+
+    const header = document.querySelector('[data-slot="public-topbar"]')
+    expect(header).not.toBeNull()
+    expect(header).not.toHaveClass('cg-topbar-condensed')
+
+    let scrollY = 0
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get: () => scrollY,
+    })
+
+    scrollY = 200
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+    expect(header).toHaveClass('cg-topbar-condensed')
+
+    scrollY = 40
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+    expect(header).not.toHaveClass('cg-topbar-condensed')
+  })
+
+  it('keeps click as the submenu trigger even with hover intent wired in', async () => {
+    await renderHeader(false)
+
+    // Hover is additive, never a replacement: the capsule submenu must
+    // still open on click for keyboard, touch, and click-habit users.
+    // The fixture store ships a Products dropdown, so it is the trigger.
+    const trigger = screen.getByRole('button', { name: 'Products' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(trigger)
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findAllByRole('menuitem')).not.toHaveLength(0)
   })
 })

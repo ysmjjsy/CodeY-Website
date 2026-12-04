@@ -114,12 +114,17 @@ interface ExchangeSceneProps {
   receiptStatus: string
   stageTopline: string
   liveBadge: string
+  /** Delay before the packet animations mount — the hero entrance chain
+      plays first, so packets spawning at mount would run their first
+      cycle behind the scene's own reveal. 0 keeps the legacy behaviour. */
+  packetDelayMs?: number
 }
 
 export function ExchangeScene(props: ExchangeSceneProps) {
   const { t } = useTranslation()
   const reducedMotion = useReducedMotion() === true
   const [active, setActive] = useState(0)
+  const [packetsOn, setPacketsOn] = useState((props.packetDelayMs ?? 0) <= 0)
 
   useEffect(() => {
     if (reducedMotion) return
@@ -128,6 +133,12 @@ export function ExchangeScene(props: ExchangeSceneProps) {
     }, ROTATE_MS)
     return () => window.clearInterval(id)
   }, [reducedMotion])
+
+  useEffect(() => {
+    if (packetsOn) return
+    const id = window.setTimeout(() => setPacketsOn(true), props.packetDelayMs)
+    return () => window.clearTimeout(id)
+  }, [packetsOn, props.packetDelayMs])
 
   return (
     <div className='hl-stage' aria-label={t('Token exchange demo')}>
@@ -171,7 +182,7 @@ export function ExchangeScene(props: ExchangeSceneProps) {
           {OUT_D.map((d) => (
             <path key={d} className='hl-path' d={d} />
           ))}
-          {!reducedMotion && (
+          {!reducedMotion && packetsOn && (
             <g>
               {/* key remounts the rect so SMIL restarts on the new route,
                   matching the prototype's beginElement() re-trigger; the

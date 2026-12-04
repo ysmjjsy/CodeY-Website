@@ -10,6 +10,17 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: var(--s-5);
     align-items: center;
+    /* First-screen frame: the grid content (~430px) is centered inside
+       a viewport-aware box, so the clearance under the fixed topbar
+       grows with the screen instead of staying a jammed 28px while the
+       bottom half goes empty. Height, not padding — padding would
+       shove the marquee just as far down on short viewports. The topbar
+       is outside this box (the shell pays its height once at the root),
+       so the token is subtracted — token, not a literal, because the bar
+       compresses to 56px on mobile. 76svh leaves the marquee peeking at
+       the fold as the scroll cue; 860px caps the gaps on very tall
+       monitors. */
+    min-height: calc(min(76svh, 860px) - var(--app-header-height));
   }
   .hl-hero-copy {
     display: flex;
@@ -20,6 +31,38 @@
   }
   .hl-hero-copy h1 .accent {
     color: var(--text-3);
+  }
+
+  /* 开场遮罩行：overflow 裁剪框 + 内部 span 升起揭幕。裁剪框必须
+     block 级且保留行内基线（padding-bottom 小补偿防降部切字）。 */
+  .hl-line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+  }
+  .hl-line-mask > span {
+    display: block;
+    will-change: transform;
+  }
+
+  /* 开场阶梯的网格契约：场景件占第二列、统计带通栏——motion 包装
+     div 替代了原始网格子元素，跨度规则必须跟着搬。 */
+  .hl-scene-enter {
+    min-width: 0;
+  }
+  .hl-stats-enter {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .hl-stats-enter .hl-hero-stats {
+    grid-column: auto;
+  }
+
+  /* 微视差只写 transform,与 entrance 的 y 位移动画分居两层
+     (entrance 外包、parallax 内嵌),互不覆写。 */
+  .hl-scene-parallax {
+    will-change: transform;
   }
 
   @media (max-width: 1023px) {
@@ -352,6 +395,127 @@
   }
 
   /* ── 网关板块 ─────────────────────────────────────────── */
+  /* 钉住叙事:外层给滚动行程,内层原生 sticky 吸顶——不劫持
+     滚动物理,触屏惯性/键盘/读屏语义全部保留。仅桌面叙事态
+     渲染此结构(移动与 reduced-motion 回退为静态板块)。
+     行程 200svh:280svh 时代钉住太久,后半段是无内容的死滚。
+     钉住期间板块升级为舞台——占满视口高度三分之二,背景由
+     品牌阶梯记的巨幅水印填充(慢速反向漂移,一眼看不出的
+     视差),不再是白墙中央漂着一张小卡片。 */
+  .hl-narrative {
+    height: 200svh;
+    padding-block: var(--s-10);
+  }
+  .hl-narrative-pin {
+    position: sticky;
+    top: 0;
+    /* Exactly the viewport — min-height let the padding push it taller,
+       and those extra 120px surfaced as dead bands when the run ended. */
+    height: 100svh;
+    display: flex;
+    align-items: center;
+    padding-block: 60px;
+    /* The watermark bleeds past the right edge; clip it here, never on
+       an ancestor — overflow on a sticky element's ancestor kills the
+       stickiness silently. */
+    overflow: clip;
+  }
+  .hl-narrative-watermark {
+    position: absolute;
+    /* Stretched past the pin's width so the stair pattern never ends at
+       the viewport edge — the tile is periodic, the crop is arbitrary. */
+    left: -3vw;
+    right: -3vw;
+    bottom: 0;
+    height: 96px;
+    pointer-events: none;
+    background: var(--text-1);
+    opacity: 0.06;
+    /* Two layered masks: the staircase tile repeats along x, and a
+       vertical luminance ramp fades it out before it can touch the
+       figure — a hard top edge reads as a rule, a faded one as ground
+       receding. */
+    -webkit-mask-image:
+      linear-gradient(to top, black 30%, transparent 100%),
+      url('../assets/staircase-tile.svg');
+    -webkit-mask-size:
+      100% 100%,
+      96px 96px;
+    -webkit-mask-repeat: no-repeat, repeat-x;
+    -webkit-mask-position:
+      bottom,
+      bottom left;
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to top, black 30%, transparent 100%),
+      url('../assets/staircase-tile.svg');
+    mask-size:
+      100% 100%,
+      96px 96px;
+    mask-repeat: no-repeat, repeat-x;
+    mask-position:
+      bottom,
+      bottom left;
+    mask-composite: intersect;
+  }
+  /* The pinned stage: no card, no wall. Copy sits top-center as the
+     scene's caption; the figure below it bleeds to the viewport edges
+     (negative margins cancel the content-column padding — the pin's
+     overflow:clip keeps that honest), and the staircase watermark owns
+     the ground line underneath. Named hl-nstage, never hl-stage — the
+     exchange scene's panel already owns hl-stage, and sharing it once
+     inflated the hero scene to a full viewport of empty panel. */
+  .hl-nstage {
+    width: 100%;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* Copy and figure are one unit — caption above its scene — centered
+       as a group. Splitting the free space between them with auto
+       margins read as two floating islands 225px apart. */
+    justify-content: center;
+    position: relative;
+    padding-block: clamp(32px, 4svh, 56px);
+  }
+  .hl-nstage-copy {
+    max-width: 720px;
+    text-align: center;
+    padding-inline: 24px;
+    margin-bottom: clamp(28px, 4.5svh, 64px);
+  }
+  .hl-nstage-copy > div {
+    align-items: center;
+  }
+  .hl-nstage-copy p {
+    margin-inline: auto;
+  }
+  .hl-nstage-figure {
+    /* In-flow again: the full-viewport bleed attempt scaled the figure
+       until it collided with the centered copy and pushed the provider
+       labels off-canvas — proof that bleed is the wrong instrument
+       here. The stage composition stands on three beats instead:
+       caption, instrument, ground line. */
+    display: flex;
+    justify-content: center;
+    align-self: stretch;
+    pointer-events: none;
+  }
+  .hl-nstage-figure svg {
+    width: min(92vw, 1500px);
+    height: auto;
+  }
+  @media (max-width: 1023px) {
+    .hl-narrative {
+      height: auto;
+    }
+    .hl-narrative-pin {
+      position: static;
+      min-height: 0;
+      padding-block: 0;
+    }
+  }
+
   .hl-plate {
     background: var(--bg-group);
     border-radius: var(--r-xl);
@@ -361,25 +525,42 @@
     gap: var(--s-5);
     align-items: center;
   }
+  /* 网关图版 — an instrument, not an org chart. The hierarchy is the
+     story: providers are quiet text, the endpoint is the one solid ink
+     object, and the ledger is a bare stack of entry lines — no chip
+     frames anywhere. Vermilion appears exactly once, on the ledger's
+     newest entry: accounting's red ink. */
   .hl-pf-line {
-    stroke: var(--border-2);
-    stroke-width: 1.2;
+    stroke: color-mix(in srgb, var(--text-1) 24%, transparent);
+    stroke-width: 1.4;
     fill: none;
+    stroke-linecap: round;
   }
-  .hl-pf-chip {
-    fill: var(--bg-raised);
-    stroke: var(--border-1);
-    stroke-width: 1;
+  .hl-pf-line-out {
+    stroke-width: 2;
   }
-  .hl-pf-text {
-    font: 600 9px var(--font-sans, ui-sans-serif, system-ui);
-    letter-spacing: 0.05em;
+  .hl-pf-label {
+    font: 500 10.5px var(--font-sans, ui-sans-serif, system-ui);
     fill: var(--text-2);
   }
-  .hl-pf-sub {
-    font: 400 7.5px var(--font-sans, ui-sans-serif, system-ui);
-    letter-spacing: 0.06em;
+  .hl-pf-node {
+    fill: var(--accent);
+  }
+  .hl-pf-node-text {
+    font: 600 15px var(--font-sans, ui-sans-serif, system-ui);
+    fill: var(--on-accent);
+    letter-spacing: 0.01em;
+  }
+  .hl-pf-caption {
+    font: 400 9px var(--font-sans, ui-sans-serif, system-ui);
     fill: var(--text-3);
+  }
+  .hl-pf-ledger-row {
+    fill: var(--text-3);
+    fill-opacity: 0.45;
+  }
+  .hl-pf-ledger-new {
+    fill: var(--brand);
   }
   .hl-pf-brand {
     fill: var(--brand);
@@ -557,11 +738,104 @@
     }
   }
 
+  /* ── 供应方名录带(跑马灯)──────────────────────────────
+     48px 细带、text-3 灰:氛围不是内容。双份轨道无缝循环,
+     悬停/聚焦即停(WCAG 2.2.2),reduced-motion 与稀疏目录
+     退化为静态行。 */
+  .hl-vendor-marquee {
+    position: relative;
+    overflow: hidden;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    box-shadow:
+      0 0.5px 0 var(--border-1),
+      0 -0.5px 0 var(--border-1);
+    /* 边缘渐隐提示内容的连续性 */
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 8%,
+      black 92%,
+      transparent
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 8%,
+      black 92%,
+      transparent
+    );
+  }
+  .hl-vm-track {
+    display: flex;
+    flex: none;
+    animation: hl-vm-scroll 36s linear infinite;
+    will-change: transform;
+  }
+  .hl-vm-strip {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 28px;
+    padding-right: 28px;
+  }
+  .hl-vm-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: var(--type-footnote);
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+  .hl-vm-glyph {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--fill-2);
+    color: var(--text-2);
+    flex: none;
+  }
+  .hl-vendor-marquee:hover .hl-vm-track,
+  .hl-vendor-marquee:focus-within .hl-vm-track {
+    animation-play-state: paused;
+  }
+  .hl-vendor-marquee.static {
+    justify-content: center;
+  }
+  @keyframes hl-vm-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hl-vm-track {
+      animation: none;
+    }
+    /* 静态时双份轨道同显会重复:隐藏第二份 */
+    .hl-vm-track .hl-vm-strip + .hl-vm-strip {
+      display: none;
+    }
+    .hl-vendor-marquee {
+      justify-content: center;
+    }
+  }
+
   /* ── 供应方步进器 ─────────────────────────────────────── */
   .hl-journey {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
+  }
+  /* 渐显包装(Reveal)插在网格与按钮之间:按钮必须撑满包装,
+     否则步进卡缩回内容宽。 */
+  .hl-journey .hl-step {
+    width: 100%;
+    height: 100%;
   }
   .hl-step {
     display: flex;
@@ -777,6 +1051,13 @@
   }
 
   .hl-closing {
+    position: relative;
+    /* isolate() 是负 z-index 墨盘的前提:没有自有层叠上下文,
+       ::before 会沉到 body 白底之下永不显形(实证陷阱);
+       有了它,墨盘只沉到本节内容之后、本节透明背景之前。 */
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--r-xl);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -784,11 +1065,38 @@
     gap: 16px;
     padding: clamp(28px, 6vh, 56px) 0 clamp(12px, 3vh, 24px);
   }
+  /* 全页唯一的戏剧性配额:墨圆从中心展开,整节反转为转化时刻。
+     clip-path circle 插值平滑,600ms standard 曲线(比节渐显慢一档,
+     它是节不是件)。reduced-motion 直接落在 inked 终态。 */
+  .hl-closing::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--accent);
+    clip-path: circle(0% at 50% 50%);
+    transition: clip-path 600ms
+      var(--ease-standard, cubic-bezier(0.32, 0.72, 0, 1));
+  }
+  .hl-closing.inked::before {
+    clip-path: circle(120% at 50% 50%);
+  }
+  .hl-closing h2,
+  .hl-closing .cg-pub-kicker {
+    transition: color 300ms var(--ease-standard, cubic-bezier(0.32, 0.72, 0, 1));
+  }
   .hl-closing h2 {
     margin: 0;
     font: var(--type-display-2);
     font-size: clamp(26px, 4vw, 40px);
     letter-spacing: -0.01em;
+  }
+  .hl-closing.inked h2 {
+    color: var(--on-accent);
+  }
+  .hl-closing.inked .cg-pub-kicker {
+    color: color-mix(in srgb, var(--on-accent) 60%, transparent);
   }
   .hl-closing-ctas {
     display: flex;

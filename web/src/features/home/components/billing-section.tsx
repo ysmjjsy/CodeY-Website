@@ -28,6 +28,7 @@ import { Link } from '@tanstack/react-router'
 import { Check, LogIn, Plus, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Reveal } from '@/components/reveal'
 import { Button } from '@/components/ui/button'
 import { toIntlLocale } from '@/i18n/languages'
 import {
@@ -74,96 +75,100 @@ export function BillingSection(props: BillingSectionProps) {
       className='cg-pub-section'
       aria-labelledby='landing-billing'
     >
-      <div className='mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-2'>
-        <div>
-          <p className='cg-pub-kicker cg-pub-kicker-quiet'>
-            02 · {t('Credit & billing')}
+      <Reveal>
+        <div className='mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-2'>
+          <div>
+            <p className='cg-pub-kicker cg-pub-kicker-quiet'>
+              02 · {t('Credit & billing')}
+            </p>
+            <h2 id='landing-billing' className='cg-pub-title mt-1'>
+              {t('Top up once,')}
+              <br />
+              {t('use by the amount.')}
+            </h2>
+          </div>
+          <p className='cg-pub-lead max-w-sm'>
+            {t(
+              'Different models bill by token, request count, or other units. Exact price and metering follow each model’s detail page.'
+            )}
           </p>
-          <h2 id='landing-billing' className='cg-pub-title mt-1'>
-            {t('Top up once,')}
-            <br />
-            {t('use by the amount.')}
-          </h2>
         </div>
-        <p className='cg-pub-lead max-w-sm'>
-          {t(
-            'Different models bill by token, request count, or other units. Exact price and metering follow each model’s detail page.'
-          )}
-        </p>
-      </div>
+      </Reveal>
 
-      <div className='hl-billing-grid'>
-        <div className='hl-wallet'>
-          <div className='hl-wallet-head'>
-            <Wallet aria-hidden='true' size={16} className='icon' />
-            <span>{t('Account credit')}</span>
-          </div>
-          {props.isAuthenticated && user ? (
-            <>
-              <div className='hl-wallet-balance'>
-                <span className='amount'>
-                  {formatQuotaWithCurrency(user.quota ?? 0)}
-                </span>
-              </div>
-              <p className='hl-wallet-note'>
-                {t(
-                  'Topping up doesn’t buy a fixed number of tokens — usable amount varies with the model and billing rule you choose.'
-                )}
-              </p>
-              <Button
-                className='hl-wallet-action cg-btn-brand'
-                size='lg'
-                render={<Link to='/wallet' />}
-              >
-                {t('Top up credit')}
-                <Plus aria-hidden='true' />
-              </Button>
-            </>
-          ) : (
-            <div className='hl-wallet-guest'>
-              <p>
-                {t(
-                  'Topping up doesn’t buy a fixed number of tokens — usable amount varies with the model and billing rule you choose.'
-                )}
-              </p>
-              <p>{t('Sign in to see your balance and top up for real.')}</p>
-              <Button
-                className='hl-wallet-action cg-btn-brand'
-                size='lg'
-                onClick={() => openAuthDialog('sign-up', '/wallet')}
-              >
-                <LogIn aria-hidden='true' />
-                {t('Sign in and top up')}
-              </Button>
+      <Reveal delay={80}>
+        <div className='hl-billing-grid'>
+          <div className='hl-wallet'>
+            <div className='hl-wallet-head'>
+              <Wallet aria-hidden='true' size={16} className='icon' />
+              <span>{t('Account credit')}</span>
             </div>
-          )}
-        </div>
+            {props.isAuthenticated && user ? (
+              <>
+                <div className='hl-wallet-balance'>
+                  <span className='amount'>
+                    {formatQuotaWithCurrency(user.quota ?? 0)}
+                  </span>
+                </div>
+                <p className='hl-wallet-note'>
+                  {t(
+                    'Topping up doesn’t buy a fixed number of tokens — usable amount varies with the model and billing rule you choose.'
+                  )}
+                </p>
+                <Button
+                  className='hl-wallet-action cg-btn-brand'
+                  size='lg'
+                  render={<Link to='/wallet' />}
+                >
+                  {t('Top up credit')}
+                  <Plus aria-hidden='true' />
+                </Button>
+              </>
+            ) : (
+              <div className='hl-wallet-guest'>
+                <p>
+                  {t(
+                    'Topping up doesn’t buy a fixed number of tokens — usable amount varies with the model and billing rule you choose.'
+                  )}
+                </p>
+                <p>{t('Sign in to see your balance and top up for real.')}</p>
+                <Button
+                  className='hl-wallet-action cg-btn-brand'
+                  size='lg'
+                  onClick={() => openAuthDialog('sign-up', '/wallet')}
+                >
+                  <LogIn aria-hidden='true' />
+                  {t('Sign in and top up')}
+                </Button>
+              </div>
+            )}
+          </div>
 
-        <div className='hl-ledger'>
-          <div className='hl-ledger-head'>
-            <h3>{t('Call receipt')}</h3>
-            <span>{t('Example record')}</span>
-          </div>
-          <dl>
-            {rows.map((row) => (
-              <div key={row.key}>
-                <dt>{row.key}</dt>
-                <dd>{row.value}</dd>
-              </div>
-            ))}
-            <div className='lg-total'>
-              <dt>{t('This call cost')}</dt>
-              <dd>{formatBillingCurrencyFromUSD(props.costUsd)}</dd>
+          <div className='hl-ledger'>
+            <div className='hl-ledger-head'>
+              <h3>{t('Call receipt')}</h3>
+              <span>{t('Example record')}</span>
             </div>
-          </dl>
-          <div className='hl-ledger-foot'>
-            <span className='rc-check'>
-              <Check aria-hidden='true' size={11} />
-            </span>
-            {t('Billing follows the model detail and actual returned usage')}
+            <dl>
+              {rows.map((row) => (
+                <div key={row.key}>
+                  <dt>{row.key}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+              <div className='lg-total'>
+                <dt>{t('This call cost')}</dt>
+                <dd>{formatBillingCurrencyFromUSD(props.costUsd)}</dd>
+              </div>
+            </dl>
+            <div className='hl-ledger-foot'>
+              <span className='rc-check'>
+                <Check aria-hidden='true' size={11} />
+              </span>
+              {t('Billing follows the model detail and actual returned usage')}
+            </div>
           </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   )
 }

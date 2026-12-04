@@ -27,8 +27,10 @@ For commercial licensing, please contact support@quantumnous.com
  * hero's buyer entry; publishing stays structural ink.
  */
 import { useNavigate } from '@tanstack/react-router'
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { useMemo, useState } from 'react'
 
+import { PublicAmbientGlow } from '@/components/layout/components/public-ambient-glow'
 import {
   QUOTA_TYPE_VALUES,
   DEFAULT_TOKEN_UNIT,
@@ -36,6 +38,7 @@ import {
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { calculateTokenPrice, formatPrice } from '@/features/pricing/lib/price'
 import type { PricingModel } from '@/features/pricing/types'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { useAuthDialogStore } from '@/stores/auth-dialog-store'
 
 import { BillingSection } from './billing-section'
@@ -46,9 +49,28 @@ import { HeroSection } from './hero-section'
 import { MarketSection } from './market-section'
 import { ModelQuoteDialog } from './model-quote-dialog'
 import { ProvidersSection } from './providers-section'
+import { VendorMarquee } from './vendor-marquee'
 
 const SAMPLE_INPUT_TOKENS = 20000
 const SAMPLE_OUTPUT_TOKENS = 4000
+
+/* Ambient wash on a 0.2 scroll rate — the one atmosphere layer whose
+   drift gives the flat page its depth cue. Disabled for touch (fling
+   scrolling reads parallax as jitter) and reduced motion (vestibular). */
+function AmbientParallax() {
+  const reducedMotion = useReducedMotion() === true
+  const coarse = useMediaQuery('(pointer: coarse)')
+  const { scrollY } = useScroll()
+  const drift = useTransform(scrollY, [0, 800], [0, 160])
+  if (reducedMotion || coarse) {
+    return <PublicAmbientGlow />
+  }
+  return (
+    <motion.div style={{ y: drift }}>
+      <PublicAmbientGlow />
+    </motion.div>
+  )
+}
 
 export function HomeLanding(props: { isAuthenticated: boolean }) {
   const navigate = useNavigate()
@@ -108,7 +130,11 @@ export function HomeLanding(props: { isAuthenticated: boolean }) {
   }
 
   return (
-    <main className='cg-pub'>
+    <main className='cg-pub relative'>
+      {/* Ambient wash drifts at a fifth of scroll speed — the atmosphere
+          layer is the only thing parallax is allowed to move besides the
+          hero scene; content never separates from the reading frame. */}
+      <AmbientParallax />
       <section className='cg-pub-section'>
         <HeroSection
           isAuthenticated={props.isAuthenticated}
@@ -116,6 +142,8 @@ export function HomeLanding(props: { isAuthenticated: boolean }) {
           cheapestInput={cheapestInput}
         />
       </section>
+
+      <VendorMarquee vendors={vendors} models={quotable} />
 
       <div className='cg-pub-section'>
         <GatewayPlate />

@@ -33,6 +33,36 @@ For commercial licensing, please contact support@quantumnous.com
     height: 52px;
     background: var(--bg-content);
     box-shadow: 0 0.5px 0 var(--border-1);
+    transition: box-shadow var(--dur-base);
+  }
+
+  /* Condensed chrome (public site, scrolled past 120px): the bar itself
+     stays put and stays 52px — hit-target discipline — but the hairline
+     deepens and the floating capsule slims 44→38px, the quiet signal
+     that the reader is inside the page now. The bar never hides: this is
+     a catalog product and the reading-progress strip needs a permanent
+     home. */
+  .cg-topbar-condensed {
+    box-shadow:
+      0 0.5px 0 var(--border-2),
+      0 1px 10px color-mix(in srgb, var(--text-1) 5%, transparent);
+  }
+
+  /* ── Public shell clearance ──────────────────────────────
+     The fixed topbar overlaps everything beneath it, so the public shell
+     itself pays the bar's height once, at the root — page bodies never
+     compensate individually. Ruling 2026-12-04: before this, every public
+     page invented its own clearance (default container pt-20, legal
+     pt-24/28) and the cg-pub pages (home, market, rankings, catalog)
+     paid nothing at all, leaving first content jammed under or behind
+     the bar. */
+  .cg-public-shell {
+    padding-top: var(--app-header-height);
+  }
+
+  /* In-page anchors must land below the fixed bar, not under it. */
+  .cg-public-shell [id] {
+    scroll-margin-top: calc(var(--app-header-height) + 8px);
   }
 
   /* ── Public glass capsule nav (desktop ≥1024) ───────────── */
@@ -59,6 +89,9 @@ For commercial licensing, please contact support@quantumnous.com
     display: flex;
     align-items: center;
     gap: 2px;
+    transition:
+      height var(--dur-base),
+      box-shadow var(--dur-base);
     height: 44px;
     padding: 0 6px;
     border-radius: var(--r-full);
@@ -67,6 +100,19 @@ For commercial licensing, please contact support@quantumnous.com
     backdrop-filter: var(--glass-filter);
     box-shadow: var(--shadow-1), var(--glass-edge);
     max-width: min(72vw, 760px);
+  }
+
+  /* Condensed override sits after the base rule it amends — cascade
+     order mirrors intent. */
+  .cg-topbar-condensed .cg-pubnav {
+    height: 38px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cg-topbar,
+    .cg-pubnav {
+      transition: none;
+    }
   }
 
   .cg-pn-link {
@@ -316,11 +362,11 @@ For commercial licensing, please contact support@quantumnous.com
       height: 56px;
     }
 
-    /* The shell frame's height token follows the compressed mobile bar */
-    .codey-console,
-    .codey-public {
-      --app-header-height: 3.5rem;
-    }
+    /* The shell frame's height token follows the compressed mobile bar —
+       but the override itself lives in theme.css next to the base
+       definition: both must be unlayered, because a layered :root
+       redefinition silently loses to theme.css's unlayered one no matter
+       the order (layered cascade trap, verified live 2026-12-04). */
 
     .cg-pubnav-wrap {
       display: none;
