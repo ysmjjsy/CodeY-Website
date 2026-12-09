@@ -390,6 +390,10 @@ func migrateDB() error {
 		&TokenPackagePreconsumeRecord{},
 		&TokenPackageOrder{},
 		&SellerLedgerEntry{},
+		&PeerDevice{},
+		&PeerFriendship{},
+		&PeerInviteToken{},
+		&PeerDropboxEnvelope{},
 	)
 	if err != nil {
 		return err

@@ -202,6 +202,21 @@ func SetApiRouter(router *gin.Engine) {
 			}
 		}
 
+		peerRoute := apiRouter.Group("/codey/peer")
+		peerRoute.Use(middleware.UserAuth(), middleware.DisableCache())
+		{
+			peerRoute.GET("/devices", controller.ListPeerDevices)
+			peerRoute.PUT("/devices/:device_id", middleware.CriticalRateLimit(), controller.UpsertPeerDevice)
+			peerRoute.DELETE("/devices/:device_id", middleware.CriticalRateLimit(), controller.DeletePeerDevice)
+			peerRoute.POST("/invites", middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("peer-invite"), controller.CreatePeerInvite)
+			peerRoute.POST("/friendships/accept", middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("peer-invite"), controller.AcceptPeerInvite)
+			peerRoute.GET("/friends", controller.ListPeerFriends)
+			peerRoute.DELETE("/friends/:user_id", middleware.CriticalRateLimit(), controller.DeletePeerFriend)
+			peerRoute.POST("/dropbox", middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("peer-dropbox"), controller.PutPeerDropboxEnvelope)
+			peerRoute.GET("/dropbox", controller.ListPeerDropboxEnvelopes)
+			peerRoute.POST("/dropbox/:envelope_id/ack", middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("peer-dropbox"), controller.AckPeerDropboxEnvelope)
+		}
+
 		sellerRoute := apiRouter.Group("/seller")
 		sellerRoute.Use(middleware.UserAuth(), middleware.DisableCache(), middleware.MarketplaceEnabled())
 		{
