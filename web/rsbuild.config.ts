@@ -68,7 +68,8 @@ export default defineConfig(({ envMode }) => {
     },
     server: {
       host: '0.0.0.0',
-      strictPort: false,
+      port: 3311,
+      strictPort: true,
       proxy: devProxy,
     },
     output: {
