@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -260,4 +261,77 @@ func TestPeerDropboxRejectsOversizedEnvelope(t *testing.T) {
 	response := decodePeerResponse(t, recorder)
 	assert.False(t, response.Success)
 	assert.Equal(t, "PEER_REQUEST_INVALID", response.Code)
+}
+
+// TestPeerPushRegistrationEndpoints covers the device push-token endpoints:
+// shape validation, the directory-membership requirement, refresh-by-overwrite,
+// and the sign-out deletion path.
+func TestPeerPushRegistrationEndpoints(t *testing.T) {
+	setupPeerDirectoryControllerTest(t)
+	require.NoError(t, model.DB.AutoMigrate(&model.PeerPushRegistration{}))
+	alice := createPeerControllerUser(t, "peer-push-alice")
+	alicePhone := newPeerDirectoryTestDevice(t)
+	params := gin.Params{{Key: "device_id", Value: alicePhone.deviceId}}
+	tokenHex := strings.Repeat("ab", 32)
+
+	// Registration requires the directory device first.
+	orphan := callPeerHandler(t, PutPeerPushRegistration, alice.Id, params, map[string]any{
+		"platform": "apns", "push_token": tokenHex, "environment": "production",
+	})
+	orphanResponse := decodePeerResponse(t, orphan)
+	assert.False(t, orphanResponse.Success)
+	assert.Equal(t, "PEER_DEVICE_INVALID", orphanResponse.Code)
+
+	require.True(t, decodePeerResponse(t, callPeerHandler(t, UpsertPeerDevice, alice.Id, params, alicePhone.request("Alice Phone"))).Success)
+
+	// Shape validation: unknown platform, malformed token, unknown environment
+	// are all the same generic refusal.
+	for name, body := range map[string]map[string]any{
+		"fcm is not deliverable yet": {"platform": "fcm", "push_token": tokenHex, "environment": "production"},
+		"non-hex token":              {"platform": "apns", "push_token": strings.Repeat("zz", 32), "environment": "production"},
+		"short token":                {"platform": "apns", "push_token": "abcd", "environment": "production"},
+		"unknown environment":        {"platform": "apns", "push_token": tokenHex, "environment": "staging"},
+		"empty environment":          {"platform": "apns", "push_token": tokenHex, "environment": ""},
+	} {
+		recorder := callPeerHandler(t, PutPeerPushRegistration, alice.Id, params, body)
+		response := decodePeerResponse(t, recorder)
+		assert.False(t, response.Success, name)
+		assert.Equal(t, "PEER_REQUEST_INVALID", response.Code, name)
+	}
+	var stored int64
+	require.NoError(t, model.DB.Model(&model.PeerPushRegistration{}).Count(&stored).Error)
+	assert.Zero(t, stored, "refused registrations must not reach the table")
+
+	// Register, then refresh with a rotated token in a different environment.
+	registered := callPeerHandler(t, PutPeerPushRegistration, alice.Id, params, map[string]any{
+		"platform": "apns", "push_token": tokenHex, "environment": "production",
+	})
+	assert.True(t, decodePeerResponse(t, registered).Success)
+	rotated := callPeerHandler(t, PutPeerPushRegistration, alice.Id, params, map[string]any{
+		"platform": "apns", "push_token": strings.Repeat("CD", 32), "environment": "sandbox",
+	})
+	assert.True(t, decodePeerResponse(t, rotated).Success)
+	loaded, found, err := model.GetPeerPushRegistration(alice.Id, alicePhone.deviceId, model.PeerPushPlatformAPNs)
+	require.NoError(t, err)
+	require.True(t, found)
+	assert.Equal(t, strings.Repeat("cd", 32), loaded.PushToken, "the token is normalized to lowercase hex")
+	assert.Equal(t, "sandbox", loaded.Environment)
+
+	// Sign-out deletes the registration; deleting again is still success.
+	deleted := callPeerHandler(t, DeletePeerPushRegistration, alice.Id, params, nil)
+	assert.True(t, decodePeerResponse(t, deleted).Success)
+	_, found, err = model.GetPeerPushRegistration(alice.Id, alicePhone.deviceId, model.PeerPushPlatformAPNs)
+	require.NoError(t, err)
+	assert.False(t, found)
+	assert.True(t, decodePeerResponse(t, callPeerHandler(t, DeletePeerPushRegistration, alice.Id, params, nil)).Success)
+
+	// Device deletion cascades: re-register, delete the device, and the push
+	// registration is gone with it.
+	require.True(t, decodePeerResponse(t, callPeerHandler(t, PutPeerPushRegistration, alice.Id, params, map[string]any{
+		"platform": "apns", "push_token": tokenHex, "environment": "production",
+	})).Success)
+	require.True(t, decodePeerResponse(t, callPeerHandler(t, DeletePeerDevice, alice.Id, params, nil)).Success)
+	_, found, err = model.GetPeerPushRegistration(alice.Id, alicePhone.deviceId, model.PeerPushPlatformAPNs)
+	require.NoError(t, err)
+	assert.False(t, found)
 }

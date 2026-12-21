@@ -140,3 +140,15 @@ const (
 	MsgChannelUpstreamUpdateFailedChannels  = "channel.upstream_update_failed_channels"
 	MsgChannelUpstreamUpdateMoreOmitted     = "channel.upstream_update_more_omitted"
 )
+
+// Peer push notification copy, in the recipient device's account language.
+// The wording is deliberately generic: a push hint carries a category and a
+// count and never any content, so the alert cannot name what it announces.
+const (
+	MsgPushApprovalPendingTitle = "push.approval_pending_title"
+	MsgPushApprovalPendingBody  = "push.approval_pending_body"
+	MsgPushRunSettledTitle      = "push.run_settled_title"
+	MsgPushRunSettledBody       = "push.run_settled_body"
+	MsgPushQuestionPendingTitle = "push.question_pending_title"
+	MsgPushQuestionPendingBody  = "push.question_pending_body"
+)

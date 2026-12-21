@@ -394,6 +394,7 @@ func migrateDB() error {
 		&PeerFriendship{},
 		&PeerInviteToken{},
 		&PeerDropboxEnvelope{},
+		&PeerPushRegistration{},
 	)
 	if err != nil {
 		return err

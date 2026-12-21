@@ -125,6 +125,17 @@ func SetUserLangLoader(loader func(userId int) string) {
 	userLangLoaderFunc = loader
 }
 
+// UserLang returns the language one account saved, or "" when none is saved
+// or no loader is wired yet. Notifications produced outside a request —
+// queued emails, device pushes — have no request context to state a language,
+// so the recipient's account setting is the whole answer.
+func UserLang(userId int) string {
+	if userLangLoaderFunc == nil || userId <= 0 {
+		return ""
+	}
+	return userLangLoaderFunc(userId)
+}
+
 // StatedLang returns the language the reader of a request stated, or "" when
 // there is none. It checks multiple sources in priority order:
 // 1. User settings (ContextKeyUserSetting) - if already loaded (e.g., by TokenAuth)

@@ -118,3 +118,11 @@ channel.upstream_update_failed_channels: "失败渠道 ID（展示 {{.Shown}}/{{
 channel.upstream_update_more_omitted: "（其余 {{.Count}} 个已省略）"
 
 channel.notify_scheduled_subject: "渠道“{{.Name}}” (#{{.Id}}) 插件通知"
+
+# 配对设备推送通知文案（刻意保持通用：推送提示不携带任何内容）
+push.approval_pending_title: "需要审批"
+push.approval_pending_body: "CodeY 正在等待你的审批。"
+push.run_settled_title: "运行已结束"
+push.run_settled_body: "一个 CodeY 运行已结束。"
+push.question_pending_title: "等待回答"
+push.question_pending_body: "CodeY 正在等待你的回答。"

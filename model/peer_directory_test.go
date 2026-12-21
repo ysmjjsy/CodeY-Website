@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -85,7 +86,8 @@ func setupPeerDirectoryDB(t *testing.T, dialect string) *gorm.DB {
 	common.SetMainDatabaseType(common.DatabaseType(dialect))
 	t.Cleanup(func() {
 		assert.NoError(t, db.Migrator().DropTable(
-			&PeerDevice{}, &PeerFriendship{}, &PeerInviteToken{}, &PeerDropboxEnvelope{}, &User{},
+			&PeerDevice{}, &PeerFriendship{}, &PeerInviteToken{}, &PeerDropboxEnvelope{},
+			&PeerPushRegistration{}, &User{},
 		))
 		DB = previousDB
 		common.SetMainDatabaseType(previousType)
@@ -96,9 +98,11 @@ func setupPeerDirectoryDB(t *testing.T, dialect string) *gorm.DB {
 	})
 	require.NoError(t, db.Migrator().DropTable(
 		&PeerDevice{}, &PeerFriendship{}, &PeerInviteToken{}, &PeerDropboxEnvelope{},
+		&PeerPushRegistration{},
 	))
 	require.NoError(t, db.AutoMigrate(
-		&PeerDevice{}, &PeerFriendship{}, &PeerInviteToken{}, &PeerDropboxEnvelope{}, &User{},
+		&PeerDevice{}, &PeerFriendship{}, &PeerInviteToken{}, &PeerDropboxEnvelope{},
+		&PeerPushRegistration{}, &User{},
 	))
 	return db
 }
@@ -305,4 +309,77 @@ func TestPeerDropboxStoresOnlyCiphertext(t *testing.T) {
 
 func ptrDevice(device PeerDevice) *PeerDevice {
 	return &device
+}
+
+// TestPeerPushRegistrationLifecycle covers the push registration table across
+// the database matrix: upsert refresh, the directory membership requirement,
+// device-deletion cascade, and the token-conditional cleanup APNs dead-token
+// handling depends on.
+func TestPeerPushRegistrationLifecycle(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			setupPeerDirectoryDB(t, dialect)
+			now := common.GetTimestamp()
+
+			alice := createPeerTestUser(t, "push-alice")
+			alicePhone := newPeerTestIdentity(t)
+			require.NoError(t, UpsertPeerDevice(alice.Id, ptrDevice(alicePhone.device("Alice Phone")), now))
+
+			token := strings.Repeat("ab", 32)
+			registration := &PeerPushRegistration{
+				DeviceId:    alicePhone.deviceId,
+				Platform:    PeerPushPlatformAPNs,
+				PushToken:   token,
+				Environment: PeerPushEnvironmentProduction,
+			}
+
+			// A registration requires its directory device first.
+			orphan := &PeerPushRegistration{
+				DeviceId:    newPeerTestIdentity(t).deviceId,
+				Platform:    PeerPushPlatformAPNs,
+				PushToken:   token,
+				Environment: PeerPushEnvironmentProduction,
+			}
+			require.ErrorIs(t, UpsertPeerPushRegistration(alice.Id, orphan, now), ErrPeerDeviceInvalid)
+
+			// Register, then refresh: the overwrite keeps created_at and moves
+			// the token, because APNs rotates tokens under the same device.
+			require.NoError(t, UpsertPeerPushRegistration(alice.Id, registration, now))
+			rotated := &PeerPushRegistration{
+				DeviceId:    alicePhone.deviceId,
+				Platform:    PeerPushPlatformAPNs,
+				PushToken:   strings.Repeat("cd", 32),
+				Environment: PeerPushEnvironmentSandbox,
+			}
+			require.NoError(t, UpsertPeerPushRegistration(alice.Id, rotated, now+10))
+			loaded, found, err := GetPeerPushRegistration(alice.Id, alicePhone.deviceId, PeerPushPlatformAPNs)
+			require.NoError(t, err)
+			require.True(t, found)
+			assert.Equal(t, strings.Repeat("cd", 32), loaded.PushToken)
+			assert.Equal(t, PeerPushEnvironmentSandbox, loaded.Environment)
+			assert.Equal(t, now, loaded.CreatedAt, "a refresh must not rewrite the original registration time")
+			assert.Equal(t, now+10, loaded.UpdatedAt)
+
+			// The token-conditional delete is what dead-token cleanup uses: it
+			// must refuse to remove the row when the token has moved on.
+			require.NoError(t, DeletePeerPushRegistrationByToken(alice.Id, alicePhone.deviceId, PeerPushPlatformAPNs, token))
+			_, found, err = GetPeerPushRegistration(alice.Id, alicePhone.deviceId, PeerPushPlatformAPNs)
+			require.NoError(t, err)
+			assert.True(t, found, "a stale token must not delete the rotated registration")
+			require.NoError(t, DeletePeerPushRegistrationByToken(alice.Id, alicePhone.deviceId, PeerPushPlatformAPNs, strings.Repeat("cd", 32)))
+			_, found, err = GetPeerPushRegistration(alice.Id, alicePhone.deviceId, PeerPushPlatformAPNs)
+			require.NoError(t, err)
+			assert.False(t, found)
+
+			// Deleting the device deletes its push registrations with it.
+			require.NoError(t, UpsertPeerPushRegistration(alice.Id, registration, now+20))
+			require.NoError(t, DeletePeerDevice(alice.Id, alicePhone.deviceId))
+			_, found, err = GetPeerPushRegistration(alice.Id, alicePhone.deviceId, PeerPushPlatformAPNs)
+			require.NoError(t, err)
+			assert.False(t, found, "device deletion must cascade to push registrations")
+
+			// Sign-out deletion of what does not exist is success.
+			require.NoError(t, DeletePeerPushRegistrations(alice.Id, alicePhone.deviceId))
+		})
+	}
 }

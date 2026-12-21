@@ -118,3 +118,11 @@ channel.upstream_update_failed_channels: "失敗管道 ID（顯示 {{.Shown}}/{{
 channel.upstream_update_more_omitted: "（其餘 {{.Count}} 個已省略）"
 
 channel.notify_scheduled_subject: "渠道「{{.Name}}」(#{{.Id}}) 外掛通知"
+
+# 配對裝置推播通知文案（刻意保持通用：推播提示不攜帶任何內容）
+push.approval_pending_title: "需要核准"
+push.approval_pending_body: "CodeY 正在等待你的核准。"
+push.run_settled_title: "執行已結束"
+push.run_settled_body: "一個 CodeY 執行已結束。"
+push.question_pending_title: "等待回答"
+push.question_pending_body: "CodeY 正在等待你的回答。"

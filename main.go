@@ -171,6 +171,11 @@ func main() {
 	// all currently alive nodes in multi-instance deployments.
 	service.StartSystemInstanceReporter()
 
+	// Arm the APNs peer-push pipeline from the environment. An absent
+	// configuration leaves push disabled, and the relay then never declares
+	// the capability — desktops do not send a single hint.
+	service.ConfigurePeerPush()
+
 	// Wire task polling adaptor factory (breaks service -> relay import cycle).
 	// Must run before the system task runner starts: the async_task_poll handler
 	// calls service.RunTaskPollingOnce, which needs this factory set.

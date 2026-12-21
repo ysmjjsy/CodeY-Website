@@ -202,6 +202,15 @@ func validPeerDeviceId(deviceId string) bool {
 	return true
 }
 
+// IsPeerDeviceRegistered reports whether the device id belongs to the
+// account. The live relay hub asks this once at connect time and once per
+// forwarded frame so a deleted device stops receiving traffic immediately.
+func IsPeerDeviceRegistered(userID int, deviceId string) (bool, error) {
+	var count int64
+	err := DB.Model(&PeerDevice{}).Where("user_id = ? AND device_id = ?", userID, deviceId).Count(&count).Error
+	return count > 0, err
+}
+
 // ListPeerDevices lists one account's registered devices.
 func ListPeerDevices(userID int) ([]PeerDevice, error) {
 	devices := make([]PeerDevice, 0)
@@ -209,9 +218,16 @@ func ListPeerDevices(userID int) ([]PeerDevice, error) {
 	return devices, err
 }
 
-// DeletePeerDevice removes one device of one account.
+// DeletePeerDevice removes one device of one account together with its push
+// registrations: a device that no longer exists must not keep an APNs address
+// the relay could still deliver to.
 func DeletePeerDevice(userID int, deviceId string) error {
-	return DB.Where("user_id = ? AND device_id = ?", userID, deviceId).Delete(&PeerDevice{}).Error
+	return DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("user_id = ? AND device_id = ?", userID, deviceId).Delete(&PeerDevice{}).Error; err != nil {
+			return err
+		}
+		return tx.Where("user_id = ? AND device_id = ?", userID, deviceId).Delete(&PeerPushRegistration{}).Error
+	})
 }
 
 // CreatePeerInvite stores one invite hash. The plaintext token exists only

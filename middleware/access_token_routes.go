@@ -137,6 +137,25 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/user/oauth/bindings":                      accessTokenScopeRule("account_security:read"),
 	"DELETE /api/user/oauth/bindings/:provider_id":      accessTokenScopeRule("account_security:write"),
 
+	// router/api-router.go: /api/codey/peer. The peer directory and the live
+	// relay authenticate paired end-user devices with their login session; a
+	// personal access token has no business registering devices, minting
+	// friendships, or relaying envelopes. This matches the behavior these
+	// routes always had: undeclared routes fail closed the same way.
+	"GET /api/codey/peer/devices":                    accessTokenSessionRule,
+	"PUT /api/codey/peer/devices/:device_id":         accessTokenSessionRule,
+	"DELETE /api/codey/peer/devices/:device_id":      accessTokenSessionRule,
+	"PUT /api/codey/peer/devices/:device_id/push":    accessTokenSessionRule,
+	"DELETE /api/codey/peer/devices/:device_id/push": accessTokenSessionRule,
+	"POST /api/codey/peer/invites":                   accessTokenSessionRule,
+	"POST /api/codey/peer/friendships/accept":        accessTokenSessionRule,
+	"GET /api/codey/peer/friends":                    accessTokenSessionRule,
+	"DELETE /api/codey/peer/friends/:user_id":        accessTokenSessionRule,
+	"POST /api/codey/peer/dropbox":                   accessTokenSessionRule,
+	"GET /api/codey/peer/dropbox":                    accessTokenSessionRule,
+	"POST /api/codey/peer/dropbox/:envelope_id/ack":  accessTokenSessionRule,
+	"GET /api/codey/peer/relay/ws":                   accessTokenSessionRule,
+
 	// router/api-router.go: /api/user (admin)
 	"GET /api/user/":                                   accessTokenScopeRule("user:read"),
 	"GET /api/user/topup":                              accessTokenScopeRule("billing:read"),

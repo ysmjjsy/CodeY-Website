@@ -208,6 +208,8 @@ func SetApiRouter(router *gin.Engine) {
 			peerRoute.GET("/devices", controller.ListPeerDevices)
 			peerRoute.PUT("/devices/:device_id", middleware.CriticalRateLimit(), controller.UpsertPeerDevice)
 			peerRoute.DELETE("/devices/:device_id", middleware.CriticalRateLimit(), controller.DeletePeerDevice)
+			peerRoute.PUT("/devices/:device_id/push", middleware.CriticalRateLimit(), controller.PutPeerPushRegistration)
+			peerRoute.DELETE("/devices/:device_id/push", middleware.CriticalRateLimit(), controller.DeletePeerPushRegistration)
 			peerRoute.POST("/invites", middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("peer-invite"), controller.CreatePeerInvite)
 			peerRoute.POST("/friendships/accept", middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("peer-invite"), controller.AcceptPeerInvite)
 			peerRoute.GET("/friends", controller.ListPeerFriends)
@@ -215,6 +217,10 @@ func SetApiRouter(router *gin.Engine) {
 			peerRoute.POST("/dropbox", middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("peer-dropbox"), controller.PutPeerDropboxEnvelope)
 			peerRoute.GET("/dropbox", controller.ListPeerDropboxEnvelopes)
 			peerRoute.POST("/dropbox/:envelope_id/ack", middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("peer-dropbox"), controller.AckPeerDropboxEnvelope)
+			// The live relay upgrades to WebSocket; see controller/peer_relay.go
+			// for the frame contract. Live connections and frames are bounded
+			// inside the hub, so the endpoint itself needs no HTTP rate limit.
+			peerRoute.GET("/relay/ws", controller.PeerRelayWebSocket)
 		}
 
 		sellerRoute := apiRouter.Group("/seller")

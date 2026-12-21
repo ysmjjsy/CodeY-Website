@@ -117,3 +117,11 @@ channel.upstream_update_failed_channels: "Failed channel IDs (showing {{.Shown}}
 channel.upstream_update_more_omitted: " ({{.Count}} more omitted)"
 
 channel.notify_scheduled_subject: "Channel \"{{.Name}}\" (#{{.Id}}) plugin notification"
+
+# Peer push notification copy (generic by design: a hint carries no content)
+push.approval_pending_title: "Approval needed"
+push.approval_pending_body: "CodeY is waiting for your approval."
+push.run_settled_title: "Run finished"
+push.run_settled_body: "A CodeY run has finished."
+push.question_pending_title: "Question waiting"
+push.question_pending_body: "CodeY is waiting for your answer."

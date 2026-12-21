@@ -62,6 +62,15 @@ type peerEnvelopeAckRequest struct {
 // desktop can branch on. Enumeration-sensitive refusals stay generic: an
 // unknown invite, an expired one, and one already used are one answer.
 func peerApiError(c *gin.Context, err error) {
+	peerApiErrorStatus(c, http.StatusOK, err)
+}
+
+// peerApiErrorStatus answers a peer refusal with a caller-chosen HTTP status.
+// The REST peer endpoints keep the legacy HTTP-200 error shape their clients
+// already parse; a websocket endpoint cannot express a refusal that way —
+// its clients only ever see a real HTTP response when the upgrade fails — so
+// the relay refuses with real error statuses and the same stable PEER_ codes.
+func peerApiErrorStatus(c *gin.Context, status int, err error) {
 	code := ""
 	switch {
 	case errors.Is(err, model.ErrPeerDeviceInvalid):
@@ -85,7 +94,7 @@ func peerApiError(c *gin.Context, err error) {
 		common.ApiError(c, err)
 		return
 	}
-	common.ApiErrorStatus(c, http.StatusOK, err, gin.H{"code": code})
+	common.ApiErrorStatus(c, status, err, gin.H{"code": code})
 }
 
 // ListPeerDevices lists the caller's registered peer devices.
