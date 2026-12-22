@@ -16,6 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+
 /*
  * Landing contracts for the restored pre-redesign homepage: the buyer
  * conversion path is real in both auth states (market entry, wallet or
@@ -199,6 +202,29 @@ test('the exchange scene renders its nodes with exactly one active route', async
   ).toBeInTheDocument()
   const activePaths = document.querySelectorAll('.hl-path.active')
   expect(activePaths.length).toBe(1)
+})
+
+test('the exchange core shows a single brand logo with routes stopping at the boundary', async () => {
+  await renderLanding()
+
+  const core = document.querySelector('.hl-core')
+  expect(core).not.toBeNull()
+  expect(core?.querySelector('.hl-core-hex')).toBeNull()
+  expect(core?.querySelectorAll('img')).toHaveLength(1)
+  expect(core?.querySelector('img.hl-core-mark')).toHaveAttribute(
+    'src',
+    '/codeguys.png'
+  )
+  expect(within(core as HTMLElement).queryByText('CODEGUYS')).toBeNull()
+  expect(document.querySelectorAll('.hl-port')).toHaveLength(5)
+
+  const homeStyles = await readFile(
+    resolve(process.cwd(), 'src/styles/home-landing.css'),
+    'utf8'
+  )
+  expect(homeStyles).toContain('isolation: isolate')
+  expect(homeStyles).toContain('.hl-core-mark')
+  expect(homeStyles).toContain('object-fit: cover')
 })
 
 test('the terminal card carries this origin and a real on-sale model', async () => {

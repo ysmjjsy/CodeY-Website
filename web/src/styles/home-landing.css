@@ -147,6 +147,12 @@
   .hl-packet-out {
     fill: var(--text-3);
   }
+  .hl-port {
+    fill: var(--text-3);
+  }
+  .hl-port.active {
+    fill: var(--brand);
+  }
 
   .hl-node {
     position: absolute;
@@ -233,78 +239,48 @@
 
   .hl-core {
     position: absolute;
+    z-index: 2;
+    isolation: isolate;
     transform: translate(-50%, -50%);
     display: grid;
     place-items: center;
   }
   .hl-core-aura {
     position: absolute;
-    width: 130px;
-    height: 130px;
+    width: 96px;
+    height: 96px;
     border-radius: 50%;
     background: radial-gradient(
       closest-side,
-      color-mix(in srgb, var(--brand) 20%, transparent),
+      color-mix(in srgb, var(--brand) 9%, transparent),
       transparent
     );
     animation: hl-aura 3.8s ease-in-out infinite;
   }
   @keyframes hl-aura {
     50% {
-      transform: scale(1.14);
-      opacity: 0.7;
+      transform: scale(1.08);
+      opacity: 0.6;
     }
   }
-  .hl-core-hex {
+  .hl-core-mark {
     position: relative;
-    width: 62px;
-    height: 62px;
+    z-index: 1;
+    width: 60px;
+    height: 60px;
     border-radius: 18px;
-    background: var(--accent);
-    color: var(--on-accent);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    box-shadow: var(--shadow-2);
-  }
-  .hl-core-hex img {
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-  }
-  .hl-core-hex span {
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-  }
-  .hl-core-coord {
-    position: absolute;
-    font: var(--type-caption);
-    font-size: 9px;
-    letter-spacing: 0.1em;
-    color: var(--text-3);
-    white-space: nowrap;
-  }
-  .hl-core-coord.top {
-    bottom: calc(100% + 34px);
-  }
-  .hl-core-coord.bot {
-    top: calc(100% + 34px);
+    object-fit: cover;
+    box-shadow: var(--shadow-1);
   }
   @media (max-width: 560px) {
-    .hl-core-hex {
-      width: 52px;
-      height: 52px;
+    .hl-core-mark {
+      width: 50px;
+      height: 50px;
       border-radius: 15px;
     }
-    .hl-core-coord {
-      display: none;
-    }
     .hl-core-aura {
-      width: 100px;
-      height: 100px;
+      width: 80px;
+      height: 80px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

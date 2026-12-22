@@ -40,12 +40,23 @@ import { useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+/* Signal paths stop at r≈52 SVG units from the core centre (350,150), just
+   outside the 60px logo tile, so no line ever pokes through or leaves a stub. */
 const ROUTE_D = [
-  'M85 75 266 129 316 142',
-  'M55 182 247 162 314 151',
-  'M98 284 275 196 324 165',
+  'M85 75 266 129 300 137',
+  'M55 182 247 162 299 158',
+  'M98 284 275 196 306 178',
 ]
-const OUT_D = ['M385 144 455 110 650 92', 'M385 157 475 196 645 226']
+const OUT_D = ['M397 127 455 110 650 92', 'M398 171 475 196 645 226']
+const ROUTE_ENDPOINTS: [number, number][] = [
+  [300, 137],
+  [299, 158],
+  [306, 178],
+]
+const OUT_ENDPOINTS: [number, number][] = [
+  [397, 127],
+  [398, 171],
+]
 const ROUTE_NAMES = ['CLAUDE', 'OPENAI', 'DEEPSEEK']
 const ROTATE_MS = 3800
 
@@ -182,6 +193,18 @@ export function ExchangeScene(props: ExchangeSceneProps) {
           {OUT_D.map((d) => (
             <path key={d} className='hl-path' d={d} />
           ))}
+          {ROUTE_ENDPOINTS.map(([cx, cy], i) => (
+            <circle
+              key={`in-dot-${cx}-${cy}`}
+              className={i === active ? 'hl-port active' : 'hl-port'}
+              cx={cx}
+              cy={cy}
+              r='2.2'
+            />
+          ))}
+          {OUT_ENDPOINTS.map(([cx, cy]) => (
+            <circle key={`out-dot-${cx}-${cy}`} className='hl-port' cx={cx} cy={cy} r='2' />
+          ))}
           {!reducedMotion && packetsOn && (
             <g>
               {/* key remounts the rect so SMIL restarts on the new route,
@@ -239,15 +262,9 @@ export function ExchangeScene(props: ExchangeSceneProps) {
         ))}
         <div className='hl-core' style={{ left: '50%', top: '39.5%' }}>
           <div className='hl-core-aura' aria-hidden='true' />
-          <div className='hl-core-hex'>
-            {/* The stylized transparent brand glyph, not the configured
-                logo — that may carry a white background square which reads
-                as a pasted image on the ink core. */}
-            <img src='/codeguys-mark.png' alt='' />
-            <span>CODEGUYS</span>
-          </div>
-          <span className='hl-core-coord top'>{t('CG / EXCHANGE')}</span>
-          <span className='hl-core-coord bot'>{t('TOKENS IN MOTION')}</span>
+          {/* The bundled CodeGuys logo is the entire centrepiece: one tile,
+              no duplicate wordmark, no second card behind it. */}
+          <img className='hl-core-mark' src='/codeguys.png' alt='CodeGuys' />
         </div>
         <div className='hl-readout'>
           <span className='hl-live-dot' aria-hidden='true' />
