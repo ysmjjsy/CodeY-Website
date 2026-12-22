@@ -32,22 +32,24 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 import { CodeyProduct } from '../codey'
 
 /**
- * The product page shows one task the way the desktop app records it, and only
- * the step waiting for a decision stays open. The two ways out are the download
- * and the docs.
+ * The product page leads with the outcome, then shows the CodeY workspace and
+ * the ways to continue. The two ways out are the download and the docs.
  */
 
 describe('the CodeY product page', () => {
-  it('records the task and leaves the last step waiting', async () => {
+  it('shows the outcome-led story, product image, and exit links', async () => {
     const root = createRootRoute({ component: CodeyProduct })
     const router = createRouter({
       routeTree: root.addChildren([
         createRoute({ getParentRoute: () => root, path: '/docs/$section' }),
         createRoute({ getParentRoute: () => root, path: '/pricing' }),
+        createRoute({
+          getParentRoute: () => root,
+          path: '/products/codey/market',
+        }),
       ]),
       history: createMemoryHistory({ initialEntries: ['/'] }),
     })
-    // The page renders inside the public header, which reads the system config.
     useSystemConfigStore.getState().setLoading(false)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
     const client = new QueryClient({
@@ -60,54 +62,32 @@ describe('the CodeY product page', () => {
       </QueryClientProvider>
     )
 
-    const timeline = await screen.findByRole('list')
-    // The task plays in, so the assertion waits for the step that comes last.
-    const waiting = await screen.findByText('Waiting for permission')
-    const steps = timeline.querySelectorAll('li')
-    expect(steps).toHaveLength(5)
-    expect(steps[4]).toContainElement(waiting)
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'From idea to delivery, with AI companions all the way',
+      })
+    ).toBeTruthy()
 
-    // The finished steps carry the cyan mark. The one still waiting does not,
-    // because nothing has been decided yet.
-    const done = [...steps].filter((step) =>
-      step.querySelector('[class*="bg-(--product)"]')
-    )
-    expect(done).toHaveLength(4)
-    expect(steps[4]?.querySelector('[class*="bg-(--product)"]')).toBeNull()
-    expect(timeline).toHaveTextContent('src/recovery.rs')
-    expect(timeline).toHaveTextContent('5 passed')
+    expect(
+      screen.getAllByRole('img', {
+        name: 'CodeY conversation with the artifact stage open',
+      })[0]
+    ).toHaveAttribute('src', '/images/codey/codey-main.png')
 
-    // The record stays inside the card. New steps scroll within it instead of
-    // growing the page.
-    expect(timeline.className).toContain('overflow-y-auto')
-    expect(timeline.parentElement?.className).toContain('h-80')
-
-    // The workspace list has to keep its own height. The shared tab list fixes
-    // itself at 32px for a horizontal row, which would let the entries spill
-    // into the section below.
-    const workspace = screen.getByRole('tablist')
-    expect(workspace.className).toContain('group-data-horizontal/tabs:h-auto')
-    expect(workspace.querySelectorAll('[role="tab"]')).toHaveLength(6)
-
-    // The first way out downloads CodeY; the second stays on the site, in the docs.
-    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
+    expect(
+      screen.getAllByRole('link', { name: 'Download' })[0]
+    ).toHaveAttribute(
       'href',
-      'https://github.com/ysmjjsy/CodeY-Releases/releases/latest'
+      '/products/codey/download'
     )
     expect(
-      screen.getByRole('link', { name: 'Read the CodeY docs' })
+      screen.getAllByRole('link', { name: 'Read the CodeY docs' })[0]
     ).toHaveAttribute('href', '/docs/codey')
 
-    // The CodeY mark follows the name, and it is the vector mark rather than a
-    // bitmap that would need inverting for the dark theme. The product menu in
-    // the header repeats the name, so the page's own label is the cyan one.
-    const name = screen.getByText('CodeY', {
-      selector: '[class*="text-(--product)"]',
-    })
-    const mark = name.parentElement?.querySelector('img')
+    const mark = screen
+      .getAllByText('CodeY · personal AI companion workspace')[0]
+      .parentElement?.querySelector('img')
     expect(mark?.getAttribute('src')).toBe('/codey-mark.svg')
-    expect(mark?.compareDocumentPosition(name)).toBe(
-      Node.DOCUMENT_POSITION_PRECEDING
-    )
   })
 })
