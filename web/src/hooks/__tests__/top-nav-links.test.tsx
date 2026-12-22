@@ -93,8 +93,14 @@ describe('public navigation', () => {
     expect(products?.children).toEqual([
       {
         title: 'CodeY',
-        description: 'A local-first AI work partner',
+        description: 'A desktop studio for persistent Bot companions',
         href: '/products/codey',
+        accent: true,
+      },
+      {
+        title: 'CodeY marketplace',
+        description: 'Reviewed skills, MCP connections, and plugins',
+        href: '/products/codey/market',
         accent: true,
       },
     ])

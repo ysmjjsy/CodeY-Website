@@ -29,6 +29,7 @@ import {
   ClipboardCheck,
   IdCard,
   PlugZap,
+  Puzzle,
   Radio,
   Router,
   ServerCog,
@@ -41,6 +42,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { SidebarBadges, SidebarData } from '@/components/layout/types'
 import { useStatus } from '@/hooks/use-status'
+import { hasPermission } from '@/lib/admin-permissions'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -166,6 +168,16 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
                   icon: IdCard,
                   badge: badges.verificationReviews,
                   badgeVariant: 'warning' as const,
+                },
+              ]
+            : []),
+          ...(hasPermission(auth?.user, 'codey_market', 'read')
+            ? [
+                {
+                  title: t('CodeY extensions'),
+                  url: '/codey-extensions',
+                  icon: Puzzle,
+                  requiredRole: ROLE.ADMIN,
                 },
               ]
             : []),

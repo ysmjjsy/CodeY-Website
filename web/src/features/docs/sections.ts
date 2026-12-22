@@ -75,10 +75,10 @@ export const DOC_SECTIONS: DocSection[] = [
     slug: 'codey',
     group: 'codey',
     title: 'What CodeY is',
-    summary: 'A local AI work partner, and one product of CodeGuys.',
+    summary: 'Desktop Bots for real work.',
     paragraphs: [
-      'CodeY takes a goal, files, or a project and works on it locally. It keeps a record of the task, asks before it steps outside the permissions you gave it, and shows the commands and file changes on one timeline.',
-      'It is a product built on CodeGuys, not a separate platform. The models it calls are the models you configured on the gateway.',
+      'CodeY is a desktop app made of persistent Bots. Each Bot keeps its own conversation, memory, permissions, and deliverables across restarts. You give it work in a thread, approve consequential actions when they appear, and open the finished files in the same workspace. Bots can also work in group conversations, take delegated work, or continue on a paired device.',
+      'CodeY is not another gateway. It can use a local model, an official model after sign-in, or a provider you configure yourself. Sign-in is optional; local models and custom providers work without an account.',
     ],
   },
   {
@@ -87,28 +87,48 @@ export const DOC_SECTIONS: DocSection[] = [
     title: 'Installing CodeY',
     summary: 'Desktop builds and running from source.',
     paragraphs: [
-      'Packaged builds are published for macOS, Windows, and Linux. Download the latest one, open it, and point it at a project directory.',
-      'Building from source needs Node.js, pnpm, and Rust, plus the system libraries the desktop shell asks for. The build produces the desktop app and the local daemon it talks to.',
+      'Download a packaged build and open a project folder. The desktop app runs the Bot runtime in the same process; there is no separate daemon to install or manage.',
+      'Building from source needs Node.js, pnpm, and Rust, plus the system libraries the desktop shell asks for. The build produces the desktop application.',
     ],
   },
   {
     slug: 'codey-models',
     group: 'codey',
     title: 'Connecting CodeY to models',
-    summary: 'CodeY uses the gateway you already run.',
+    summary: 'Local, official, or your own provider.',
     paragraphs: [
-      "Open CodeY's model settings and point them at your CodeGuys base URL with one of your gateway keys. CodeY then calls models exactly as any other application on the gateway does.",
-      'Billing, quotas, and provider routing stay where you set them on CodeGuys. Changing a price or a channel there changes what CodeY can spend and which provider answers it.',
+      'Choose a local model, sign in for official models, or add your own provider with its API key. Sign-in is optional; local models and custom providers work without a CodeGuys account.',
+      'If you do use a CodeGuys key, its existing billing, quotas, and provider routing apply. Changing a price or a channel there changes what that key can spend and which provider answers it.',
     ],
   },
   {
     slug: 'codey-runtime',
     group: 'codey',
-    title: 'Desktop and the runtime',
-    summary: 'Two clients, one daemon.',
+    title: 'Threads, runs, and recovery',
+    summary: 'Durable threads and checkpoints.',
     paragraphs: [
-      'The desktop app is a client. It sends a task to a daemon running on the same machine, and the daemon is what actually calls tools, writes files, and talks to models.',
-      'The runtime exposes that same daemon to your own programs through one local protocol, with clients for TypeScript, Python, and Rust. A task started from any of them is the same kind of task the desktop runs.',
+      'Every conversation is a durable thread. A submitted message becomes a run, and the transcript is the source of truth for what the model sees and what the interface shows. File changes keep checkpoints so a discarded branch can be restored.',
+      'The runtime lives inside the desktop process. Threads can continue across restarts, and work can be queued, handed to the background, or resumed from its recorded state.',
+    ],
+  },
+  {
+    slug: 'codey-collaboration',
+    group: 'codey',
+    title: 'Bots working together',
+    summary: 'Threads, delegation, and group conversations.',
+    paragraphs: [
+      'CodeY can split work across threads, spawn short-lived subagents, delegate work to another Bot, run scheduled tasks, and hold group conversations with bounded replies. Paired devices can read work and approve once, but administrative actions stay on the desktop.',
+      'Each thread owns its transcript and run state. Delegation keeps the target Bot’s own trust mode, and a group conversation runs under a declared policy instead of a fixed summarizing host.',
+    ],
+  },
+  {
+    slug: 'codey-plugins',
+    group: 'codey',
+    title: 'Plugins and connections',
+    summary: 'Extend the desktop, with exact consent.',
+    paragraphs: [
+      'Plugins add skills, artifact lenses, connectors, and channel adapters. Installation consent is bound to the exact plugin bytes; opening a file never grants write access, and a connection means an MCP server rather than a channel account.',
+      'Official and local plugins share the same capability seams. A consequential action still waits at the approval card, and permission rules remember only what the card actually showed.',
     ],
   },
 ]
@@ -122,6 +142,6 @@ export const DOC_GROUPS = [
   {
     id: 'codey',
     title: 'CodeY',
-    description: 'A product built on CodeGuys.',
+    description: 'Desktop Bots for real work',
   },
 ] as const

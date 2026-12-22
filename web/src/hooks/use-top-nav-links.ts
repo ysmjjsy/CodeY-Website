@@ -84,15 +84,29 @@ export function useTopNavLinks(): TopNavLink[] {
   }
 
   // Products. CodeY is the only one today; the menu exists so the next
-  // product is another entry rather than another nav item.
+  // product is another entry rather than another nav item. The marketplace
+  // rides under CodeY as a second entry — the prefix-aware highlight in the
+  // header keeps exactly one item current on either page.
   if (modules?.products !== false) {
     const codey = {
       title: 'CodeY',
-      description: t('A local-first AI work partner'),
+      description: t('A desktop studio for persistent Bot companions'),
       href: '/products/codey',
       accent: true,
     }
-    links.push({ title: t('Products'), href: codey.href, children: [codey] })
+    links.push({
+      title: t('Products'),
+      href: codey.href,
+      children: [
+        codey,
+        {
+          title: t('CodeY marketplace'),
+          description: t('Reviewed skills, MCP connections, and plugins'),
+          href: '/products/codey/market',
+          accent: true,
+        },
+      ],
+    })
   }
 
   // Pricing
@@ -132,7 +146,7 @@ export function useTopNavLinks(): TopNavLink[] {
         },
         {
           title: 'CodeY',
-          description: t('A product built on CodeGuys.'),
+          description: t('Desktop Bots for real work'),
           href: '/docs/codey',
           accent: true,
         },

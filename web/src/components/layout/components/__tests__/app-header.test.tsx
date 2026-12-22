@@ -23,7 +23,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -62,7 +62,7 @@ afterEach(() => {
 })
 
 describe('the console header', () => {
-  it('uses the console breadcrumb instead of public navigation', async () => {
+  it('keeps the console breadcrumb and links back to the official site', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
@@ -72,7 +72,11 @@ describe('the console header', () => {
         component: () => (
           <SearchProvider>
             <SidebarProvider>
-              <AppHeader consoleMode />
+              <AppHeader
+                consoleMode
+                showBrand={false}
+                showProfileDropdown={false}
+              />
             </SidebarProvider>
           </SearchProvider>
         ),
@@ -91,6 +95,16 @@ describe('the console header', () => {
     expect(await screen.findByText('Console')).toBeVisible()
     expect(screen.getByText('Overview')).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument()
+
+    const site = screen.getByRole('link', { name: 'Official site' })
+    expect(site).toHaveAttribute('href', '/')
+    expect(screen.getByText('Official site')).toHaveClass(
+      'sr-only',
+      'md:not-sr-only'
+    )
+    site.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 
   it('uses the sidebar title for non-overview console routes', async () => {
@@ -209,9 +223,13 @@ describe('the console header', () => {
       </QueryClientProvider>
     )
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Open navigation menu' })
-    )
+    const menu = await screen.findByRole('button', {
+      name: 'Open navigation menu',
+    })
+    expect(
+      screen.queryByRole('link', { name: 'Official site' })
+    ).not.toBeInTheDocument()
+    await userEvent.click(menu)
     expect(await screen.findByRole('menuitem', { name: 'Home' })).toBeVisible()
   })
 })

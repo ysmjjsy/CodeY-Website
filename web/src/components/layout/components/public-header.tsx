@@ -201,6 +201,23 @@ export function PublicHeader(props: PublicHeaderProps) {
     [pathname]
   )
 
+  /* One child is active at a time. Sibling entries can share a prefix —
+     `/products/codey` is a prefix of `/products/codey/market` — so the
+     longest matching href wins and shorter ones stay quiet. */
+  const activeChildHref = useCallback(
+    (link: TopNavLink) => {
+      if (!link.children) return undefined
+      const matches = link.children
+        .filter(
+          (child) =>
+            pathname === child.href || pathname.startsWith(`${child.href}/`)
+        )
+        .sort((left, right) => right.href.length - left.href.length)
+      return matches[0]?.href
+    },
+    [pathname]
+  )
+
   const handleNavLinkClick = useCallback(
     (
       event: React.MouseEvent<HTMLAnchorElement>,
@@ -251,7 +268,12 @@ export function PublicHeader(props: PublicHeaderProps) {
                   <DropdownMenuItem
                     key={child.href}
                     className='items-start gap-3 p-2.5'
-                    render={<Link to={child.href} />}
+                    render={
+                      <Link to={child.href} activeOptions={{ exact: true }} />
+                    }
+                    aria-current={
+                      activeChildHref(link) === child.href ? 'page' : undefined
+                    }
                   >
                     <span
                       aria-hidden='true'
@@ -313,6 +335,7 @@ export function PublicHeader(props: PublicHeaderProps) {
       {links.map((link) => {
         const current = isCurrent(link)
         if (link.children) {
+          const active = activeChildHref(link)
           return (
             <div key={link.title}>
               <div className='cg-mm-group-label'>{link.title}</div>
@@ -320,13 +343,9 @@ export function PublicHeader(props: PublicHeaderProps) {
                 <Link
                   key={child.href}
                   to={child.href}
+                  activeOptions={{ exact: true }}
                   className='cg-mm-item'
-                  aria-current={
-                    pathname === child.href ||
-                    pathname.startsWith(`${child.href}/`)
-                      ? 'page'
-                      : undefined
-                  }
+                  aria-current={active === child.href ? 'page' : undefined}
                   onClick={() => setMobileOpen(false)}
                 >
                   <span className='dot' aria-hidden='true' />

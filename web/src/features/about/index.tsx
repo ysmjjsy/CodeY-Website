@@ -111,7 +111,7 @@ export function About() {
                   CodeY
                 </span>
                 <span className='text-muted-foreground text-sm'>
-                  {t('A local-first AI work partner')}
+                  {t('A desktop studio for persistent Bot companions')}
                 </span>
               </span>
               <ArrowRight className='text-muted-foreground ml-auto size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5' />

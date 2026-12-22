@@ -46,7 +46,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function renderHeader(signedIn: boolean) {
+function renderHeader(signedIn: boolean, path = '/') {
   // The header shows a skeleton while the config is loading, and the store
   // starts out loading.
   useSystemConfigStore.getState().setLoading(false)
@@ -82,7 +82,7 @@ function renderHeader(signedIn: boolean) {
     routeTree: createRootRoute({
       component: () => <PublicHeader />,
     }),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
+    history: createMemoryHistory({ initialEntries: [path] }),
   })
   // The header reads the signed-in user on its first render, so the router has
   // to be ready before that render or it paints the signed-out bar.
@@ -96,6 +96,24 @@ function renderHeader(signedIn: boolean) {
 }
 
 describe('the public header', () => {
+  it.each(['/products/codey/market', '/products/codey/market/example'])(
+    'marks only the marketplace child on %s',
+    async (path) => {
+      await renderHeader(false, path)
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Toggle navigation menu' })
+      )
+      const mobile = document.querySelector(
+        '[data-slot="public-mobile-menu"]'
+      ) as HTMLElement
+      expect(
+        mobile.querySelector('a[href="/products/codey/market"]')
+      ).toHaveAttribute('aria-current', 'page')
+      expect(
+        mobile.querySelector('a[href="/products/codey"]')
+      ).not.toHaveAttribute('aria-current')
+    }
+  )
   it('opens the sign-in dialog instead of leaving the page', async () => {
     await renderHeader(false)
 

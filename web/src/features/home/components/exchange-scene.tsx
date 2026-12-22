@@ -203,7 +203,13 @@ export function ExchangeScene(props: ExchangeSceneProps) {
             />
           ))}
           {OUT_ENDPOINTS.map(([cx, cy]) => (
-            <circle key={`out-dot-${cx}-${cy}`} className='hl-port' cx={cx} cy={cy} r='2' />
+            <circle
+              key={`out-dot-${cx}-${cy}`}
+              className='hl-port'
+              cx={cx}
+              cy={cy}
+              r='2'
+            />
           ))}
           {!reducedMotion && packetsOn && (
             <g>
