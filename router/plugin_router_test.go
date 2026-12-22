@@ -528,7 +528,7 @@ func TestBuiltInPluginRoutesAreServedBesideHostRoutes(t *testing.T) {
 
 	// The static routes SetRouter registers before the plugin router.
 	outer := gin.New()
-	SetApiRouter(outer)
+	SetApiRouter(outer, APIServices{})
 	SetDashboardRouter(outer)
 	SetRelayRouter(outer)
 	SetTaskPluginProtocolRouter(outer)
@@ -1141,7 +1141,7 @@ func TestWebFallbackDoesNotCacheMissingAPIOrAssets(t *testing.T) {
 
 func TestSecurityRoutesDisableCachingBeforeAuthentication(t *testing.T) {
 	outer := gin.New()
-	SetApiRouter(outer)
+	SetApiRouter(outer, APIServices{})
 	for _, path := range []string{"/api/user/access_tokens", "/api/user/access_tokens/catalog", "/api/user/access_tokens/scopes", "/api/audit/self", "/api/audit"} {
 		t.Run(path, func(t *testing.T) {
 			response := performPluginRequest(outer, http.MethodGet, path)
@@ -1157,7 +1157,7 @@ func TestSecurityRoutesDisableCachingBeforeAuthentication(t *testing.T) {
 // built-in plugins own.
 func TestNewAPIReservedKeysMatchHostRoutes(t *testing.T) {
 	outer := gin.New()
-	SetApiRouter(outer)
+	SetApiRouter(outer, APIServices{})
 	SetDashboardRouter(outer)
 	SetRelayRouter(outer)
 	SetTaskPluginProtocolRouter(outer)

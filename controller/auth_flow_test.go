@@ -384,7 +384,7 @@ func TestSecurityLoginAllPrimaryTransportsRequireAdditionalVerification(t *testi
 				token, _, err := model.CreateAuthFlow(model.AuthFlowCreate{Purpose: model.AuthFlowPurposeOAuth, Provider: slug, Intent: model.AuthFlowIntentLogin, Payload: `{}`, ExpiresAt: time.Now().Add(time.Minute)})
 				require.NoError(t, err)
 				router := gin.New()
-				router.GET("/api/oauth/:provider", HandleOAuth)
+				router.GET("/api/oauth/:provider", OAuthHandler{}.Handle)
 				response = httptest.NewRecorder()
 				router.ServeHTTP(response, httptest.NewRequest("GET", "/api/oauth/"+slug+"?state="+token+"&code=provider-code", nil))
 			}
@@ -744,7 +744,7 @@ func TestOAuthLoginConsumesFlowOnlyAfterProviderIdentity(t *testing.T) {
 			require.NoError(t, err)
 
 			router := gin.New()
-			router.GET("/api/oauth/:provider", HandleOAuth)
+			router.GET("/api/oauth/:provider", OAuthHandler{}.Handle)
 			request := httptest.NewRequest(http.MethodGet, "/api/oauth/auth-flow-test?state="+token+"&code=test", nil)
 			response := httptest.NewRecorder()
 			router.ServeHTTP(response, request)
@@ -769,7 +769,7 @@ func TestOAuthLoginConsumesFlowAfterProviderIdentityAndOnProviderError(t *testin
 	})
 	require.NoError(t, err)
 	router := gin.New()
-	router.GET("/api/oauth/:provider", HandleOAuth)
+	router.GET("/api/oauth/:provider", OAuthHandler{}.Handle)
 	request := httptest.NewRequest(http.MethodGet, "/api/oauth/auth-flow-test?state="+successToken+"&code=test", nil)
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
@@ -808,7 +808,7 @@ func TestOAuthBindProviderErrorConsumesSessionBoundFlow(t *testing.T) {
 	require.NotEmpty(t, result.Data.FlowToken)
 	response := securityEnrollmentRequest(http.MethodGet, "/api/oauth/auth-flow-test?state="+result.Data.FlowToken+"&error=access_denied&error_description=cancelled", "", "", identity, func(c *gin.Context) {
 		c.Params = gin.Params{{Key: "provider", Value: "auth-flow-test"}}
-		HandleOAuth(c)
+		OAuthHandler{}.Handle(c)
 	})
 	assert.Equal(t, http.StatusOK, response.Code)
 	_, err := model.GetAuthFlow(result.Data.FlowToken, model.AuthFlowMatch{Purpose: model.AuthFlowPurposeOAuth})
@@ -861,7 +861,7 @@ func legacyGitHubOAuthLogin(t *testing.T, provider *legacyGitHubOAuthProvider) *
 	token, _, err := model.CreateAuthFlow(model.AuthFlowCreate{Purpose: model.AuthFlowPurposeOAuth, Provider: slug, Intent: model.AuthFlowIntentLogin, Payload: `{}`, ExpiresAt: time.Now().Add(time.Minute)})
 	require.NoError(t, err)
 	router := gin.New()
-	router.GET("/api/oauth/:provider", HandleOAuth)
+	router.GET("/api/oauth/:provider", OAuthHandler{}.Handle)
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/oauth/"+slug+"?state="+token+"&code=provider-code", nil))
 	return response
@@ -1101,7 +1101,7 @@ func TestOAuthBindIgnoresLegacyGitHubUsernames(t *testing.T) {
 			require.NotEmpty(t, flow.Data.FlowToken, started.Body.String())
 			response := securityEnrollmentRequest(http.MethodGet, "/api/oauth/"+slug+"?state="+flow.Data.FlowToken+"&code=provider-code", "", "", identity, func(c *gin.Context) {
 				c.Params = gin.Params{{Key: "provider", Value: slug}}
-				HandleOAuth(c)
+				OAuthHandler{}.Handle(c)
 			})
 			var result struct {
 				Success bool   `json:"success"`

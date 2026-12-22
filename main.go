@@ -24,6 +24,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/oauth"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/pkg/objectstore"
 	perfmetrics "github.com/QuantumNous/new-api/pkg/perf_metrics"
 	"github.com/QuantumNous/new-api/pkg/wsmanager"
 	"github.com/QuantumNous/new-api/relay"
@@ -32,6 +33,7 @@ import (
 	"github.com/QuantumNous/new-api/router"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/service/authz"
+	market "github.com/QuantumNous/new-api/service/codey_market"
 	_ "github.com/QuantumNous/new-api/setting/performance_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
@@ -217,6 +219,16 @@ func main() {
 	}
 
 	// Initialize HTTP server
+	objects, err := objectstore.New(objectstore.LoadConfigFromEnv())
+	if err != nil {
+		common.SysError(common.LogText("object storage is unavailable: %s", err.Error()))
+	}
+	services := router.APIServices{
+		Market:  market.New(market.LoadConfigFromEnv(), objects.Namespace("market")),
+		Avatars: service.Avatars{Store: objects.Namespace("avatars")},
+	}
+	stopMarket := services.Market.Start()
+	defer stopMarket()
 	server := gin.New()
 	if err := middleware.ConfigureTrustedProxies(server); err != nil {
 		common.FatalLog(common.LogText("failed to configure trusted proxies: %s", err.Error()))
@@ -236,7 +248,7 @@ func main() {
 	router.SetRouter(server, router.WebAssets{
 		BuildFS:   buildFS,
 		IndexPage: indexPage,
-	})
+	}, services)
 	var port = os.Getenv("PORT")
 	if port == "" {
 		port = strconv.Itoa(*common.Port)

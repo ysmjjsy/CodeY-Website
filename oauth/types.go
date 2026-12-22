@@ -23,6 +23,9 @@ type OAuthUser struct {
 	DisplayName string
 	// Email is the email from the OAuth provider
 	Email string
+	// AvatarURL is the provider's remote avatar image URL. The login flow
+	// downloads and stores a copy instead of persisting the external link.
+	AvatarURL string
 	// Extra contains any additional provider-specific data
 	Extra map[string]any
 }

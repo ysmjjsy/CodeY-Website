@@ -90,7 +90,7 @@ func newAccessTokenScopeTestEngine(t *testing.T) *gin.Engine {
 	engine := gin.New()
 	// A permission route that is also in the static table panics here.
 	require.NotPanics(t, func() {
-		SetApiRouter(engine)
+		SetApiRouter(engine, APIServices{})
 		SetDashboardRouter(engine)
 		SetRelayRouter(engine)
 		SetTaskPluginProtocolRouter(engine)
@@ -152,7 +152,7 @@ func TestDashboardPerfMetricsRequiresAdminReadAccess(t *testing.T) {
 	setupRelayRouterTestDB(t)
 	require.NoError(t, model.DB.AutoMigrate(&model.UserAccessToken{}, &model.AuditLog{}, &model.PerfMetric{}))
 	engine := gin.New()
-	SetApiRouter(engine)
+	SetApiRouter(engine, APIServices{})
 	for _, tc := range []struct {
 		name, scope string
 		role, want  int

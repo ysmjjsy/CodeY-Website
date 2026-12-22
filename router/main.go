@@ -12,8 +12,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func SetRouter(router *gin.Engine, assets WebAssets) {
-	SetApiRouter(router)
+func SetRouter(router *gin.Engine, assets WebAssets, services APIServices) {
+	SetApiRouter(router, services)
 	SetDashboardRouter(router)
 	SetRelayRouter(router)
 	SetTaskPluginProtocolRouter(router)

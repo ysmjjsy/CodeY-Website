@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "catalogRevision": "42",
+  "issuedAt": "2026-12-21T00:00:00Z",
+  "expiresAt": "2026-12-28T00:00:00Z",
+  "entries": [
+    {
+      "extensionId": "dev.codey.market.skill-summarize",
+      "kind": "skill",
+      "slug": "summarize",
+      "distribution": "market",
+      "displayName": {
+        "en": "Summarize",
+        "zh-CN": "内容总结"
+      },
+      "summary": {
+        "en": "Summarize long documents into structured briefs.",
+        "zh-CN": "将长文档总结为结构化摘要。"
+      },
+      "publisher": {
+        "en": "CodeY Labs",
+        "zh-CN": "CodeY 实验室"
+      },
+      "category": "productivity",
+      "icon": "sparkles",
+      "rank": 10,
+      "featured": true,
+      "tags": [
+        "writing",
+        "summary"
+      ],
+      "releases": [
+        {
+          "releaseId": "relskill000000000001",
+          "version": "1.0.0",
+          "minCodeYVersion": "0.1.0",
+          "targets": [
+            "macos-arm64",
+            "windows-x64",
+            "linux-x64"
+          ],
+          "publishedAt": "2026-12-21T00:00:00Z",
+          "manifestSha256": "03dd437c2a7af91b61af4f8eb2d3966c1a812ddb0472d3bf64e6fe1a5eb0d4c0",
+          "changelog": {
+            "en": "First release.",
+            "zh-CN": "首个版本。"
+          },
+          "payload": {
+            "format": "skill-zip",
+            "sha256": "fbfa2002cc9d22e391bfa8ab3318befcd83e91ae0dda92137e2c339e108e1256",
+            "sizeBytes": 450,
+            "skillName": "summarize"
+          }
+        }
+      ]
+    },
+    {
+      "extensionId": "dev.codey.market.mcp-demo-search",
+      "kind": "mcp",
+      "slug": "demo-search",
+      "distribution": "market",
+      "displayName": {
+        "en": "Demo Search",
+        "zh-CN": "演示搜索"
+      },
+      "summary": {
+        "en": "Connect a hosted HTTPS search service.",
+        "zh-CN": "连接托管 HTTPS 搜索服务。"
+      },
+      "publisher": {
+        "en": "CodeY Labs",
+        "zh-CN": "CodeY 实验室"
+      },
+      "category": "research",
+      "icon": "search",
+      "rank": 20,
+      "featured": false,
+      "tags": [
+        "search"
+      ],
+      "releases": [
+        {
+          "releaseId": "relmcp0000000000001",
+          "version": "1.0.0",
+          "minCodeYVersion": "0.1.0",
+          "targets": [
+            "macos-arm64",
+            "windows-x64",
+            "linux-x64"
+          ],
+          "publishedAt": "2026-12-21T00:00:00Z",
+          "manifestSha256": "3a51b7b1e47a8369073a89c4e15c5d24a5accce4481fcf7506980f153e127408",
+          "changelog": {
+            "en": "First release.",
+            "zh-CN": "首个版本。"
+          },
+          "payload": {
+            "format": "mcp-json",
+            "sha256": "3362ad01383b4f8a579ac217fb060bd6978f03536e82b680954ab992b871b22a",
+            "sizeBytes": 195,
+            "name": "demo-search",
+            "transport": "http",
+            "url": "https://mcp.example.com/mcp",
+            "authMethod": "header",
+            "headerNames": [
+              "Authorization"
+            ],
+            "secretNames": [
+              "DEMO_SEARCH_API_KEY"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "extensionId": "dev.codey.market.plugin-demo-export",
+      "kind": "plugin",
+      "slug": "demo-export",
+      "distribution": "market",
+      "displayName": {
+        "en": "Demo Export",
+        "zh-CN": "演示导出"
+      },
+      "summary": {
+        "en": "Export conversations to a static document.",
+        "zh-CN": "将会话导出为静态文档。"
+      },
+      "publisher": {
+        "en": "CodeY Labs",
+        "zh-CN": "CodeY 实验室"
+      },
+      "category": "productivity",
+      "icon": "download",
+      "rank": 30,
+      "featured": false,
+      "tags": [
+        "export"
+      ],
+      "releases": [
+        {
+          "releaseId": "relplugin00000000001",
+          "version": "1.0.0",
+          "minCodeYVersion": "0.1.0",
+          "targets": [
+            "macos-arm64",
+            "windows-x64",
+            "linux-x64"
+          ],
+          "publishedAt": "2026-12-21T00:00:00Z",
+          "manifestSha256": "6c4ffb25b48ab7900666cf14ee19d6028e234480ed738bcd82e2a08ea56f6813",
+          "changelog": {
+            "en": "First release.",
+            "zh-CN": "首个版本。"
+          },
+          "payload": {
+            "format": "plugin-tgz",
+            "sha256": "e78153e730e51c5140f3f554061384868c8266d77b8e4ad9c30ee691f6fdb5a4",
+            "sizeBytes": 529,
+            "pluginId": "codey.market.demo-export",
+            "pluginName": "codey-market-demo-export"
+          }
+        }
+      ]
+    }
+  ],
+  "revokedReleases": [
+    {
+      "extensionId": "dev.codey.market.plugin-demo-export",
+      "releaseId": "relplugin00000000000",
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "revokedAt": "2026-12-20T00:00:00Z",
+      "reasonCode": "security"
+    }
+  ]
+}

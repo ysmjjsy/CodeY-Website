@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "signing": {
+    "algorithm": "ed25519",
+    "keyId": "codey-market-v1-test",
+    "domainPrefix": "codey-market-catalog-v1\n",
+    "signedBytes": "The raw UTF-8 bytes of the catalog snapshot JSON, identical to data.payloadBase64 after base64 decoding.",
+    "publicKeyBase64": "VEi0h6bV31J/B9enSH8j7nf8Iif2zb/hoV9yfwh9UFc=",
+    "privateSeedBase64": "eaPomP+x5VSaPwe2omyJ+ELwORvoMDpCSFWFvYLrC6c="
+  },
+  "apiEnvelope": {
+    "success": true,
+    "message": "",
+    "data": {
+      "keyId": "codey-market-v1-test",
+      "payloadBase64": "...",
+      "signatureBase64": "..."
+    }
+  },
+  "basePath": "/api/codey/market/v1",
+  "adminBasePath": "/api/codey/admin/market/v1",
+  "limits": {
+    "mcpBytes": 262144,
+    "skillBytes": 10485760,
+    "pluginBytes": 52428800,
+    "imageBytes": 2097152,
+    "unpackedBytes": 209715200,
+    "unpackedFiles": 2000,
+    "snapshotBytes": 8388608,
+    "presignSeconds": 300,
+    "snapshotValiditySeconds": 604800
+  },
+  "compatibility": {
+    "clientProtocolVersion": 4,
+    "minimumCodeYVersion": "0.1.0",
+    "futureClient": "A client whose protocol version is lower than a snapshot schemaVersion it cannot parse ignores the market and keeps local management.",
+    "unknownKindOrFormat": "Reject that release only; keep other entries visible."
+  },
+  "ordering": {
+    "defaultSort": [
+      "featured desc",
+      "rank asc",
+      "publishedAt desc",
+      "extensionId asc"
+    ],
+    "search": "trim, ASCII case-fold, substring over extensionId, slug, displayName, summary, publisher in every locale",
+    "localeFallback": [
+      "exact",
+      "same-language",
+      "en",
+      "zh-CN",
+      "extensionId"
+    ]
+  },
+  "errorCodes": {
+    "invalid-package": 400,
+    "identity-conflict": 409,
+    "revision-conflict": 409,
+    "review-stale": 409,
+    "incompatible-client": 426,
+    "release-unavailable": 404,
+    "release-revoked": 410,
+    "integrity-mismatch": 409,
+    "market-offline": 503,
+    "permission-denied": 403,
+    "unauthorized": 401,
+    "not-found": 404,
+    "invalid-request": 400,
+    "rate-limited": 429
+  }
+}

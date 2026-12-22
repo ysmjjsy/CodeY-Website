@@ -1332,7 +1332,7 @@ func TestSecurityEnrollmentOAuthVerificationNeverChangesLoginOrBindings(t *testi
 			}
 			handler := func(c *gin.Context) {
 				c.Params = gin.Params{{Key: "provider", Value: "enrollment-oauth"}}
-				HandleOAuth(c)
+				OAuthHandler{}.Handle(c)
 			}
 			path := "/api/oauth/enrollment-oauth?state=" + started.FlowToken + query
 			response = securityEnrollmentRequest("GET", path, "", "", callbackIdentity, handler)
@@ -1606,7 +1606,7 @@ func TestSecurityEnrollmentCustomOAuthUsesExistingBinding(t *testing.T) {
 	require.NoError(t, common.Unmarshal(body.Data, &started))
 	response = securityEnrollmentRequest("GET", "/api/oauth/enrollment-custom?state="+started.FlowToken+"&code=custom-code", "", "", identity, func(c *gin.Context) {
 		c.Params = gin.Params{{Key: "provider", Value: "enrollment-custom"}}
-		HandleOAuth(c)
+		OAuthHandler{}.Handle(c)
 	})
 	require.NoError(t, common.Unmarshal(response.Body.Bytes(), &body))
 	require.True(t, body.Success, body.Message)

@@ -58,6 +58,15 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/verify/methods":             accessTokenAnyRule,
 	"POST /api/verify":                    accessTokenAnyRule,
 
+	// Public CodeY catalog and downloads. The admin routes declare Casbin scopes.
+	"GET /api/codey/market/v1/extensions":                    accessTokenAnyRule,
+	"GET /api/codey/market/v1/extensions/:slug":              accessTokenAnyRule,
+	"GET /api/codey/market/v1/extensions/:slug/versions":     accessTokenAnyRule,
+	"GET /api/codey/market/v1/catalog":                       accessTokenAnyRule,
+	"GET /api/codey/market/v1/releases/:releaseId/manifest":  accessTokenAnyRule,
+	"POST /api/codey/market/v1/releases/:releaseId/download": accessTokenAnyRule,
+	"GET /api/codey/market/v1/media/:assetId":                accessTokenAnyRule,
+
 	// router/api-router.go: /api/user (self)
 	"GET /api/user/sessions":                            accessTokenSessionRule,
 	"DELETE /api/user/sessions/:sid":                    accessTokenSessionRule,

@@ -395,6 +395,14 @@ func migrateDB() error {
 		&PeerInviteToken{},
 		&PeerDropboxEnvelope{},
 		&PeerPushRegistration{},
+		&CodeyMarketExtension{},
+		&CodeyMarketRelease{},
+		&CodeyMarketAsset{},
+		&CodeyMarketCategory{},
+		&CodeyMarketCategoryLink{},
+		&CodeyMarketSnapshot{},
+		&CodeyMarketHead{},
+		&CodeyMarketAction{},
 	)
 	if err != nil {
 		return err

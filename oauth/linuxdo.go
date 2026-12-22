@@ -25,12 +25,26 @@ func init() {
 type LinuxDOProvider struct{}
 
 type linuxdoUser struct {
-	Id         int    `json:"id"`
-	Username   string `json:"username"`
-	Name       string `json:"name"`
-	Active     bool   `json:"active"`
-	TrustLevel int    `json:"trust_level"`
-	Silenced   bool   `json:"silenced"`
+	Id             int    `json:"id"`
+	Username       string `json:"username"`
+	Name           string `json:"name"`
+	Active         bool   `json:"active"`
+	TrustLevel     int    `json:"trust_level"`
+	Silenced       bool   `json:"silenced"`
+	AvatarTemplate string `json:"avatar_template"`
+}
+
+// linuxdoAvatarURL expands the Discourse avatar template. Relative paths are
+// served by the linux.do site itself rather than the connect subdomain.
+func linuxdoAvatarURL(template string) string {
+	if template == "" {
+		return ""
+	}
+	expanded := strings.ReplaceAll(template, "{size}", "512")
+	if strings.HasPrefix(expanded, "/") {
+		return "https://linux.do" + expanded
+	}
+	return expanded
 }
 
 func (p *LinuxDOProvider) GetName() string {
@@ -156,6 +170,7 @@ func (p *LinuxDOProvider) GetUserInfo(ctx context.Context, token *OAuthToken) (*
 		ProviderUserID: strconv.Itoa(linuxdoUser.Id),
 		Username:       linuxdoUser.Username,
 		DisplayName:    linuxdoUser.Name,
+		AvatarURL:      linuxdoAvatarURL(linuxdoUser.AvatarTemplate),
 		Extra: map[string]any{
 			"trust_level": linuxdoUser.TrustLevel,
 			"active":      linuxdoUser.Active,

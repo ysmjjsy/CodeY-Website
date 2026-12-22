@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -10,10 +11,13 @@ import (
 	_ "image/jpeg"
 	"image/png"
 	"io"
-	"os"
-	"path/filepath"
+	"net/http"
 	"regexp"
 	"strings"
+	"time"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/pkg/objectstore"
 
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
@@ -21,13 +25,12 @@ import (
 
 const (
 	// AvatarUploadLimit bounds the bytes accepted for one avatar upload.
-	AvatarUploadLimit int64 = 5 << 20
-	// avatarOutputSize is the square edge written to disk. The account card
-	// renders at most ~112 CSS px, so 512 px covers high-density displays.
-	avatarOutputSize        = 512
-	avatarMaxSourceEdge     = 4096
-	avatarMaxSourcePixels   = 16_000_000
-	avatarStorageDirEnvName = "AVATAR_STORAGE_DIR"
+	AvatarUploadLimit     int64 = 5 << 20
+	avatarOutputSize            = 512
+	avatarMaxSourceEdge         = 4096
+	avatarMaxSourcePixels       = 16_000_000
+	avatarURLPrefix             = "/api/avatar/"
+	avatarStoreTimeout          = 10 * time.Second
 )
 
 var (
@@ -36,20 +39,15 @@ var (
 	avatarFileNamePattern = regexp.MustCompile(`^[a-f0-9]{32}\.png$`)
 )
 
-// AvatarStorageDir is the directory where uploaded avatars are kept. It is
-// node-local: a multi-node deployment needs to point every node at shared
-// storage (for example a shared volume) through AVATAR_STORAGE_DIR.
-func AvatarStorageDir() string {
-	dir := strings.TrimSpace(os.Getenv(avatarStorageDirEnvName))
-	if dir == "" {
-		dir = filepath.Join("upload", "avatars")
-	}
-	return dir
-}
+// Avatars receives only the private avatar namespace at startup.
+type Avatars struct{ Store objectstore.Store }
 
-// SaveAvatar validates and normalizes an uploaded image, then stores it as a
-// square PNG named with an unguessable token. Only the URL is persisted.
-func SaveAvatar(source io.Reader) (string, error) {
+// Save normalizes the image before uploading. A new key on each replacement
+// keeps the public URL immutable and independent of S3 credentials.
+func (a Avatars) Save(ctx context.Context, source io.Reader) (string, error) {
+	if a.Store == nil {
+		return "", objectstore.ErrUnavailable
+	}
 	data, err := io.ReadAll(io.LimitReader(source, AvatarUploadLimit+1))
 	if err != nil {
 		return "", err
@@ -88,34 +86,87 @@ func SaveAvatar(source io.Reader) (string, error) {
 		return "", err
 	}
 	name := hex.EncodeToString(token) + ".png"
-	if err := writeAvatarFile(name, encoded.Bytes()); err != nil {
+	ctx, cancel := context.WithTimeout(ctx, avatarStoreTimeout)
+	defer cancel()
+	if err := a.Store.Put(ctx, name, bytes.NewReader(encoded.Bytes()), "image/png"); err != nil {
 		return "", err
 	}
-	return AvatarURL(name), nil
+	return avatarURLPrefix + name, nil
 }
 
-// AvatarURL is the public, cacheable location of a stored avatar.
-func AvatarURL(name string) string {
-	return "/api/avatar/" + name
-}
-
-// AvatarFilePath resolves a request parameter to a stored avatar, rejecting
-// any name that is not one of the server-generated tokens.
-func AvatarFilePath(name string) (string, bool) {
-	if !avatarFileNamePattern.MatchString(name) {
-		return "", false
+// ImportFromURL downloads a provider-reported avatar through the SSRF-protected
+// client and stores a normalized copy. The remote URL is never persisted, and
+// the same size and format validation as user uploads applies.
+func (a Avatars) ImportFromURL(ctx context.Context, sourceURL string) (string, error) {
+	if err := ValidateSSRFProtectedFetchURL(sourceURL); err != nil {
+		return "", err
 	}
-	return filepath.Join(AvatarStorageDir(), name), true
+	if a.Store == nil {
+		return "", objectstore.ErrUnavailable
+	}
+	ctx, cancel := context.WithTimeout(ctx, avatarStoreTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, sourceURL, nil)
+	if err != nil {
+		return "", err
+	}
+	client := GetSSRFProtectedHTTPClient()
+	if client == nil {
+		return "", errors.New("HTTP client is not initialized")
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return "", errors.New("avatar source responded with status " + res.Status)
+	}
+	body, err := io.ReadAll(io.LimitReader(res.Body, AvatarUploadLimit+1))
+	if err != nil {
+		return "", err
+	}
+	return a.Save(ctx, bytes.NewReader(body))
 }
 
-// RemoveAvatarFile deletes the stored file referenced by an avatar URL. It is
-// best-effort cleanup: unknown URLs and missing files are ignored.
-func RemoveAvatarFile(avatarURL string) {
-	name := filepath.Base(strings.TrimSpace(avatarURL))
+// Read finishes the bounded download before the handler commits a year-long
+// cache header, so a failed transfer cannot cache a truncated image.
+func (a Avatars) Read(ctx context.Context, name string) ([]byte, error) {
 	if !avatarFileNamePattern.MatchString(name) {
+		return nil, objectstore.ErrObjectNotFound
+	}
+	if a.Store == nil {
+		return nil, objectstore.ErrUnavailable
+	}
+	ctx, cancel := context.WithTimeout(ctx, avatarStoreTimeout)
+	defer cancel()
+	body, err := a.Store.Get(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+	data, err := io.ReadAll(io.LimitReader(body, AvatarUploadLimit+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) == 0 || int64(len(data)) > AvatarUploadLimit {
+		return nil, errors.New("invalid stored avatar size")
+	}
+	return data, nil
+}
+
+// Remove is best-effort after a replacement or a failed settings update.
+// Only exact URLs issued by Save are eligible for deletion.
+func (a Avatars) Remove(ctx context.Context, avatarURL string) {
+	name, ok := strings.CutPrefix(avatarURL, avatarURLPrefix)
+	if !ok || !avatarFileNamePattern.MatchString(name) || a.Store == nil {
 		return
 	}
-	_ = os.Remove(filepath.Join(AvatarStorageDir(), name))
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := a.Store.Delete(cleanup, name); err != nil && !errors.Is(err, objectstore.ErrObjectNotFound) {
+		common.SysError(common.LogText("failed to remove avatar: %s", err.Error()))
+	}
 }
 
 func squareAvatar(source image.Image) image.Image {
@@ -128,37 +179,4 @@ func squareAvatar(source image.Image) image.Image {
 	target := image.NewRGBA(image.Rect(0, 0, avatarOutputSize, avatarOutputSize))
 	draw.CatmullRom.Scale(target, target.Bounds(), source, sourceRect, draw.Src, nil)
 	return target
-}
-
-func writeAvatarFile(name string, data []byte) error {
-	dir := AvatarStorageDir()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	temp, err := os.CreateTemp(dir, ".avatar-*.tmp")
-	if err != nil {
-		return err
-	}
-	tempName := temp.Name()
-	cleanup := func() {
-		_ = temp.Close()
-		_ = os.Remove(tempName)
-	}
-	if _, err := temp.Write(data); err != nil {
-		cleanup()
-		return err
-	}
-	if err := temp.Chmod(0o644); err != nil {
-		cleanup()
-		return err
-	}
-	if err := temp.Close(); err != nil {
-		_ = os.Remove(tempName)
-		return err
-	}
-	if err := os.Rename(tempName, filepath.Join(dir, name)); err != nil {
-		_ = os.Remove(tempName)
-		return err
-	}
-	return nil
 }

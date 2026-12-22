@@ -33,9 +33,23 @@ type discordOAuthResponse struct {
 }
 
 type discordUser struct {
-	UID  string `json:"id"`
-	ID   string `json:"username"`
-	Name string `json:"global_name"`
+	UID    string `json:"id"`
+	ID     string `json:"username"`
+	Name   string `json:"global_name"`
+	Avatar string `json:"avatar"`
+}
+
+// discordAvatarURL builds the CDN URL documented in Discord's user object
+// reference. Animated avatars carry the a_ prefix and must use the gif format.
+func discordAvatarURL(userID, hash string) string {
+	if hash == "" {
+		return ""
+	}
+	format := "png"
+	if strings.HasPrefix(hash, "a_") {
+		format = "gif"
+	}
+	return "https://cdn.discordapp.com/avatars/" + userID + "/" + hash + "." + format
 }
 
 func (p *DiscordProvider) GetName() string {
@@ -149,6 +163,7 @@ func (p *DiscordProvider) GetUserInfo(ctx context.Context, token *OAuthToken) (*
 		ProviderUserID: discordUser.UID,
 		Username:       discordUser.ID,
 		DisplayName:    discordUser.Name,
+		AvatarURL:      discordAvatarURL(discordUser.UID, discordUser.Avatar),
 	}, nil
 }
 

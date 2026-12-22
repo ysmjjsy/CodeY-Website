@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codey.ai/contracts/market/v1/catalog.schema.json",
+  "title": "CodeY Market Catalog Snapshot v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "catalogRevision", "issuedAt", "expiresAt", "entries", "revokedReleases"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "catalogRevision": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+    "issuedAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "entries": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/entry" } },
+    "revokedReleases": { "type": "array", "maxItems": 10000, "items": { "$ref": "#/$defs/revocation" } }
+  },
+  "$defs": {
+    "localizedText": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "maxLength": 4000 },
+      "required": ["en", "zh-CN"],
+      "properties": {
+        "en": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "zh-CN": { "type": "string", "minLength": 1, "maxLength": 4000 }
+      }
+    },
+    "target": {
+      "type": "string",
+      "enum": ["macos-arm64", "macos-x64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64"]
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "sha256", "sizeBytes"],
+      "properties": {
+        "format": { "type": "string", "enum": ["skill-zip", "mcp-json", "plugin-tgz"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sizeBytes": { "type": "integer", "minimum": 1 },
+        "skillName": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "transport": { "const": "http" },
+        "url": { "type": "string", "pattern": "^https://" },
+        "authMethod": { "type": "string", "enum": ["oauth", "header"] },
+        "headerNames": { "type": "array", "items": { "type": "string", "maxLength": 128 } },
+        "secretNames": { "type": "array", "items": { "type": "string", "maxLength": 128 } },
+        "pluginId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,127}$" },
+        "pluginName": { "type": "string", "minLength": 1, "maxLength": 214 }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["releaseId", "version", "minCodeYVersion", "targets", "publishedAt", "manifestSha256"],
+      "properties": {
+        "releaseId": { "type": "string", "pattern": "^rel_[a-z0-9]{16,40}$" },
+        "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+        "minCodeYVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "targets": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/target" } },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "manifestSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "changelog": { "$ref": "#/$defs/localizedText" },
+        "payload": { "$ref": "#/$defs/payload" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extensionId", "kind", "slug", "distribution", "displayName", "summary", "publisher", "category", "icon", "rank", "featured", "releases"],
+      "properties": {
+        "extensionId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$" },
+        "kind": { "type": "string", "enum": ["skill", "mcp", "plugin"] },
+        "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$" },
+        "distribution": { "type": "string", "enum": ["bundled", "market"] },
+        "displayName": { "$ref": "#/$defs/localizedText" },
+        "summary": { "$ref": "#/$defs/localizedText" },
+        "publisher": { "$ref": "#/$defs/localizedText" },
+        "category": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
+        "icon": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "rank": { "type": "integer" },
+        "featured": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string", "maxLength": 64 } },
+        "releases": { "type": "array", "minItems": 1, "maxItems": 50, "items": { "$ref": "#/$defs/release" } }
+      }
+    },
+    "revocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extensionId", "releaseId", "sha256", "revokedAt", "reasonCode"],
+      "properties": {
+        "extensionId": { "type": "string" },
+        "releaseId": { "type": "string", "pattern": "^rel_[a-z0-9]{16,40}$" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "revokedAt": { "type": "string", "format": "date-time" },
+        "reasonCode": { "type": "string", "enum": ["security", "malware", "policy", "legal", "compromised", "other"] }
+      }
+    }
+  }
+}

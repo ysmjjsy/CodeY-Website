@@ -239,6 +239,16 @@ func (p *GenericOAuthProvider) GetUserInfo(ctx context.Context, token *OAuthToke
 	displayName := gjson.Get(bodyStr, p.config.DisplayNameField).String()
 	email := gjson.Get(bodyStr, p.config.EmailField).String()
 
+	// Avatar inheritance reuses the OIDC picture claim and the two most common
+	// REST field names; a custom field mapping cannot cover every provider yet.
+	var avatarURL string
+	for _, path := range []string{"picture", "avatar_url", "avatar"} {
+		if value := strings.TrimSpace(gjson.Get(bodyStr, path).String()); value != "" {
+			avatarURL = value
+			break
+		}
+	}
+
 	// If user ID field returns a number, convert it
 	if userId == "" {
 		// Try to get as number
@@ -279,6 +289,7 @@ func (p *GenericOAuthProvider) GetUserInfo(ctx context.Context, token *OAuthToke
 		Username:       username,
 		DisplayName:    displayName,
 		Email:          email,
+		AvatarURL:      avatarURL,
 		Extra: map[string]any{
 			"provider": p.config.Slug,
 		},

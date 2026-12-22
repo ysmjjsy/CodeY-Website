@@ -1,0 +1,8 @@
+{
+  "name": "demo-search",
+  "transport": "http",
+  "url": "https://mcp.example.com/mcp",
+  "authMethod": "header",
+  "headerNames": ["Authorization"],
+  "secretNames": ["DEMO_SEARCH_API_KEY"]
+}

@@ -42,6 +42,7 @@ var reservedRouteNamespaces = []string{
 	"/system-settings",
 	"/channels",
 	"/chat",
+	"/codey-extensions",
 	"/dashboard",
 	"/errors",
 	"/keys",

@@ -142,8 +142,14 @@ func GenerateOAuthCode(c *gin.Context) {
 	})
 }
 
-// HandleOAuth handles OAuth callback for all standard OAuth providers
-func HandleOAuth(c *gin.Context) {
+// OAuthHandler handles OAuth callbacks. The avatar service is injected once
+// at startup, so inherited avatars land in the same private store as uploads.
+type OAuthHandler struct {
+	Avatars service.Avatars
+}
+
+// Handle handles OAuth callback for all standard OAuth providers
+func (h OAuthHandler) Handle(c *gin.Context) {
 	providerName := c.Param("provider")
 	provider := oauth.GetProvider(providerName)
 	if provider == nil {
@@ -272,7 +278,7 @@ func HandleOAuth(c *gin.Context) {
 		return
 	}
 	if pendingFlow.Intent == model.AuthFlowIntentBind {
-		bindSucceeded, notificationFailed = handleOAuthBind(c, providerName, provider, oauthUser, pendingFlow, state, consumeMatch)
+		bindSucceeded, notificationFailed = h.handleOAuthBind(c, providerName, provider, oauthUser, pendingFlow, state, consumeMatch)
 		return
 	}
 	flow, err := model.ConsumeAuthFlow(state, consumeMatch)
@@ -283,7 +289,7 @@ func HandleOAuth(c *gin.Context) {
 
 	switch flow.Intent {
 	case model.AuthFlowIntentLogin:
-		handleOAuthLogin(c, provider, oauthUser, token, flow)
+		h.handleOAuthLogin(c, provider, oauthUser, token, flow)
 	case model.AuthFlowIntentVerify:
 		handleOAuthVerification(c, providerName, oauthUser, flow)
 	}
@@ -305,7 +311,7 @@ func handleOAuthVerification(c *gin.Context, provider string, oauthUser *oauth.O
 	common.ApiSuccess(c, proof)
 }
 
-func handleOAuthLogin(c *gin.Context, provider oauth.Provider, oauthUser *oauth.OAuthUser, token *oauth.OAuthToken, flow *model.AuthFlow) {
+func (h OAuthHandler) handleOAuthLogin(c *gin.Context, provider oauth.Provider, oauthUser *oauth.OAuthUser, token *oauth.OAuthToken, flow *model.AuthFlow) {
 	// 7. Find or create user
 	var payload oauthFlowPayload
 	if err := common.UnmarshalJsonStr(flow.Payload, &payload); err != nil {
@@ -339,12 +345,53 @@ func handleOAuthLogin(c *gin.Context, provider oauth.Provider, oauthUser *oauth.
 		return
 	}
 
-	// 9. Setup login
+	// 9. Inherit the provider avatar for accounts without one. A manual upload
+	// always wins, and any import failure only leaves the fallback initial.
+	h.inheritOAuthAvatar(c, user, oauthUser)
+
+	// 10. Setup login
 	setupLogin(user, migration, c)
 }
 
+// inheritOAuthAvatar stores a normalized copy of the provider-reported avatar
+// when the account has no avatar yet. The account is re-read after the network
+// download so a manual upload completed in the meantime is never overwritten.
+func (h OAuthHandler) inheritOAuthAvatar(c *gin.Context, user *model.User, oauthUser *oauth.OAuthUser) {
+	if user.Id <= 0 || strings.TrimSpace(oauthUser.AvatarURL) == "" ||
+		user.GetSetting().AvatarUrl != "" || h.Avatars.Store == nil {
+		return
+	}
+	avatarURL, err := h.Avatars.ImportFromURL(c.Request.Context(), oauthUser.AvatarURL)
+	if err != nil {
+		common.SysError(common.LogText("failed to import OAuth avatar: %s", err.Error()))
+		return
+	}
+	current, err := model.GetUserById(user.Id, false)
+	if err != nil {
+		h.Avatars.Remove(c.Request.Context(), avatarURL)
+		return
+	}
+	settings := current.GetSetting()
+	if settings.AvatarUrl != "" {
+		h.Avatars.Remove(c.Request.Context(), avatarURL)
+		return
+	}
+	settings.AvatarUrl = avatarURL
+	if err := model.UpdateUserSetting(user.Id, settings); err != nil {
+		// Same rule as manual uploads: cache publication can fail after the
+		// database commit, so the object is only removed when the database
+		// provably does not reference it.
+		stored, readErr := model.GetUserById(user.Id, false)
+		if readErr != nil || stored.GetSetting().AvatarUrl != avatarURL {
+			h.Avatars.Remove(c.Request.Context(), avatarURL)
+		} else {
+			common.SysError(common.LogText("failed to update user setting cache: %s", err.Error()))
+		}
+	}
+}
+
 // handleOAuthBind handles binding OAuth account to existing user
-func handleOAuthBind(c *gin.Context, providerName string, provider oauth.Provider, oauthUser *oauth.OAuthUser, flow *model.AuthFlow, state string, match model.AuthFlowMatch) (bool, bool) {
+func (h OAuthHandler) handleOAuthBind(c *gin.Context, providerName string, provider oauth.Provider, oauthUser *oauth.OAuthUser, flow *model.AuthFlow, state string, match model.AuthFlowMatch) (bool, bool) {
 	identity, ok := middleware.GetSessionAuthIdentity(c)
 	if !ok {
 		writeSecurityOperationError(c, service.ErrAuthTokenInvalid)
@@ -388,6 +435,9 @@ func handleOAuthBind(c *gin.Context, providerName string, provider oauth.Provide
 		writeSecurityOperationError(c, err)
 		return true, true
 	}
+	// Binding a provider account follows the same rule as login: inherit its
+	// avatar only while the account has none, so manual uploads stay in place.
+	h.inheritOAuthAvatar(c, user, oauthUser)
 	notificationFailed := service.NotifyAccountSecurityChange(service.AccountMailLanguage(c, user.Id), user.Email, i18n.MsgSecurityEventLoginLinked, map[string]any{"Provider": provider.GetName()}) != nil
 	common.ApiSuccessT(c, "Binding successful", gin.H{"action": "bind", "notification_warning": notificationFailed})
 	return true, notificationFailed

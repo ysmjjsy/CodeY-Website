@@ -1,0 +1,31 @@
+{
+  "identities": [
+    {
+      "name": "codeguys-dev",
+      "credentials": [
+        {
+          "accessKey": "codeguys-dev",
+          "secretKey": "codeguys-dev-secret"
+        }
+      ],
+      "actions": [
+        "Read:codeguys",
+        "Write:codeguys",
+        "List:codeguys"
+      ]
+    },
+    {
+      "name": "codeguys-health",
+      "credentials": [
+        {
+          "accessKey": "codeguys-health",
+          "secretKey": "codeguys-health-secret"
+        }
+      ],
+      "actions": [
+        "List:codeguys",
+        "Read:codeguys"
+      ]
+    }
+  ]
+}

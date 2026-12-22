@@ -35,13 +35,13 @@ const MaxPluginKeyLength = 30
 // with its own paths: api, the first segments of its routes and reserved route
 // namespaces, and the route prefixes its built-in plugins own. A root-module
 // test derives the set from new-api's routers and checks this list.
-// Entries "account", "my-channels", "my-packages", "package-reviews", "seller"
-// and "verification-reviews" are pages the CodeGuys fork adds to the console: a
-// plugin key colliding with one would shadow the page here even though upstream
-// new-api is unaffected.
+// Entries "account", "codey-extensions", "my-channels", "my-packages",
+// "package-reviews", "seller" and "verification-reviews" are pages the CodeGuys
+// fork adds to the console. A colliding plugin key would shadow the page here
+// even though upstream new-api is unaffected.
 var newAPIReservedKeys = []string{
 	"401", "403", "404", "500", "503", "about", "account",
-	"ali", "api", "assets", "channels", "chat", "chat2link", "console",
+	"ali", "api", "assets", "channels", "chat", "chat2link", "codey-extensions", "console",
 	"dashboard", "errors", "forbidden", "forgot-password", "keys", "login", "mj",
 	"models", "my-channels", "my-packages", "oauth", "otp", "package-reviews", "pg",
 	"playground", "pricing", "privacy-policy", "profile", "rankings", "redemption-codes", "register",

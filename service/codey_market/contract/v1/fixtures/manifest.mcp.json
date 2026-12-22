@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "extensionId": "dev.codey.market.mcp-demo-search",
+  "kind": "mcp",
+  "slug": "demo-search",
+  "releaseId": "relmcp0000000000001",
+  "version": "1.0.0",
+  "distribution": "market",
+  "minCodeYVersion": "0.1.0",
+  "targets": [
+    "macos-arm64",
+    "windows-x64",
+    "linux-x64"
+  ],
+  "publishedAt": "2026-12-21T00:00:00Z",
+  "payload": {
+    "format": "mcp-json",
+    "sha256": "3362ad01383b4f8a579ac217fb060bd6978f03536e82b680954ab992b871b22a",
+    "sizeBytes": 195,
+    "name": "demo-search",
+    "transport": "http",
+    "url": "https://mcp.example.com/mcp",
+    "authMethod": "header",
+    "headerNames": [
+      "Authorization"
+    ],
+    "secretNames": [
+      "DEMO_SEARCH_API_KEY"
+    ]
+  }
+}

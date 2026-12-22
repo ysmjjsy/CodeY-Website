@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/objectstore"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/service/authz"
@@ -549,12 +549,15 @@ func buildSelfUserData(user *model.User) map[string]any {
 	return data
 }
 
+type AvatarHandler struct{ Avatars service.Avatars }
+
 const avatarMultipartOverhead = 512 << 10
 
-// UpdateUserAvatar stores the uploaded avatar and points the current user
+// Update stores the uploaded avatar and points the current user
 // setting at it. The response carries the new URL so the client can update
 // without waiting for a full profile refresh.
-func UpdateUserAvatar(c *gin.Context) {
+func (h AvatarHandler) Update(c *gin.Context) {
+	ctx := c.Request.Context()
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, service.AvatarUploadLimit+avatarMultipartOverhead)
 	fileHeader, err := c.FormFile("avatar")
 	if err != nil {
@@ -568,7 +571,7 @@ func UpdateUserAvatar(c *gin.Context) {
 	}
 	defer file.Close()
 
-	avatarURL, err := service.SaveAvatar(file)
+	avatarURL, err := h.Avatars.Save(ctx, file)
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrAvatarTooLarge):
@@ -577,14 +580,14 @@ func UpdateUserAvatar(c *gin.Context) {
 			common.ApiErrorT(c, "Unsupported image format")
 		default:
 			common.SysError(common.LogText("failed to save avatar: %s", err.Error()))
-			common.ApiErrorT(c, "Update failed")
+			common.ApiErrorStatus(c, http.StatusServiceUnavailable, common.NewMessage("Failed to upload avatar"))
 		}
 		return
 	}
 
-	user, err := model.GetUserById(c.GetInt("id"), true)
+	user, err := model.GetUserById(c.GetInt("id"), false)
 	if err != nil {
-		service.RemoveAvatarFile(avatarURL)
+		h.Avatars.Remove(ctx, avatarURL)
 		common.ApiError(c, err)
 		return
 	}
@@ -592,12 +595,22 @@ func UpdateUserAvatar(c *gin.Context) {
 	previousAvatarURL := settings.AvatarUrl
 	settings.AvatarUrl = avatarURL
 	if err := model.UpdateUserSetting(user.Id, settings); err != nil {
-		service.RemoveAvatarFile(avatarURL)
-		common.ApiErrorT(c, "Update failed")
-		return
+		// Cache publication can fail after the database commit. Never remove
+		// an object that may already be the current avatar.
+		stored, readErr := model.GetUserById(user.Id, false)
+		if readErr != nil {
+			common.ApiErrorT(c, "Update failed")
+			return
+		}
+		if stored.GetSetting().AvatarUrl != avatarURL {
+			h.Avatars.Remove(ctx, avatarURL)
+			common.ApiErrorT(c, "Update failed")
+			return
+		}
+		common.SysError(common.LogText("failed to update user setting cache: %s", err.Error()))
 	}
 	if previousAvatarURL != "" && previousAvatarURL != avatarURL {
-		service.RemoveAvatarFile(previousAvatarURL)
+		h.Avatars.Remove(ctx, previousAvatarURL)
 	}
 
 	c.JSON(http.StatusOK, gin.H{
@@ -607,21 +620,22 @@ func UpdateUserAvatar(c *gin.Context) {
 	})
 }
 
-// GetUserAvatar serves a stored avatar. Names are unguessable server tokens,
-// so the route is public and cacheable like any other profile image.
-func GetUserAvatar(c *gin.Context) {
-	path, ok := service.AvatarFilePath(c.Param("filename"))
-	if !ok {
+// Get serves an immutable, public image from the private avatar namespace.
+func (h AvatarHandler) Get(c *gin.Context) {
+	data, err := h.Avatars.Read(c.Request.Context(), c.Param("filename"))
+	if errors.Is(err, objectstore.ErrObjectNotFound) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	if info, err := os.Stat(path); err != nil || info.IsDir() {
-		c.Status(http.StatusNotFound)
+	if err != nil {
+		common.SysError(common.LogText("failed to read avatar: %s", err.Error()))
+		c.Header("Cache-Control", "no-store")
+		c.Status(http.StatusServiceUnavailable)
 		return
 	}
 	c.Header("Cache-Control", "public, max-age=31536000, immutable")
 	c.Header("X-Content-Type-Options", "nosniff")
-	c.File(path)
+	c.Data(http.StatusOK, "image/png", data)
 }
 
 // 计算用户权限的辅助函数
