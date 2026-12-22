@@ -274,15 +274,13 @@ export function CodeyProduct() {
             </p>
           </div>
           <div className='cg-codey-cta-actions'>
-            <a
-              href='https://github.com/ysmjjsy/CodeY-Releases/releases/latest'
-              target='_blank'
-              rel='noopener noreferrer'
+            <Link
+              to='/products/codey/download'
               className='cg-codey-download group'
             >
               {t('Download')}
               <ArrowRight className='size-4 transition-transform duration-150 group-hover:translate-x-0.5' />
-            </a>
+            </Link>
             <Link
               to='/docs/$section'
               params={{ section: 'codey' }}

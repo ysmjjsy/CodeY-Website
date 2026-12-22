@@ -47,6 +47,10 @@ describe('the CodeY product page', () => {
           getParentRoute: () => root,
           path: '/products/codey/market',
         }),
+        createRoute({
+          getParentRoute: () => root,
+          path: '/products/codey/download',
+        }),
       ]),
       history: createMemoryHistory({ initialEntries: ['/'] }),
     })

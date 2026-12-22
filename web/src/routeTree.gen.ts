@@ -26,6 +26,7 @@ import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
+import { Route as AuthenticatedCodeyExtensionsRouteRouteImport } from './routes/_authenticated/codey-extensions/route'
 import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_authenticated/system-settings/route'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
@@ -42,6 +43,8 @@ import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedAccountSectionRouteImport } from './routes/_authenticated/account/$section'
 import { Route as AuthenticatedChannelsIndexRouteImport } from './routes/_authenticated/channels/index'
 import { Route as AuthenticatedChatChatIdRouteImport } from './routes/_authenticated/chat/$chatId'
+import { Route as AuthenticatedCodeyExtensionsIndexRouteImport } from './routes/_authenticated/codey-extensions/index'
+import { Route as AuthenticatedCodeyExtensionsExtensionIdRouteImport } from './routes/_authenticated/codey-extensions/$extensionId'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthenticatedDashboardSectionRouteImport } from './routes/_authenticated/dashboard/$section'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
@@ -67,6 +70,8 @@ import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedVerificationReviewsIndexRouteImport } from './routes/_authenticated/verification-reviews/index'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet/index'
 import { Route as PricingModelIdIndexRouteImport } from './routes/pricing/$modelId/index'
+import { Route as ProductsCodeyDownloadRouteImport } from './routes/products/codey_.download'
+import { Route as ProductsCodeyMarketRouteImport } from './routes/products/codey_.market'
 import { Route as AuthenticatedSystemSettingsAuthIndexRouteImport } from './routes/_authenticated/system-settings/auth/index'
 import { Route as AuthenticatedSystemSettingsAuthSectionRouteImport } from './routes/_authenticated/system-settings/auth/$section'
 import { Route as AuthenticatedSystemSettingsBillingIndexRouteImport } from './routes/_authenticated/system-settings/billing/index'
@@ -83,6 +88,7 @@ import { Route as AuthenticatedSystemSettingsSecurityIndexRouteImport } from './
 import { Route as AuthenticatedSystemSettingsSecuritySectionRouteImport } from './routes/_authenticated/system-settings/security/$section'
 import { Route as AuthenticatedSystemSettingsSiteIndexRouteImport } from './routes/_authenticated/system-settings/site/index'
 import { Route as AuthenticatedSystemSettingsSiteSectionRouteImport } from './routes/_authenticated/system-settings/site/$section'
+import { Route as ProductsCodeyMarketSlugRouteImport } from './routes/products/codey_.market_.$slug'
 import { Route as AuthenticatedOauthPluginKeyCallbackRouteImport } from './routes/_authenticated/oauth/plugin/$key/callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -168,6 +174,12 @@ const errors503Route = errors503RouteImport.update({
   path: '/503',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedCodeyExtensionsRouteRoute =
+  AuthenticatedCodeyExtensionsRouteRouteImport.update({
+    id: '/codey-extensions',
+    path: '/codey-extensions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSystemSettingsRouteRoute =
   AuthenticatedSystemSettingsRouteRouteImport.update({
     id: '/system-settings',
@@ -252,6 +264,18 @@ const AuthenticatedChatChatIdRoute = AuthenticatedChatChatIdRouteImport.update({
   path: '/chat/$chatId',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCodeyExtensionsIndexRoute =
+  AuthenticatedCodeyExtensionsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedCodeyExtensionsRouteRoute,
+  } as any)
+const AuthenticatedCodeyExtensionsExtensionIdRoute =
+  AuthenticatedCodeyExtensionsExtensionIdRouteImport.update({
+    id: '/$extensionId',
+    path: '/$extensionId',
+    getParentRoute: () => AuthenticatedCodeyExtensionsRouteRoute,
+  } as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
     id: '/dashboard/',
@@ -399,6 +423,16 @@ const PricingModelIdIndexRoute = PricingModelIdIndexRouteImport.update({
   path: '/pricing/$modelId/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProductsCodeyDownloadRoute = ProductsCodeyDownloadRouteImport.update({
+  id: '/products/codey_/download',
+  path: '/products/codey/download',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductsCodeyMarketRoute = ProductsCodeyMarketRouteImport.update({
+  id: '/products/codey_/market',
+  path: '/products/codey/market',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedSystemSettingsAuthIndexRoute =
   AuthenticatedSystemSettingsAuthIndexRouteImport.update({
     id: '/auth/',
@@ -495,6 +529,11 @@ const AuthenticatedSystemSettingsSiteSectionRoute =
     path: '/site/$section',
     getParentRoute: () => AuthenticatedSystemSettingsRouteRoute,
   } as any)
+const ProductsCodeyMarketSlugRoute = ProductsCodeyMarketSlugRouteImport.update({
+  id: '/products/codey_/market_/$slug',
+  path: '/products/codey/market/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedOauthPluginKeyCallbackRoute =
   AuthenticatedOauthPluginKeyCallbackRouteImport.update({
     id: '/oauth/plugin/$key/callback',
@@ -506,6 +545,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
+  '/codey-extensions': typeof AuthenticatedCodeyExtensionsRouteRouteWithChildren
   '/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/oauth': typeof authOauthRoute
@@ -532,13 +572,17 @@ export interface FileRoutesByFullPath {
   '/user/reset': typeof authUserResetRoute
   '/account/$section': typeof AuthenticatedAccountSectionRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
+  '/codey-extensions/$extensionId': typeof AuthenticatedCodeyExtensionsExtensionIdRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/products/codey/download': typeof ProductsCodeyDownloadRoute
+  '/products/codey/market': typeof ProductsCodeyMarketRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
   '/channels/': typeof AuthenticatedChannelsIndexRoute
+  '/codey-extensions/': typeof AuthenticatedCodeyExtensionsIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
   '/models/': typeof AuthenticatedModelsIndexRoute
@@ -567,6 +611,7 @@ export interface FileRoutesByFullPath {
   '/system-settings/request-policies/$section': typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
   '/system-settings/security/$section': typeof AuthenticatedSystemSettingsSecuritySectionRoute
   '/system-settings/site/$section': typeof AuthenticatedSystemSettingsSiteSectionRoute
+  '/products/codey/market/$slug': typeof ProductsCodeyMarketSlugRoute
   '/system-settings/auth/': typeof AuthenticatedSystemSettingsAuthIndexRoute
   '/system-settings/billing/': typeof AuthenticatedSystemSettingsBillingIndexRoute
   '/system-settings/content/': typeof AuthenticatedSystemSettingsContentIndexRoute
@@ -606,13 +651,17 @@ export interface FileRoutesByTo {
   '/user/reset': typeof authUserResetRoute
   '/account/$section': typeof AuthenticatedAccountSectionRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
+  '/codey-extensions/$extensionId': typeof AuthenticatedCodeyExtensionsExtensionIdRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/products/codey/download': typeof ProductsCodeyDownloadRoute
+  '/products/codey/market': typeof ProductsCodeyMarketRoute
   '/account': typeof AuthenticatedAccountIndexRoute
   '/channels': typeof AuthenticatedChannelsIndexRoute
+  '/codey-extensions': typeof AuthenticatedCodeyExtensionsIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
   '/models': typeof AuthenticatedModelsIndexRoute
@@ -641,6 +690,7 @@ export interface FileRoutesByTo {
   '/system-settings/request-policies/$section': typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
   '/system-settings/security/$section': typeof AuthenticatedSystemSettingsSecuritySectionRoute
   '/system-settings/site/$section': typeof AuthenticatedSystemSettingsSiteSectionRoute
+  '/products/codey/market/$slug': typeof ProductsCodeyMarketSlugRoute
   '/system-settings/auth': typeof AuthenticatedSystemSettingsAuthIndexRoute
   '/system-settings/billing': typeof AuthenticatedSystemSettingsBillingIndexRoute
   '/system-settings/content': typeof AuthenticatedSystemSettingsContentIndexRoute
@@ -658,6 +708,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
+  '/_authenticated/codey-extensions': typeof AuthenticatedCodeyExtensionsRouteRouteWithChildren
   '/_authenticated/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/oauth': typeof authOauthRoute
@@ -684,13 +735,17 @@ export interface FileRoutesById {
   '/(auth)/user/reset': typeof authUserResetRoute
   '/_authenticated/account/$section': typeof AuthenticatedAccountSectionRoute
   '/_authenticated/chat/$chatId': typeof AuthenticatedChatChatIdRoute
+  '/_authenticated/codey-extensions/$extensionId': typeof AuthenticatedCodeyExtensionsExtensionIdRoute
   '/_authenticated/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/_authenticated/models/$section': typeof AuthenticatedModelsSectionRoute
   '/_authenticated/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/_authenticated/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/products/codey_/download': typeof ProductsCodeyDownloadRoute
+  '/products/codey_/market': typeof ProductsCodeyMarketRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
+  '/_authenticated/codey-extensions/': typeof AuthenticatedCodeyExtensionsIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
   '/_authenticated/models/': typeof AuthenticatedModelsIndexRoute
@@ -719,6 +774,7 @@ export interface FileRoutesById {
   '/_authenticated/system-settings/request-policies/$section': typeof AuthenticatedSystemSettingsRequestPoliciesSectionRoute
   '/_authenticated/system-settings/security/$section': typeof AuthenticatedSystemSettingsSecuritySectionRoute
   '/_authenticated/system-settings/site/$section': typeof AuthenticatedSystemSettingsSiteSectionRoute
+  '/products/codey_/market_/$slug': typeof ProductsCodeyMarketSlugRoute
   '/_authenticated/system-settings/auth/': typeof AuthenticatedSystemSettingsAuthIndexRoute
   '/_authenticated/system-settings/billing/': typeof AuthenticatedSystemSettingsBillingIndexRoute
   '/_authenticated/system-settings/content/': typeof AuthenticatedSystemSettingsContentIndexRoute
@@ -735,6 +791,7 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy-policy'
     | '/user-agreement'
+    | '/codey-extensions'
     | '/system-settings'
     | '/forgot-password'
     | '/oauth'
@@ -761,13 +818,17 @@ export interface FileRouteTypes {
     | '/user/reset'
     | '/account/$section'
     | '/chat/$chatId'
+    | '/codey-extensions/$extensionId'
     | '/dashboard/$section'
     | '/errors/$error'
     | '/models/$section'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
+    | '/products/codey/download'
+    | '/products/codey/market'
     | '/account/'
     | '/channels/'
+    | '/codey-extensions/'
     | '/dashboard/'
     | '/keys/'
     | '/models/'
@@ -796,6 +857,7 @@ export interface FileRouteTypes {
     | '/system-settings/request-policies/$section'
     | '/system-settings/security/$section'
     | '/system-settings/site/$section'
+    | '/products/codey/market/$slug'
     | '/system-settings/auth/'
     | '/system-settings/billing/'
     | '/system-settings/content/'
@@ -835,13 +897,17 @@ export interface FileRouteTypes {
     | '/user/reset'
     | '/account/$section'
     | '/chat/$chatId'
+    | '/codey-extensions/$extensionId'
     | '/dashboard/$section'
     | '/errors/$error'
     | '/models/$section'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
+    | '/products/codey/download'
+    | '/products/codey/market'
     | '/account'
     | '/channels'
+    | '/codey-extensions'
     | '/dashboard'
     | '/keys'
     | '/models'
@@ -870,6 +936,7 @@ export interface FileRouteTypes {
     | '/system-settings/request-policies/$section'
     | '/system-settings/security/$section'
     | '/system-settings/site/$section'
+    | '/products/codey/market/$slug'
     | '/system-settings/auth'
     | '/system-settings/billing'
     | '/system-settings/content'
@@ -886,6 +953,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/privacy-policy'
     | '/user-agreement'
+    | '/_authenticated/codey-extensions'
     | '/_authenticated/system-settings'
     | '/(auth)/forgot-password'
     | '/(auth)/oauth'
@@ -912,13 +980,17 @@ export interface FileRouteTypes {
     | '/(auth)/user/reset'
     | '/_authenticated/account/$section'
     | '/_authenticated/chat/$chatId'
+    | '/_authenticated/codey-extensions/$extensionId'
     | '/_authenticated/dashboard/$section'
     | '/_authenticated/errors/$error'
     | '/_authenticated/models/$section'
     | '/_authenticated/usage-logs/$section'
     | '/_authenticated/usage-logs/audit'
+    | '/products/codey_/download'
+    | '/products/codey_/market'
     | '/_authenticated/account/'
     | '/_authenticated/channels/'
+    | '/_authenticated/codey-extensions/'
     | '/_authenticated/dashboard/'
     | '/_authenticated/keys/'
     | '/_authenticated/models/'
@@ -947,6 +1019,7 @@ export interface FileRouteTypes {
     | '/_authenticated/system-settings/request-policies/$section'
     | '/_authenticated/system-settings/security/$section'
     | '/_authenticated/system-settings/site/$section'
+    | '/products/codey_/market_/$slug'
     | '/_authenticated/system-settings/auth/'
     | '/_authenticated/system-settings/billing/'
     | '/_authenticated/system-settings/content/'
@@ -979,7 +1052,10 @@ export interface RootRouteChildren {
   RankingsIndexRoute: typeof RankingsIndexRoute
   SetupIndexRoute: typeof SetupIndexRoute
   SubscriptionIndexRoute: typeof SubscriptionIndexRoute
+  ProductsCodeyDownloadRoute: typeof ProductsCodeyDownloadRoute
+  ProductsCodeyMarketRoute: typeof ProductsCodeyMarketRoute
   PricingModelIdIndexRoute: typeof PricingModelIdIndexRoute
+  ProductsCodeyMarketSlugRoute: typeof ProductsCodeyMarketSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1103,6 +1179,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof errors503RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/codey-extensions': {
+      id: '/_authenticated/codey-extensions'
+      path: '/codey-extensions'
+      fullPath: '/codey-extensions'
+      preLoaderRoute: typeof AuthenticatedCodeyExtensionsRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/system-settings': {
       id: '/_authenticated/system-settings'
       path: '/system-settings'
@@ -1214,6 +1297,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/chat/$chatId'
       preLoaderRoute: typeof AuthenticatedChatChatIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/codey-extensions/': {
+      id: '/_authenticated/codey-extensions/'
+      path: '/'
+      fullPath: '/codey-extensions/'
+      preLoaderRoute: typeof AuthenticatedCodeyExtensionsIndexRouteImport
+      parentRoute: typeof AuthenticatedCodeyExtensionsRouteRoute
+    }
+    '/_authenticated/codey-extensions/$extensionId': {
+      id: '/_authenticated/codey-extensions/$extensionId'
+      path: '/$extensionId'
+      fullPath: '/codey-extensions/$extensionId'
+      preLoaderRoute: typeof AuthenticatedCodeyExtensionsExtensionIdRouteImport
+      parentRoute: typeof AuthenticatedCodeyExtensionsRouteRoute
     }
     '/_authenticated/dashboard/': {
       id: '/_authenticated/dashboard/'
@@ -1390,6 +1487,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingModelIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/products/codey_/download': {
+      id: '/products/codey_/download'
+      path: '/products/codey/download'
+      fullPath: '/products/codey/download'
+      preLoaderRoute: typeof ProductsCodeyDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/products/codey_/market': {
+      id: '/products/codey_/market'
+      path: '/products/codey/market'
+      fullPath: '/products/codey/market'
+      preLoaderRoute: typeof ProductsCodeyMarketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/system-settings/auth/': {
       id: '/_authenticated/system-settings/auth/'
       path: '/auth'
@@ -1502,6 +1613,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSystemSettingsSiteSectionRouteImport
       parentRoute: typeof AuthenticatedSystemSettingsRouteRoute
     }
+    '/products/codey_/market_/$slug': {
+      id: '/products/codey_/market_/$slug'
+      path: '/products/codey/market/$slug'
+      fullPath: '/products/codey/market/$slug'
+      preLoaderRoute: typeof ProductsCodeyMarketSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/oauth/plugin/$key/callback': {
       id: '/_authenticated/oauth/plugin/$key/callback'
       path: '/oauth/plugin/$key/callback'
@@ -1537,6 +1655,24 @@ const authRouteRouteChildren: authRouteRouteChildren = {
 const authRouteRouteWithChildren = authRouteRoute._addFileChildren(
   authRouteRouteChildren,
 )
+
+interface AuthenticatedCodeyExtensionsRouteRouteChildren {
+  AuthenticatedCodeyExtensionsExtensionIdRoute: typeof AuthenticatedCodeyExtensionsExtensionIdRoute
+  AuthenticatedCodeyExtensionsIndexRoute: typeof AuthenticatedCodeyExtensionsIndexRoute
+}
+
+const AuthenticatedCodeyExtensionsRouteRouteChildren: AuthenticatedCodeyExtensionsRouteRouteChildren =
+  {
+    AuthenticatedCodeyExtensionsExtensionIdRoute:
+      AuthenticatedCodeyExtensionsExtensionIdRoute,
+    AuthenticatedCodeyExtensionsIndexRoute:
+      AuthenticatedCodeyExtensionsIndexRoute,
+  }
+
+const AuthenticatedCodeyExtensionsRouteRouteWithChildren =
+  AuthenticatedCodeyExtensionsRouteRoute._addFileChildren(
+    AuthenticatedCodeyExtensionsRouteRouteChildren,
+  )
 
 interface AuthenticatedSystemSettingsRouteRouteChildren {
   AuthenticatedSystemSettingsIndexRoute: typeof AuthenticatedSystemSettingsIndexRoute
@@ -1602,6 +1738,7 @@ const AuthenticatedSystemSettingsRouteRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCodeyExtensionsRouteRoute: typeof AuthenticatedCodeyExtensionsRouteRouteWithChildren
   AuthenticatedSystemSettingsRouteRoute: typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   AuthenticatedAccountSectionRoute: typeof AuthenticatedAccountSectionRoute
   AuthenticatedChatChatIdRoute: typeof AuthenticatedChatChatIdRoute
@@ -1634,6 +1771,8 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCodeyExtensionsRouteRoute:
+    AuthenticatedCodeyExtensionsRouteRouteWithChildren,
   AuthenticatedSystemSettingsRouteRoute:
     AuthenticatedSystemSettingsRouteRouteWithChildren,
   AuthenticatedAccountSectionRoute: AuthenticatedAccountSectionRoute,
@@ -1694,7 +1833,10 @@ const rootRouteChildren: RootRouteChildren = {
   RankingsIndexRoute: RankingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   SubscriptionIndexRoute: SubscriptionIndexRoute,
+  ProductsCodeyDownloadRoute: ProductsCodeyDownloadRoute,
+  ProductsCodeyMarketRoute: ProductsCodeyMarketRoute,
   PricingModelIdIndexRoute: PricingModelIdIndexRoute,
+  ProductsCodeyMarketSlugRoute: ProductsCodeyMarketSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

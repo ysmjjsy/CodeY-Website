@@ -1116,4 +1116,8 @@ export const STATIC_I18N_KEYS = [
   'shows a not-found message when a listing has been unlisted or removed',
   'shows only MCP host and names, hides internal IDs, and preserves the return filters',
   'zh-cn',
+  // CodeY download page: the next-step list is rendered from a constant.
+  'Install the package and open CodeY',
+  'Choose local models, official models, or your own provider',
+  'Give a Bot its first task and approve key actions',
 ] as const

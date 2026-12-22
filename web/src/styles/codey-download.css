@@ -1,0 +1,328 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+
+/* CodeY download: the product page's ink/cream/cyan scope, with the primary
+   installer as the only raised surface. The secondary build links stay flat. */
+[data-product='codey'].cg-download-page {
+  --codey-line: color-mix(in srgb, var(--text-1) 12%, transparent);
+  --codey-soft: var(--bg-group);
+  background: var(--bg-content);
+  padding-top: 112px;
+  overflow: clip;
+}
+
+[data-product='codey'].cg-download-page::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 480px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 82% 12%,
+      color-mix(in srgb, var(--product) 9%, transparent),
+      transparent 30%
+    ),
+    radial-gradient(circle at 12% 8%, rgb(var(--shade) / 0.05), transparent 28%);
+}
+
+.cg-download-page main {
+  position: relative;
+  width: min(100% - 48px, 1080px);
+  margin: 0 auto;
+  padding-bottom: 96px;
+}
+
+.cg-download-hero {
+  padding: 52px 0 36px;
+}
+
+.cg-download-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border: 0.5px solid var(--codey-line);
+  border-radius: var(--r-full);
+  background: var(--glass-thin);
+  color: var(--text-2);
+  font: var(--type-footnote);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+.cg-download-kicker .cg-codey-eyebrow-dot {
+  flex: none;
+}
+
+.cg-download-mark {
+  width: 18px;
+  height: auto;
+}
+
+.cg-download-hero h1 {
+  margin-top: 28px;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 1.04;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+.cg-download-lead {
+  max-width: 640px;
+  margin-top: 20px;
+  color: var(--text-2);
+  font: var(--type-body-l);
+  line-height: 1.7;
+}
+
+.cg-download-version {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  color: var(--text-2);
+  font: var(--type-footnote);
+}
+
+.cg-download-main,
+.cg-download-section {
+  margin-top: 16px;
+}
+
+.cg-download-primary {
+  padding: 28px 32px;
+  border: 0.5px solid var(--codey-line);
+  border-radius: 24px;
+  background: var(--codey-soft);
+}
+
+.cg-download-detected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font: var(--type-footnote);
+}
+
+.cg-download-filename {
+  margin-top: 12px;
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.cg-download-filemeta {
+  margin-top: 6px;
+  color: var(--text-2);
+  font: var(--type-footnote);
+}
+
+.cg-download-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 22px;
+}
+
+.cg-download-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--product);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--product) 35%, transparent);
+}
+
+.cg-download-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.cg-download-fallback {
+  margin-top: 12px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.cg-download-fallback a {
+  color: var(--product);
+  text-decoration: underline;
+}
+
+.cg-download-section-head {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 0.5px solid var(--codey-line);
+}
+
+.cg-download-section-head h2,
+.cg-download-next h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.cg-download-section-head p,
+.cg-download-next > div > p {
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.cg-download-platform-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.cg-download-platform {
+  padding: 22px;
+  border: 0.5px solid var(--codey-line);
+  border-radius: 18px;
+  background: var(--bg-content);
+}
+
+.cg-download-platform h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.cg-download-platform-arch {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.cg-download-assets {
+  margin-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.cg-download-assets li {
+  display: grid;
+  gap: 4px;
+}
+
+.cg-download-asset-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-1);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cg-download-asset-link:hover {
+  color: var(--product);
+}
+
+.cg-download-asset-link span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.cg-download-asset-size {
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cg-download-asset-sig {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  color: var(--text-2);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cg-download-asset-sig:hover {
+  color: var(--product);
+}
+
+.cg-download-next {
+  margin-top: 48px;
+  padding: 28px 32px;
+  border-radius: 24px;
+  background: var(--codey-soft);
+}
+
+.cg-download-next ol {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.cg-download-next li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  line-height: 1.5;
+}
+
+.cg-download-next li > span:first-child {
+  color: var(--product);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cg-download-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 24px;
+}
+
+@media (max-width: 720px) {
+  [data-product='codey'].cg-download-page {
+    padding-top: 88px;
+  }
+
+  .cg-download-page main {
+    width: min(100% - 32px, 1080px);
+    padding-bottom: 64px;
+  }
+
+  .cg-download-hero {
+    padding-top: 36px;
+  }
+
+  .cg-download-primary,
+  .cg-download-next {
+    padding: 22px;
+    border-radius: 18px;
+  }
+
+  .cg-download-platform-grid {
+    grid-template-columns: 1fr;
+  }
+}
