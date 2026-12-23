@@ -80,6 +80,7 @@ describe('public navigation', () => {
     expect(result.current.map((link) => link.href)).toEqual([
       '/',
       '/products/codey',
+      '/cloud',
       '/pricing',
       '/subscription',
       '/market',

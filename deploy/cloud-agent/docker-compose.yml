@@ -1,0 +1,24 @@
+services:
+  cloud-agent:
+    image: codeguys/cloud-agent:latest
+    build:
+      context: ../../cloudagent
+    restart: unless-stopped
+    stop_grace_period: 60s
+    env_file: .env
+    environment:
+      CLOUD_NODE_SECRET: ${CLOUD_NODE_SECRET:?Set CLOUD_NODE_SECRET in .env}
+    ports:
+      - "127.0.0.1:3140:3140"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - codey-cloud
+      - codey-website_codey
+
+networks:
+  codey-cloud:
+    external: true
+    name: ${CLOUD_DOCKER_NETWORK:-codey-cloud}
+  codey-website_codey:
+    external: true

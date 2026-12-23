@@ -20,6 +20,8 @@ import {
   Activity,
   Box,
   ClipboardList,
+  Cloud,
+  Monitor,
   CreditCard,
   FileText,
   FlaskConical,
@@ -98,6 +100,11 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/usage-logs/audit',
             icon: ClipboardList,
           },
+          {
+            title: t('My cloud computers'),
+            url: '/cloud/instances',
+            icon: Monitor,
+          },
           ...(marketEnabled
             ? [
                 {
@@ -168,6 +175,16 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
                   icon: IdCard,
                   badge: badges.verificationReviews,
                   badgeVariant: 'warning' as const,
+                },
+              ]
+            : []),
+          ...(hasPermission(auth?.user, 'cloud_admin', 'read')
+            ? [
+                {
+                  title: t('Cloud resources'),
+                  url: '/cloud-admin',
+                  icon: Cloud,
+                  requiredRole: ROLE.ADMIN,
                 },
               ]
             : []),

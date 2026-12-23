@@ -213,6 +213,31 @@ func UploadRateLimit() func(c *gin.Context) {
 	return rateLimitFactory(common.UploadRateLimitNum, common.UploadRateLimitDuration, "UP")
 }
 
+// CloudAPIRateLimit bounds cloud resource management calls per user in the
+// cloud bucket, keeping them out of the global API budget. Must run after
+// UserAuth.
+func CloudAPIRateLimit() func(c *gin.Context) {
+	return userRateLimitFactory(common.CloudAPIRateLimitNum, common.CloudAPIRateLimitDuration, "CLOUD:api")
+}
+
+// CloudOperationRateLimit bounds one class of interactive cloud computer call
+// (exec, files or screen) in its own per-user bucket. Must run after UserAuth.
+func CloudOperationRateLimit(scope string) func(c *gin.Context) {
+	return userRateLimitFactory(common.CloudOperationRateLimitNum, common.CloudOperationRateLimitDuration, "CLOUD:op:"+scope)
+}
+
+// CloudDesktopAuthStartRateLimit bounds unauthenticated desktop authorization
+// starts per IP.
+func CloudDesktopAuthStartRateLimit() func(c *gin.Context) {
+	return rateLimitFactory(common.CloudDesktopAuthStartRateLimitNum, common.CloudDesktopAuthStartRateLimitDuration, "CDS")
+}
+
+// CloudDesktopAuthPollRateLimit bounds unauthenticated desktop authorization
+// polls per IP; the desktop polls every two seconds while a request is open.
+func CloudDesktopAuthPollRateLimit() func(c *gin.Context) {
+	return rateLimitFactory(common.CloudDesktopAuthPollRateLimitNum, common.CloudDesktopAuthPollRateLimitDuration, "CDP")
+}
+
 // userRateLimitFactory creates a rate limiter keyed by authenticated user ID
 // instead of client IP, making it resistant to proxy rotation attacks.
 // Must be used AFTER authentication middleware (UserAuth).

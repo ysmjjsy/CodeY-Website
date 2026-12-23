@@ -14,6 +14,7 @@ const (
 	NotifyTypeChannelUpdate = "channel_update"
 	NotifyTypeChannelTest   = "channel_test"
 	NotifyTypeTokenPackage  = "token_package"
+	NotifyTypeCloudResource = "cloud_resource"
 )
 
 func NewNotify(t string, title string, content string, values []any) Notify {

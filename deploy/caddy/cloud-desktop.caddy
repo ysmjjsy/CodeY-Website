@@ -1,0 +1,9 @@
+# Merge these handlers into the existing site block. Keep the prefix for the agent.
+codeguys.ysmjjsy.com {
+	handle /cloud-desktop/* {
+		reverse_proxy 127.0.0.1:3140
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3131
+	}
+}

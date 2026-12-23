@@ -33,6 +33,7 @@ import (
 	"github.com/QuantumNous/new-api/router"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/service/authz"
+	"github.com/QuantumNous/new-api/service/cloudresource"
 	market "github.com/QuantumNous/new-api/service/codey_market"
 	_ "github.com/QuantumNous/new-api/setting/performance_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
@@ -189,6 +190,12 @@ func main() {
 		return a
 	}
 	service.ReportTaskFunc = requestplugin.ReportTask
+
+	// Cloud resources: load the node agent settings from the environment and
+	// start the display-only node heartbeat timer. The lifecycle workers are
+	// registered below as system tasks.
+	cloudresource.SetConfig(cloudresource.LoadConfigFromEnv())
+	cloudresource.StartCloudNodeHeartbeat()
 
 	// Register the periodic channel test, balance update, upstream model update,
 	// and async task polling (Midjourney / Suno / video) jobs as scheduled system tasks

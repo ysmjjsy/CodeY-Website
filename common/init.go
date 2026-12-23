@@ -142,6 +142,15 @@ func InitEnv() {
 	SearchRateLimitEnable = GetEnvOrDefaultBool("SEARCH_RATE_LIMIT_ENABLE", true)
 	SearchRateLimitNum = GetEnvOrDefault("SEARCH_RATE_LIMIT", 10)
 	SearchRateLimitDuration = int64(GetEnvOrDefault("SEARCH_RATE_LIMIT_DURATION", 60))
+
+	CloudAPIRateLimitNum = GetEnvOrDefault("CLOUD_API_RATE_LIMIT", CloudAPIRateLimitNum)
+	CloudAPIRateLimitDuration = int64(GetEnvOrDefault("CLOUD_API_RATE_LIMIT_DURATION", int(CloudAPIRateLimitDuration)))
+	CloudOperationRateLimitNum = GetEnvOrDefault("CLOUD_OPERATION_RATE_LIMIT", CloudOperationRateLimitNum)
+	CloudOperationRateLimitDuration = int64(GetEnvOrDefault("CLOUD_OPERATION_RATE_LIMIT_DURATION", int(CloudOperationRateLimitDuration)))
+	CloudDesktopAuthStartRateLimitNum = GetEnvOrDefault("CLOUD_DESKTOP_AUTH_START_RATE_LIMIT", CloudDesktopAuthStartRateLimitNum)
+	CloudDesktopAuthStartRateLimitDuration = int64(GetEnvOrDefault("CLOUD_DESKTOP_AUTH_START_RATE_LIMIT_DURATION", int(CloudDesktopAuthStartRateLimitDuration)))
+	CloudDesktopAuthPollRateLimitNum = GetEnvOrDefault("CLOUD_DESKTOP_AUTH_POLL_RATE_LIMIT", CloudDesktopAuthPollRateLimitNum)
+	CloudDesktopAuthPollRateLimitDuration = int64(GetEnvOrDefault("CLOUD_DESKTOP_AUTH_POLL_RATE_LIMIT_DURATION", int(CloudDesktopAuthPollRateLimitDuration)))
 	initConstantEnv()
 }
 

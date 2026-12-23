@@ -39,6 +39,10 @@ const (
 	// VerificationScopeRealnameSubmit protects the government-ID submission
 	// endpoint: identity data is accepted only after a recent step-up check.
 	VerificationScopeRealnameSubmit = "realname.submit"
+	// VerificationScopeDesktopAuthorize protects approving a desktop browser
+	// sign-in (§5.3): the signed-in user confirms the device with a fresh
+	// verification, using two-factor or a passkey when enrolled.
+	VerificationScopeDesktopAuthorize = "desktop.authorize"
 	// Administrative step-up scopes bind the managed user into the proof so a
 	// proof issued for one account cannot be replayed against another.
 	VerificationScopeAdminUserCreate       = "admin.user.create"
@@ -265,7 +269,7 @@ func BindVerificationOperation(operation VerificationOperation) (VerificationBin
 	case VerificationScopePasskeyRegister, VerificationScopePasskeyDelete, VerificationScopeTwoFASetup,
 		VerificationScopeTwoFADisable, VerificationScopeTwoFABackupCodes,
 		VerificationScopePasswordSet, VerificationScopePasswordChange, VerificationScopeAccountDelete,
-		VerificationScopeRealnameSubmit:
+		VerificationScopeRealnameSubmit, VerificationScopeDesktopAuthorize:
 		if len(fields) != 0 {
 			return VerificationBinding{}, ErrVerificationContextInvalid
 		}
@@ -332,7 +336,7 @@ func securityVerificationPolicy(scope string, state model.UserVerificationState)
 		VerificationScopeAccessTokenGenerate, VerificationScopeAccessTokenUpdate, VerificationScopeAccessTokenRevoke,
 		VerificationScopeAccountBind, VerificationScopeAccountUnbind,
 		VerificationScopePasswordSet, VerificationScopePasswordChange, VerificationScopeAccountDelete,
-		VerificationScopeRealnameSubmit,
+		VerificationScopeRealnameSubmit, VerificationScopeDesktopAuthorize,
 		VerificationScopeAdminUserCreate, VerificationScopeAdminUserUpdate, VerificationScopeAdminUserDelete,
 		VerificationScopeAdminUserManage, VerificationScopeAdminUserPasskeyReset,
 		VerificationScopeAdminUserTwoFADisable, VerificationScopeAdminUserBindingClear:

@@ -28,6 +28,7 @@ export type SecurityProofScope =
   | 'channel.key.read'
   | 'passkey.register'
   | 'passkey.delete'
+  | 'desktop.authorize'
   | '2fa.setup'
   | '2fa.disable'
   | '2fa.backup_codes.regenerate'

@@ -28,6 +28,9 @@ func SetApiRouter(router *gin.Engine, services APIServices) {
 	apiRouter.Use(middleware.RouteTag("api"))
 	// The market checks availability before dashboard token lookup or storage access.
 	RegisterCodeyMarketRoutes(apiRouter, services.Market)
+	// Cloud resources and desktop browser sign-in run before the global API
+	// limiter: they use dedicated rate limit buckets (design §6.10).
+	RegisterCloudResourceRoutes(apiRouter)
 	apiRouter.Use(gzip.Gzip(gzip.DefaultCompression))
 	apiRouter.Use(middleware.AccessTokenAudit())
 	apiRouter.Use(middleware.BodyStorageCleanup()) // 清理请求体存储

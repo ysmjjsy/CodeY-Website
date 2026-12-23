@@ -109,6 +109,10 @@ export function useTopNavLinks(): TopNavLink[] {
     })
   }
 
+  if (modules.cloud !== false) {
+    links.push({ title: t('Cloud resources'), href: '/cloud' })
+  }
+
   // Pricing
   const pricing = modules?.pricing
   if (pricing && typeof pricing === 'object' && pricing.enabled) {

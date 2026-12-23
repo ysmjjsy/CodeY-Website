@@ -43,6 +43,7 @@ const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
   products: true,
   subscription: true,
   market: true,
+  cloud: true,
   pricing: { enabled: true, requireAuth: false },
   rankings: { enabled: true, requireAuth: false },
   docs: true,

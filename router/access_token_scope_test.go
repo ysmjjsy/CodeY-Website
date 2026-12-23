@@ -75,6 +75,12 @@ var accessTokenExemptRoutes = []string{
 	// API key authentication (TokenAuthReadOnly).
 	"GET /api/usage/token/",
 	"GET /api/log/token",
+
+	// Cloud computers: the public plan list and the desktop sign-in start/poll
+	// endpoints are anonymous (start and poll are rate limited per IP).
+	"GET /api/cloud/public/plans",
+	"POST /api/desktop/auth/start",
+	"POST /api/desktop/auth/poll",
 }
 
 // accessTokenHelperRoutes are declared through handlePermissionRoute outside
@@ -82,6 +88,28 @@ var accessTokenExemptRoutes = []string{
 var accessTokenHelperRoutes = map[string]authz.Permission{
 	"GET /api/task_plugin_options": authz.TaskPluginBind,
 	"GET /api/audit":               authz.AuditRead,
+
+	"GET /api/cloud/admin/plans":                 authz.CloudAdminRead,
+	"GET /api/cloud/admin/plans/:id":             authz.CloudAdminRead,
+	"POST /api/cloud/admin/plans":                authz.CloudAdminOperate,
+	"PUT /api/cloud/admin/plans/:id":             authz.CloudAdminOperate,
+	"PATCH /api/cloud/admin/plans/:id":           authz.CloudAdminOperate,
+	"DELETE /api/cloud/admin/plans/:id":          authz.CloudAdminOperate,
+	"GET /api/cloud/admin/orders":                authz.CloudAdminRead,
+	"POST /api/cloud/admin/orders/:id/approve":   authz.CloudAdminReview,
+	"POST /api/cloud/admin/orders/:id/reject":    authz.CloudAdminReview,
+	"POST /api/cloud/admin/orders/:id/refund":    authz.CloudAdminOperate,
+	"GET /api/cloud/admin/instances":             authz.CloudAdminRead,
+	"POST /api/cloud/admin/instances/:id/retry":  authz.CloudAdminOperate,
+	"POST /api/cloud/admin/instances/:id/start":  authz.CloudAdminOperate,
+	"POST /api/cloud/admin/instances/:id/stop":   authz.CloudAdminOperate,
+	"POST /api/cloud/admin/instances/:id/delete": authz.CloudAdminOperate,
+	"GET /api/cloud/admin/nodes":                 authz.CloudAdminRead,
+	"POST /api/cloud/admin/nodes":                authz.CloudAdminOperate,
+	"PUT /api/cloud/admin/nodes/:id":             authz.CloudAdminOperate,
+	"PATCH /api/cloud/admin/nodes/:id":           authz.CloudAdminOperate,
+	"DELETE /api/cloud/admin/nodes/:id":          authz.CloudAdminOperate,
+	"GET /api/cloud/admin/events":                authz.CloudAdminRead,
 }
 
 func newAccessTokenScopeTestEngine(t *testing.T) *gin.Engine {

@@ -38,6 +38,8 @@ var auditContentTemplates = map[string]string{
 	"user.2fa_disable_self":     "Disabled two-factor authentication",
 	"user.2fa_backup_codes":     "Regenerated two-factor backup codes",
 	"user.security_verify":      "Completed security verification",
+	"desktop.authorize.approve": "Approved a desktop sign-in for ${device_name}",
+	"desktop.authorize.deny":    "Denied a desktop sign-in",
 	"user.password_change":      "Account password change",
 	"user.binding_start":        "Account binding request",
 	"user.binding_bind":         "Account binding",

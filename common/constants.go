@@ -245,6 +245,17 @@ var (
 	SearchRateLimitEnable         = true
 	SearchRateLimitNum            = 10
 	SearchRateLimitDuration int64 = 60
+
+	// Cloud computer rate limits. Cloud computers run in dedicated buckets so
+	// interactive screen/exec/files calls never consume the global API budget.
+	CloudAPIRateLimitNum                         = 360
+	CloudAPIRateLimitDuration              int64 = 180
+	CloudOperationRateLimitNum                   = 600
+	CloudOperationRateLimitDuration        int64 = 180
+	CloudDesktopAuthStartRateLimitNum            = 30
+	CloudDesktopAuthStartRateLimitDuration int64 = 600
+	CloudDesktopAuthPollRateLimitNum             = 600
+	CloudDesktopAuthPollRateLimitDuration  int64 = 600
 )
 
 var RateLimitKeyExpirationDuration = 20 * time.Minute

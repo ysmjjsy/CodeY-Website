@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/service/cloudresource"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/token_package_setting"
 )
@@ -29,6 +30,10 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(tokenPackageSettlementHandler{})
 	service.RegisterSystemTaskHandler(tokenPackageVersionCheckHandler{})
 	service.RegisterSystemTaskHandler(tokenPackageTerminationHandler{})
+	service.RegisterSystemTaskHandler(cloudProvisionHandler{})
+	service.RegisterSystemTaskHandler(cloudPowerHandler{})
+	service.RegisterSystemTaskHandler(cloudExpiryHandler{})
+	service.RegisterSystemTaskHandler(cloudReconcileHandler{})
 }
 
 // tokenPackageSellerRecheckHandler stops listings whose seller lost eligibility
@@ -347,6 +352,108 @@ func (asyncTaskPollHandler) NewPayload() any { return nil }
 
 func (asyncTaskPollHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
 	summary := service.RunTaskPollingOnce(ctx, service.NewSystemTaskProgressReporter(task, runnerID))
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
+}
+
+// --- cloud resources ---
+
+// cloudProvisionHandler creates containers for queued cloud computers. It is
+// enabled only while work exists; purchases and approvals enqueue a run right
+// away so a new order does not wait for the scheduler interval.
+type cloudProvisionHandler struct{}
+
+func (cloudProvisionHandler) Type() string { return model.SystemTaskTypeCloudProvision }
+
+func (cloudProvisionHandler) Enabled() bool {
+	return cloudresource.ActiveConfig().Configured() && cloudresource.HasCloudProvisionWork(common.GetTimestamp())
+}
+
+func (cloudProvisionHandler) Interval() time.Duration { return 15 * time.Second }
+
+func (cloudProvisionHandler) NewPayload() any { return nil }
+
+func (cloudProvisionHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	summary, err := cloudresource.RunProvisionSweep(ctx, common.GetTimestamp())
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, summary, err)
+		return
+	}
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
+}
+
+// cloudPowerHandler executes the transitional cloud computer states: starting,
+// stopping, restarting, resetting and deleting.
+type cloudPowerHandler struct{}
+
+func (cloudPowerHandler) Type() string { return model.SystemTaskTypeCloudPower }
+
+func (cloudPowerHandler) Enabled() bool {
+	return cloudresource.ActiveConfig().Configured() && cloudresource.HasCloudPowerWork(common.GetTimestamp())
+}
+
+func (cloudPowerHandler) Interval() time.Duration { return 15 * time.Second }
+
+func (cloudPowerHandler) NewPayload() any { return nil }
+
+func (cloudPowerHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	summary, err := cloudresource.RunPowerSweep(ctx, common.GetTimestamp())
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, summary, err)
+		return
+	}
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
+}
+
+// cloudExpiryHandler enforces cloud computer deadlines once a minute: stops on
+// expiry, deletes after the retention window, cancels timed-out queued
+// instances and sends the 3-day and 1-day reminders. It is enabled only while
+// a deadline is due; desktop sign-in requests are settled in the same pass.
+type cloudExpiryHandler struct{}
+
+func (cloudExpiryHandler) Type() string { return model.SystemTaskTypeCloudExpiry }
+
+func (cloudExpiryHandler) Enabled() bool {
+	if !cloudresource.ActiveConfig().Configured() {
+		return false
+	}
+	return cloudresource.HasCloudExpiryWork(common.GetTimestamp())
+}
+
+func (cloudExpiryHandler) Interval() time.Duration { return time.Minute }
+
+func (cloudExpiryHandler) NewPayload() any { return nil }
+
+func (cloudExpiryHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	now := common.GetTimestamp()
+	model.ExpireDesktopAuthRequests(now)
+	summary, err := cloudresource.RunExpirySweep(ctx, now)
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, summary, err)
+		return
+	}
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
+}
+
+// cloudReconcileHandler compares each node's labelled containers with the
+// database every five minutes following the reconcile rules in the design.
+type cloudReconcileHandler struct{}
+
+func (cloudReconcileHandler) Type() string { return model.SystemTaskTypeCloudReconcile }
+
+func (cloudReconcileHandler) Enabled() bool {
+	return cloudresource.ActiveConfig().Configured()
+}
+
+func (cloudReconcileHandler) Interval() time.Duration { return 5 * time.Minute }
+
+func (cloudReconcileHandler) NewPayload() any { return nil }
+
+func (cloudReconcileHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	summary, err := cloudresource.RunReconcileSweep(ctx, common.GetTimestamp())
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, summary, err)
+		return
+	}
 	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
 }
 

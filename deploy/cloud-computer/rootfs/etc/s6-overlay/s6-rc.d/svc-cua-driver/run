@@ -1,0 +1,10 @@
+#!/usr/bin/with-contenv bash
+set -eu
+export HOME=/config DISPLAY=:1 XAUTHORITY=/config/.XDG/Xauthority
+# A retained /config volume can predate the image's directory skeleton.
+exec s6-setuidgid abc bash -ec '
+  mkdir -p /config/workspace /config/.cua
+  chmod 700 /config/.cua
+  until [[ -S /tmp/.X11-unix/X1 && -s "$XAUTHORITY" ]]; do sleep 0.25; done
+  exec /usr/local/bin/cua-driver serve --embedded --socket /config/.cua/driver.sock
+'

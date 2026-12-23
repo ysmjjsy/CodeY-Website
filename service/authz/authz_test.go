@@ -158,6 +158,9 @@ func TestSetUserPermissionsStoresOnlyOverrides(t *testing.T) {
 			ActionBind: false,
 		},
 		ResourceAudit: {ActionRead: false},
+		ResourceCloudAdmin: {
+			ActionRead: true, ActionReview: true, ActionOperate: true,
+		},
 		ResourceCodeyMarket: {
 			ActionRead: true, ActionEdit: true, ActionReview: true,
 			ActionPublish: true, ActionRevoke: false,
@@ -199,6 +202,9 @@ func TestSetUserPermissionsStoresOnlyOverrides(t *testing.T) {
 			ActionBind: false,
 		},
 		ResourceAudit: {ActionRead: false},
+		ResourceCloudAdmin: {
+			ActionRead: true, ActionReview: true, ActionOperate: true,
+		},
 		ResourceCodeyMarket: {
 			ActionRead: true, ActionEdit: true, ActionReview: true,
 			ActionPublish: true, ActionRevoke: false,

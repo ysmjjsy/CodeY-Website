@@ -37,6 +37,15 @@ func NotifyUpstreamModelUpdateWatchers(render func(lang string) (subject string,
 	common.SysLog(common.LogText("upstream model update notifications sent: %d", sentCount))
 }
 
+// NotifyCloudAdmins sends a cloud resource notice to every enabled
+// administrator, in each recipient's saved language. render builds the subject
+// and content for a language; an empty language means DEFAULT_LANGUAGE.
+func NotifyCloudAdmins(render func(lang string) (subject string, content string)) int {
+	return notifyAdmins(dto.NotifyTypeCloudResource, func(_ int, _ dto.UserSetting) bool {
+		return true
+	}, render)
+}
+
 // notifyAdmins sends a notice to each enabled administrator for whom receives
 // returns true, and returns how many notices it sent.
 func notifyAdmins(notifyType string, receives func(role int, setting dto.UserSetting) bool, render func(lang string) (subject string, content string)) int {

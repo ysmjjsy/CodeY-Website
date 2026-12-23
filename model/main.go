@@ -403,6 +403,12 @@ func migrateDB() error {
 		&CodeyMarketSnapshot{},
 		&CodeyMarketHead{},
 		&CodeyMarketAction{},
+		&CloudResourcePlan{},
+		&CloudResourceOrder{},
+		&CloudResourceInstance{},
+		&CloudNode{},
+		&CloudResourceEvent{},
+		&DesktopAuthRequest{},
 	)
 	if err != nil {
 		return err

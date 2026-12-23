@@ -23,6 +23,18 @@ import i18next from 'i18next'
 export const safeServerErrorMessage = Symbol('safeServerErrorMessage')
 
 const serverErrorMessageKeys = {
+  CLOUD_INSUFFICIENT_BALANCE: 'Insufficient balance for this cloud resource',
+  CLOUD_FREE_LIMIT_REACHED: 'You already have an active free cloud computer',
+  CLOUD_PLAN_UNAVAILABLE: 'This cloud resource plan is not available',
+  CLOUD_ORDER_NOT_CANCELABLE:
+    'The order cannot be cancelled in its current state',
+  CLOUD_INVALID_STATE: 'The instance is not in a state that allows this action',
+  CLOUD_NOT_FOUND: 'Cloud resource not found',
+  CLOUD_NODE_OFFLINE: 'Cloud node offline',
+  CLOUD_DESKTOP_AUTH_INVALID:
+    'This desktop authorization code is invalid or expired',
+  CLOUD_DESKTOP_AUTH_CONSUMED:
+    'The desktop authorization was already completed',
   TELEGRAM_OAUTH_NOT_CONFIGURED:
     'Telegram OAuth is not configured or enabled. Please contact your administrator.',
   TELEGRAM_OAUTH_CONFLICT:

@@ -38,6 +38,19 @@ const (
 	// submitted package version and routes each one to review, automatic
 	// approval or back to draft.
 	SystemTaskTypeTokenPackageVersionCheck = "token_package_version_check"
+	// SystemTaskTypeCloudProvision creates containers for queued cloud
+	// instances. Enabled only while a queued instance or a stuck provisioning
+	// instance exists; purchases and reviews wake it immediately.
+	SystemTaskTypeCloudProvision = "cloud_provision"
+	// SystemTaskTypeCloudPower drives the transitional power and reset states
+	// of cloud instances (starting, stopping, resetting, deleting).
+	SystemTaskTypeCloudPower = "cloud_power"
+	// SystemTaskTypeCloudExpiry stops, deletes, cancels and reminds cloud
+	// instances by their deadlines; runs every minute.
+	SystemTaskTypeCloudExpiry = "cloud_expiry"
+	// SystemTaskTypeCloudReconcile compares the database with Docker's actual
+	// state every five minutes and repairs power drift only.
+	SystemTaskTypeCloudReconcile = "cloud_reconcile"
 
 	systemTaskCleanupBatchSize = 500
 )

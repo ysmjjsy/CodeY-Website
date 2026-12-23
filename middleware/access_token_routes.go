@@ -67,6 +67,33 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/codey/market/v1/releases/:releaseId/download": accessTokenAnyRule,
 	"GET /api/codey/market/v1/media/:assetId":                accessTokenAnyRule,
 
+	// router/cloud-router.go: /api/desktop/auth. Start and poll are anonymous
+	// and listed as exempt in the route scope test; approving a desktop sign-in
+	// needs a browser session, never a personal access token.
+	"POST /api/desktop/auth/pending": accessTokenSessionRule,
+	"POST /api/desktop/auth/approve": accessTokenSessionRule,
+	"POST /api/desktop/auth/deny":    accessTokenSessionRule,
+
+	// router/cloud-router.go: /api/cloud (GET /api/cloud/public/plans is public).
+	"GET /api/cloud/plans":                      accessTokenScopeRule("cloud_computer:read"),
+	"POST /api/cloud/orders":                    accessTokenScopeRule("cloud_computer:write"),
+	"GET /api/cloud/orders":                     accessTokenScopeRule("cloud_computer:read"),
+	"POST /api/cloud/orders/:id/cancel":         accessTokenScopeRule("cloud_computer:write"),
+	"GET /api/cloud/instances":                  accessTokenScopeRule("cloud_computer:read"),
+	"GET /api/cloud/instances/:id":              accessTokenScopeRule("cloud_computer:read"),
+	"POST /api/cloud/instances/:id/start":       accessTokenScopeRule("cloud_computer:write"),
+	"POST /api/cloud/instances/:id/stop":        accessTokenScopeRule("cloud_computer:write"),
+	"POST /api/cloud/instances/:id/restart":     accessTokenScopeRule("cloud_computer:write"),
+	"POST /api/cloud/instances/:id/reset":       accessTokenScopeRule("cloud_computer:write"),
+	"POST /api/cloud/instances/:id/renew":       accessTokenScopeRule("cloud_computer:write"),
+	"PATCH /api/cloud/instances/:id":            accessTokenScopeRule("cloud_computer:write"),
+	"DELETE /api/cloud/instances/:id":           accessTokenScopeRule("cloud_computer:write"),
+	"POST /api/cloud/instances/:id/desktop-url": accessTokenScopeRule("cloud_computer:write"),
+	"POST /api/cloud/instances/:id/exec":        accessTokenScopeRule("cloud_computer:write"),
+	"GET /api/cloud/instances/:id/files":        accessTokenScopeRule("cloud_computer:read"),
+	"PUT /api/cloud/instances/:id/files":        accessTokenScopeRule("cloud_computer:write"),
+	"POST /api/cloud/instances/:id/screen":      accessTokenScopeRule("cloud_computer:write"),
+
 	// router/api-router.go: /api/user (self)
 	"GET /api/user/sessions":                            accessTokenSessionRule,
 	"DELETE /api/user/sessions/:sid":                    accessTokenSessionRule,

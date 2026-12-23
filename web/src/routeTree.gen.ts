@@ -26,9 +26,12 @@ import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
+import { Route as AuthenticatedCloudAdminRouteRouteImport } from './routes/_authenticated/cloud-admin/route'
 import { Route as AuthenticatedCodeyExtensionsRouteRouteImport } from './routes/_authenticated/codey-extensions/route'
 import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_authenticated/system-settings/route'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
+import { Route as CloudIndexRouteImport } from './routes/cloud/index'
+import { Route as DesktopAuthorizeRouteImport } from './routes/desktop/authorize'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as DocsSectionRouteImport } from './routes/docs/$section'
 import { Route as MarketIndexRouteImport } from './routes/market/index'
@@ -43,6 +46,9 @@ import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedAccountSectionRouteImport } from './routes/_authenticated/account/$section'
 import { Route as AuthenticatedChannelsIndexRouteImport } from './routes/_authenticated/channels/index'
 import { Route as AuthenticatedChatChatIdRouteImport } from './routes/_authenticated/chat/$chatId'
+import { Route as AuthenticatedCloudAdminIndexRouteImport } from './routes/_authenticated/cloud-admin/index'
+import { Route as AuthenticatedCloudAdminSectionRouteImport } from './routes/_authenticated/cloud-admin/$section'
+import { Route as AuthenticatedCloudInstancesRouteImport } from './routes/_authenticated/cloud/instances'
 import { Route as AuthenticatedCodeyExtensionsIndexRouteImport } from './routes/_authenticated/codey-extensions/index'
 import { Route as AuthenticatedCodeyExtensionsExtensionIdRouteImport } from './routes/_authenticated/codey-extensions/$extensionId'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
@@ -174,6 +180,12 @@ const errors503Route = errors503RouteImport.update({
   path: '/503',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedCloudAdminRouteRoute =
+  AuthenticatedCloudAdminRouteRouteImport.update({
+    id: '/cloud-admin',
+    path: '/cloud-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCodeyExtensionsRouteRoute =
   AuthenticatedCodeyExtensionsRouteRouteImport.update({
     id: '/codey-extensions',
@@ -189,6 +201,16 @@ const AuthenticatedSystemSettingsRouteRoute =
 const AboutIndexRoute = AboutIndexRouteImport.update({
   id: '/about/',
   path: '/about/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CloudIndexRoute = CloudIndexRouteImport.update({
+  id: '/cloud/',
+  path: '/cloud/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesktopAuthorizeRoute = DesktopAuthorizeRouteImport.update({
+  id: '/desktop/authorize',
+  path: '/desktop/authorize',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsIndexRoute = DocsIndexRouteImport.update({
@@ -264,6 +286,24 @@ const AuthenticatedChatChatIdRoute = AuthenticatedChatChatIdRouteImport.update({
   path: '/chat/$chatId',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCloudAdminIndexRoute =
+  AuthenticatedCloudAdminIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedCloudAdminRouteRoute,
+  } as any)
+const AuthenticatedCloudAdminSectionRoute =
+  AuthenticatedCloudAdminSectionRouteImport.update({
+    id: '/$section',
+    path: '/$section',
+    getParentRoute: () => AuthenticatedCloudAdminRouteRoute,
+  } as any)
+const AuthenticatedCloudInstancesRoute =
+  AuthenticatedCloudInstancesRouteImport.update({
+    id: '/cloud/instances',
+    path: '/cloud/instances',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCodeyExtensionsIndexRoute =
   AuthenticatedCodeyExtensionsIndexRouteImport.update({
     id: '/',
@@ -545,6 +585,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
+  '/cloud-admin': typeof AuthenticatedCloudAdminRouteRouteWithChildren
   '/codey-extensions': typeof AuthenticatedCodeyExtensionsRouteRouteWithChildren
   '/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
@@ -559,10 +600,12 @@ export interface FileRoutesByFullPath {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/desktop/authorize': typeof DesktopAuthorizeRoute
   '/docs/$section': typeof DocsSectionRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/products/codey': typeof ProductsCodeyRoute
   '/about/': typeof AboutIndexRoute
+  '/cloud/': typeof CloudIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/market/': typeof MarketIndexRoute
   '/pricing/': typeof PricingIndexRoute
@@ -572,6 +615,8 @@ export interface FileRoutesByFullPath {
   '/user/reset': typeof authUserResetRoute
   '/account/$section': typeof AuthenticatedAccountSectionRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
+  '/cloud-admin/$section': typeof AuthenticatedCloudAdminSectionRoute
+  '/cloud/instances': typeof AuthenticatedCloudInstancesRoute
   '/codey-extensions/$extensionId': typeof AuthenticatedCodeyExtensionsExtensionIdRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
@@ -582,6 +627,7 @@ export interface FileRoutesByFullPath {
   '/products/codey/market': typeof ProductsCodeyMarketRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
   '/channels/': typeof AuthenticatedChannelsIndexRoute
+  '/cloud-admin/': typeof AuthenticatedCloudAdminIndexRoute
   '/codey-extensions/': typeof AuthenticatedCodeyExtensionsIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
@@ -638,10 +684,12 @@ export interface FileRoutesByTo {
   '/404': typeof errors404Route
   '/500': typeof errors500Route
   '/503': typeof errors503Route
+  '/desktop/authorize': typeof DesktopAuthorizeRoute
   '/docs/$section': typeof DocsSectionRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/products/codey': typeof ProductsCodeyRoute
   '/about': typeof AboutIndexRoute
+  '/cloud': typeof CloudIndexRoute
   '/docs': typeof DocsIndexRoute
   '/market': typeof MarketIndexRoute
   '/pricing': typeof PricingIndexRoute
@@ -651,6 +699,8 @@ export interface FileRoutesByTo {
   '/user/reset': typeof authUserResetRoute
   '/account/$section': typeof AuthenticatedAccountSectionRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
+  '/cloud-admin/$section': typeof AuthenticatedCloudAdminSectionRoute
+  '/cloud/instances': typeof AuthenticatedCloudInstancesRoute
   '/codey-extensions/$extensionId': typeof AuthenticatedCodeyExtensionsExtensionIdRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
@@ -661,6 +711,7 @@ export interface FileRoutesByTo {
   '/products/codey/market': typeof ProductsCodeyMarketRoute
   '/account': typeof AuthenticatedAccountIndexRoute
   '/channels': typeof AuthenticatedChannelsIndexRoute
+  '/cloud-admin': typeof AuthenticatedCloudAdminIndexRoute
   '/codey-extensions': typeof AuthenticatedCodeyExtensionsIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
@@ -708,6 +759,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
+  '/_authenticated/cloud-admin': typeof AuthenticatedCloudAdminRouteRouteWithChildren
   '/_authenticated/codey-extensions': typeof AuthenticatedCodeyExtensionsRouteRouteWithChildren
   '/_authenticated/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
@@ -722,10 +774,12 @@ export interface FileRoutesById {
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
+  '/desktop/authorize': typeof DesktopAuthorizeRoute
   '/docs/$section': typeof DocsSectionRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/products/codey': typeof ProductsCodeyRoute
   '/about/': typeof AboutIndexRoute
+  '/cloud/': typeof CloudIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/market/': typeof MarketIndexRoute
   '/pricing/': typeof PricingIndexRoute
@@ -735,6 +789,8 @@ export interface FileRoutesById {
   '/(auth)/user/reset': typeof authUserResetRoute
   '/_authenticated/account/$section': typeof AuthenticatedAccountSectionRoute
   '/_authenticated/chat/$chatId': typeof AuthenticatedChatChatIdRoute
+  '/_authenticated/cloud-admin/$section': typeof AuthenticatedCloudAdminSectionRoute
+  '/_authenticated/cloud/instances': typeof AuthenticatedCloudInstancesRoute
   '/_authenticated/codey-extensions/$extensionId': typeof AuthenticatedCodeyExtensionsExtensionIdRoute
   '/_authenticated/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
@@ -745,6 +801,7 @@ export interface FileRoutesById {
   '/products/codey_/market': typeof ProductsCodeyMarketRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
+  '/_authenticated/cloud-admin/': typeof AuthenticatedCloudAdminIndexRoute
   '/_authenticated/codey-extensions/': typeof AuthenticatedCodeyExtensionsIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
@@ -791,6 +848,7 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy-policy'
     | '/user-agreement'
+    | '/cloud-admin'
     | '/codey-extensions'
     | '/system-settings'
     | '/forgot-password'
@@ -805,10 +863,12 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/desktop/authorize'
     | '/docs/$section'
     | '/oauth/$provider'
     | '/products/codey'
     | '/about/'
+    | '/cloud/'
     | '/docs/'
     | '/market/'
     | '/pricing/'
@@ -818,6 +878,8 @@ export interface FileRouteTypes {
     | '/user/reset'
     | '/account/$section'
     | '/chat/$chatId'
+    | '/cloud-admin/$section'
+    | '/cloud/instances'
     | '/codey-extensions/$extensionId'
     | '/dashboard/$section'
     | '/errors/$error'
@@ -828,6 +890,7 @@ export interface FileRouteTypes {
     | '/products/codey/market'
     | '/account/'
     | '/channels/'
+    | '/cloud-admin/'
     | '/codey-extensions/'
     | '/dashboard/'
     | '/keys/'
@@ -884,10 +947,12 @@ export interface FileRouteTypes {
     | '/404'
     | '/500'
     | '/503'
+    | '/desktop/authorize'
     | '/docs/$section'
     | '/oauth/$provider'
     | '/products/codey'
     | '/about'
+    | '/cloud'
     | '/docs'
     | '/market'
     | '/pricing'
@@ -897,6 +962,8 @@ export interface FileRouteTypes {
     | '/user/reset'
     | '/account/$section'
     | '/chat/$chatId'
+    | '/cloud-admin/$section'
+    | '/cloud/instances'
     | '/codey-extensions/$extensionId'
     | '/dashboard/$section'
     | '/errors/$error'
@@ -907,6 +974,7 @@ export interface FileRouteTypes {
     | '/products/codey/market'
     | '/account'
     | '/channels'
+    | '/cloud-admin'
     | '/codey-extensions'
     | '/dashboard'
     | '/keys'
@@ -953,6 +1021,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/privacy-policy'
     | '/user-agreement'
+    | '/_authenticated/cloud-admin'
     | '/_authenticated/codey-extensions'
     | '/_authenticated/system-settings'
     | '/(auth)/forgot-password'
@@ -967,10 +1036,12 @@ export interface FileRouteTypes {
     | '/(errors)/404'
     | '/(errors)/500'
     | '/(errors)/503'
+    | '/desktop/authorize'
     | '/docs/$section'
     | '/oauth/$provider'
     | '/products/codey'
     | '/about/'
+    | '/cloud/'
     | '/docs/'
     | '/market/'
     | '/pricing/'
@@ -980,6 +1051,8 @@ export interface FileRouteTypes {
     | '/(auth)/user/reset'
     | '/_authenticated/account/$section'
     | '/_authenticated/chat/$chatId'
+    | '/_authenticated/cloud-admin/$section'
+    | '/_authenticated/cloud/instances'
     | '/_authenticated/codey-extensions/$extensionId'
     | '/_authenticated/dashboard/$section'
     | '/_authenticated/errors/$error'
@@ -990,6 +1063,7 @@ export interface FileRouteTypes {
     | '/products/codey_/market'
     | '/_authenticated/account/'
     | '/_authenticated/channels/'
+    | '/_authenticated/cloud-admin/'
     | '/_authenticated/codey-extensions/'
     | '/_authenticated/dashboard/'
     | '/_authenticated/keys/'
@@ -1042,10 +1116,12 @@ export interface RootRouteChildren {
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  DesktopAuthorizeRoute: typeof DesktopAuthorizeRoute
   DocsSectionRoute: typeof DocsSectionRoute
   OauthProviderRoute: typeof OauthProviderRoute
   ProductsCodeyRoute: typeof ProductsCodeyRoute
   AboutIndexRoute: typeof AboutIndexRoute
+  CloudIndexRoute: typeof CloudIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
   MarketIndexRoute: typeof MarketIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
@@ -1179,6 +1255,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof errors503RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/cloud-admin': {
+      id: '/_authenticated/cloud-admin'
+      path: '/cloud-admin'
+      fullPath: '/cloud-admin'
+      preLoaderRoute: typeof AuthenticatedCloudAdminRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/codey-extensions': {
       id: '/_authenticated/codey-extensions'
       path: '/codey-extensions'
@@ -1198,6 +1281,20 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about/'
       preLoaderRoute: typeof AboutIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cloud/': {
+      id: '/cloud/'
+      path: '/cloud'
+      fullPath: '/cloud/'
+      preLoaderRoute: typeof CloudIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/desktop/authorize': {
+      id: '/desktop/authorize'
+      path: '/desktop/authorize'
+      fullPath: '/desktop/authorize'
+      preLoaderRoute: typeof DesktopAuthorizeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs/': {
@@ -1296,6 +1393,27 @@ declare module '@tanstack/react-router' {
       path: '/chat/$chatId'
       fullPath: '/chat/$chatId'
       preLoaderRoute: typeof AuthenticatedChatChatIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/cloud-admin/': {
+      id: '/_authenticated/cloud-admin/'
+      path: '/'
+      fullPath: '/cloud-admin/'
+      preLoaderRoute: typeof AuthenticatedCloudAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedCloudAdminRouteRoute
+    }
+    '/_authenticated/cloud-admin/$section': {
+      id: '/_authenticated/cloud-admin/$section'
+      path: '/$section'
+      fullPath: '/cloud-admin/$section'
+      preLoaderRoute: typeof AuthenticatedCloudAdminSectionRouteImport
+      parentRoute: typeof AuthenticatedCloudAdminRouteRoute
+    }
+    '/_authenticated/cloud/instances': {
+      id: '/_authenticated/cloud/instances'
+      path: '/cloud/instances'
+      fullPath: '/cloud/instances'
+      preLoaderRoute: typeof AuthenticatedCloudInstancesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/codey-extensions/': {
@@ -1656,6 +1774,22 @@ const authRouteRouteWithChildren = authRouteRoute._addFileChildren(
   authRouteRouteChildren,
 )
 
+interface AuthenticatedCloudAdminRouteRouteChildren {
+  AuthenticatedCloudAdminSectionRoute: typeof AuthenticatedCloudAdminSectionRoute
+  AuthenticatedCloudAdminIndexRoute: typeof AuthenticatedCloudAdminIndexRoute
+}
+
+const AuthenticatedCloudAdminRouteRouteChildren: AuthenticatedCloudAdminRouteRouteChildren =
+  {
+    AuthenticatedCloudAdminSectionRoute: AuthenticatedCloudAdminSectionRoute,
+    AuthenticatedCloudAdminIndexRoute: AuthenticatedCloudAdminIndexRoute,
+  }
+
+const AuthenticatedCloudAdminRouteRouteWithChildren =
+  AuthenticatedCloudAdminRouteRoute._addFileChildren(
+    AuthenticatedCloudAdminRouteRouteChildren,
+  )
+
 interface AuthenticatedCodeyExtensionsRouteRouteChildren {
   AuthenticatedCodeyExtensionsExtensionIdRoute: typeof AuthenticatedCodeyExtensionsExtensionIdRoute
   AuthenticatedCodeyExtensionsIndexRoute: typeof AuthenticatedCodeyExtensionsIndexRoute
@@ -1738,10 +1872,12 @@ const AuthenticatedSystemSettingsRouteRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCloudAdminRouteRoute: typeof AuthenticatedCloudAdminRouteRouteWithChildren
   AuthenticatedCodeyExtensionsRouteRoute: typeof AuthenticatedCodeyExtensionsRouteRouteWithChildren
   AuthenticatedSystemSettingsRouteRoute: typeof AuthenticatedSystemSettingsRouteRouteWithChildren
   AuthenticatedAccountSectionRoute: typeof AuthenticatedAccountSectionRoute
   AuthenticatedChatChatIdRoute: typeof AuthenticatedChatChatIdRoute
+  AuthenticatedCloudInstancesRoute: typeof AuthenticatedCloudInstancesRoute
   AuthenticatedDashboardSectionRoute: typeof AuthenticatedDashboardSectionRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedModelsSectionRoute: typeof AuthenticatedModelsSectionRoute
@@ -1771,12 +1907,15 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCloudAdminRouteRoute:
+    AuthenticatedCloudAdminRouteRouteWithChildren,
   AuthenticatedCodeyExtensionsRouteRoute:
     AuthenticatedCodeyExtensionsRouteRouteWithChildren,
   AuthenticatedSystemSettingsRouteRoute:
     AuthenticatedSystemSettingsRouteRouteWithChildren,
   AuthenticatedAccountSectionRoute: AuthenticatedAccountSectionRoute,
   AuthenticatedChatChatIdRoute: AuthenticatedChatChatIdRoute,
+  AuthenticatedCloudInstancesRoute: AuthenticatedCloudInstancesRoute,
   AuthenticatedDashboardSectionRoute: AuthenticatedDashboardSectionRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedModelsSectionRoute: AuthenticatedModelsSectionRoute,
@@ -1823,10 +1962,12 @@ const rootRouteChildren: RootRouteChildren = {
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  DesktopAuthorizeRoute: DesktopAuthorizeRoute,
   DocsSectionRoute: DocsSectionRoute,
   OauthProviderRoute: OauthProviderRoute,
   ProductsCodeyRoute: ProductsCodeyRoute,
   AboutIndexRoute: AboutIndexRoute,
+  CloudIndexRoute: CloudIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
   MarketIndexRoute: MarketIndexRoute,
   PricingIndexRoute: PricingIndexRoute,
