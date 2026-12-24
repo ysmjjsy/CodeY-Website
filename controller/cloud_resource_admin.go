@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -12,6 +13,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service/cloudresource"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -20,11 +22,50 @@ import (
 const (
 	cloudNodeOnlineWindowSeconds = 90
 	cloudPlanMaxRetentionDays    = 3650
+	cloudPlanMaxImageLength      = 256
 	cloudPlanMaxDurationSeconds  = int64(100 * 365 * 24 * 3600)
 	cloudNodeMaxCapacity         = 10000
 )
 
 // --- plans ---
+
+func cloudImageChoices(c *gin.Context) ([]string, bool) {
+	images, err := cloudresource.AvailableComputerImages(c.Request.Context())
+	if err != nil {
+		writeCloudBusinessError(c, http.StatusServiceUnavailable, constant.CloudErrCodeNodeOffline, "Could not load image versions from cloud nodes.")
+		return nil, false
+	}
+	images = slices.DeleteFunc(images, func(image string) bool {
+		return image == "" || utf8.RuneCountInString(image) > cloudPlanMaxImageLength
+	})
+	return images, true
+}
+
+func AdminListCloudImages(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	if images, ok := cloudImageChoices(c); ok {
+		common.ApiSuccess(c, images)
+	}
+}
+
+// Recheck on save and publication: the node inventory may have changed while
+// the editor was open. Delisting must still be possible during an outage.
+func checkCloudPlanImage(c *gin.Context, plan *model.CloudResourcePlan) bool {
+	spec, err := plan.GetSpec()
+	if err != nil || spec.Image == "" {
+		common.ApiErrorStatus(c, http.StatusBadRequest, cloudPlanInputMessage("Select an available image version."))
+		return false
+	}
+	images, ok := cloudImageChoices(c)
+	if !ok {
+		return false
+	}
+	if !slices.Contains(images, spec.Image) {
+		common.ApiErrorStatus(c, http.StatusBadRequest, cloudPlanInputMessage("Select an available image version."))
+		return false
+	}
+	return true
+}
 
 // AdminListCloudPlans lists every non-deleted plan, drafts and delisted included.
 func AdminListCloudPlans(c *gin.Context) {
@@ -161,7 +202,7 @@ func validateCloudPlan(plan *model.CloudResourcePlan) *common.Message {
 	if spec.CPUCores < 0 || spec.CPUCores > 64 || spec.MemoryGB < 0 || spec.MemoryGB > 1024 {
 		return cloudPlanInputMessage("CPU cores or memory are out of range")
 	}
-	if utf8.RuneCountInString(spec.Disk) > 256 || utf8.RuneCountInString(spec.Image) > 256 {
+	if utf8.RuneCountInString(spec.Disk) > 256 || utf8.RuneCountInString(spec.Image) > cloudPlanMaxImageLength {
 		return cloudPlanInputMessage("Disk or image description is too long")
 	}
 	return nil
@@ -185,6 +226,9 @@ func AdminCreateCloudPlan(c *gin.Context) {
 	}
 	if message := applyCloudPlanRequest(plan, req); message != nil {
 		common.ApiErrorStatus(c, http.StatusBadRequest, message)
+		return
+	}
+	if !checkCloudPlanImage(c, plan) {
 		return
 	}
 	if err := model.CreateCloudResourcePlan(plan); err != nil {
@@ -221,6 +265,9 @@ func AdminUpdateCloudPlan(c *gin.Context) {
 	}
 	if message := applyCloudPlanRequest(plan, req); message != nil {
 		common.ApiErrorStatus(c, http.StatusBadRequest, message)
+		return
+	}
+	if (req.Spec != nil || plan.Status == constant.CloudPlanStatusListed) && !checkCloudPlanImage(c, plan) {
 		return
 	}
 	updated, err := model.UpdateCloudResourcePlan(planId, map[string]any{

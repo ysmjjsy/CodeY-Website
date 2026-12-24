@@ -321,6 +321,20 @@ func (client *NodeClient) Screen(ctx context.Context, instanceId int, action str
 	return &result, nil
 }
 
+// ComputerImages lists the installed references the agent permits for provisioning.
+func (client *NodeClient) ComputerImages(ctx context.Context) ([]string, error) {
+	var result struct {
+		Images []string `json:"images"`
+	}
+	if err := client.do(ctx, http.MethodGet, "/v1/node/images", nil, &result); err != nil {
+		return nil, err
+	}
+	if result.Images == nil {
+		return nil, errors.New("cloud node returned no image inventory")
+	}
+	return result.Images, nil
+}
+
 // Status reads the agent's health answer for heartbeats.
 func (client *NodeClient) Status(ctx context.Context) (*NodeStatus, error) {
 	var status NodeStatus

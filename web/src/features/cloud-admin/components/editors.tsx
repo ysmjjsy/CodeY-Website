@@ -17,7 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
@@ -33,6 +34,7 @@ import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -58,7 +60,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { CloudPlan } from '@/features/cloud/types'
 import { formatQuota } from '@/lib/format'
 
-import { saveNode, savePlan } from '../api'
+import { listImages, saveNode, savePlan } from '../api'
 import { planStatuses, nodeStatuses } from '../constants'
 import { useAdminAction } from '../hooks/use-admin-action'
 import {
@@ -74,6 +76,7 @@ import type { CloudNode } from '../types'
 function Editor(props: {
   title: string
   busy: boolean
+  saveDisabled?: boolean
   close: () => void
   children: ReactNode
 }) {
@@ -94,7 +97,11 @@ function Editor(props: {
           <Button disabled={props.busy} variant='outline' onClick={props.close}>
             {t('Cancel')}
           </Button>
-          <Button disabled={props.busy} type='submit' form='cloud-editor'>
+          <Button
+            disabled={props.busy || props.saveDisabled}
+            type='submit'
+            form='cloud-editor'
+          >
             {t('Save changes')}
           </Button>
         </SheetFooter>
@@ -106,13 +113,18 @@ type FieldProps = {
   name: keyof NodeValues | keyof PlanValues
   label: string
   type?: 'decimal' | 'integer' | 'text' | 'multiline'
-  choices?: Record<string, string>
+  choices?: Record<string, string> | string[]
+  placeholder?: string
+  hint?: ReactNode
 }
 function ResourceField(props: FieldProps) {
   const { t } = useTranslation()
-  const options = Object.entries(props.choices ?? {}).map(
-    ([value, labelKey]) => ({ value, label: t(labelKey) })
-  )
+  const options = Array.isArray(props.choices)
+    ? props.choices.map((value) => ({ value, label: value }))
+    : Object.entries(props.choices ?? {}).map(([value, labelKey]) => ({
+        value,
+        label: t(labelKey),
+      }))
   return (
     <FormField
       name={props.name}
@@ -142,22 +154,37 @@ function ResourceField(props: FieldProps) {
             </FormControl>
           )
         }
-        if (options.length) {
+        if (props.choices) {
+          const selected = options.find(
+            (option) => option.value === field.value
+          )
           input = (
             <Select
               items={options}
-              value={field.value}
+              value={selected?.value ?? null}
+              disabled={!options.length}
               onValueChange={field.onChange}
             >
               <FormControl>
-                <SelectTrigger>
-                  <SelectValue />
+                <SelectTrigger
+                  ref={field.ref}
+                  className={
+                    props.name === 'image' ? 'w-full min-w-0' : undefined
+                  }
+                  title={selected?.label}
+                >
+                  <SelectValue
+                    className='min-w-0 truncate'
+                    placeholder={props.placeholder}
+                  />
                 </SelectTrigger>
               </FormControl>
               <SelectContent alignItemWithTrigger={false}>
                 {options.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    <span className='min-w-0 break-all whitespace-normal'>
+                      {option.label}
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -165,9 +192,14 @@ function ResourceField(props: FieldProps) {
           )
         }
         return (
-          <FormItem>
+          <FormItem className='min-w-0'>
             <FormLabel>{props.label}</FormLabel>
             {input}
+            {props.hint && (
+              <FormDescription className='break-all'>
+                {props.hint}
+              </FormDescription>
+            )}
             <FormMessage />
           </FormItem>
         )
@@ -177,9 +209,17 @@ function ResourceField(props: FieldProps) {
 }
 export function PlanEditor(props: { plan?: CloudPlan; close: () => void }) {
   const { t } = useTranslation()
+  const inventory = useQuery({
+    queryKey: ['cloud', 'admin', 'images'],
+    queryFn: listImages,
+    gcTime: 0,
+    retry: false,
+    meta: { errorToast: false },
+  })
+  const images = inventory.isSuccess ? inventory.data : []
   const form = useForm<PlanValues>({
     defaultValues: planDefaults(props.plan),
-    resolver: zodResolver(planSchema(t)),
+    resolver: zodResolver(planSchema(t, images)),
   })
   const save = useAdminAction(
     (values: PlanValues) => savePlan(planInput(values), props.plan?.id),
@@ -187,10 +227,49 @@ export function PlanEditor(props: { plan?: CloudPlan; close: () => void }) {
   )
   const paid = form.watch('billing_type') === 'paid'
   const quota = form.watch('price_quota')
+  const image = form.watch('image')
+  const available = images.includes(image)
+  const onlyImage = images.length === 1 ? images[0] : undefined
+  const { setValue } = form
+  useEffect(() => {
+    if (!image && onlyImage && !inventory.isFetching) {
+      setValue('image', onlyImage)
+    }
+  }, [image, onlyImage, inventory.isFetching, setValue])
+
+  let imageHint: ReactNode
+  if (!inventory.isFetching && !images.length) {
+    imageHint = (
+      <>
+        {image && <span className='block'>{image}</span>}
+        {inventory.isError
+          ? t('Could not load image versions from cloud nodes.')
+          : t('No image versions are available across all enabled nodes.')}
+        <Button
+          type='button'
+          variant='link'
+          size='sm'
+          onClick={() => void inventory.refetch()}
+        >
+          {t('Retry')}
+        </Button>
+      </>
+    )
+  } else if (images.length && image && !available) {
+    imageHint = (
+      <>
+        <span className='block'>
+          {image} · {t('Not available')}
+        </span>
+        {t('Select an available image version.')}
+      </>
+    )
+  }
   return (
     <Editor
       title={props.plan ? t('Edit Plan') : t('Create Plan')}
       busy={save.isPending}
+      saveDisabled={!available || inventory.isFetching}
       close={props.close}
     >
       <Form {...form}>
@@ -198,7 +277,11 @@ export function PlanEditor(props: { plan?: CloudPlan; close: () => void }) {
           noValidate
           className={sideDrawerFormClassName()}
           id='cloud-editor'
-          onSubmit={form.handleSubmit((values) => save.mutate(values))}
+          onSubmit={form.handleSubmit((values) =>
+            save.mutate(values, {
+              onError: () => void inventory.refetch(),
+            })
+          )}
         >
           <SideDrawerSection>
             <ResourceField name='name' label={t('Name')} />
@@ -226,7 +309,15 @@ export function PlanEditor(props: { plan?: CloudPlan; close: () => void }) {
               />
             </div>
             <ResourceField name='disk' label={t('Disk description')} />
-            <ResourceField name='image' label={t('Image version')} />
+            <ResourceField
+              name='image'
+              label={t('Image version')}
+              choices={images}
+              placeholder={
+                inventory.isFetching ? t('Loading...') : t('Select version')
+              }
+              hint={imageHint}
+            />
           </SideDrawerSection>
           <SideDrawerSection>
             <ResourceField

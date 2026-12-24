@@ -2,7 +2,10 @@ package cloudresource
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -55,6 +58,41 @@ func handlerForInstance(instance *model.CloudResourceInstance) (ResourceHandler,
 		return nil, plan, fmt.Errorf("unsupported cloud resource type %q", plan.ResourceType)
 	}
 	return handler, plan, nil
+}
+
+// AvailableComputerImages returns the intersection, not the union: assignNode
+// chooses by capacity, so even a currently full node must support the plan.
+func AvailableComputerImages(ctx context.Context) ([]string, error) {
+	nodes, err := model.ListEnabledCloudNodes()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	var shared []string
+	for _, node := range nodes {
+		if node.Capacity <= 0 {
+			continue
+		}
+		if !activeConfig.Configured() {
+			return nil, errors.New("cloud node agent is not configured")
+		}
+		images, err := NewNodeClient(node.ApiUrl, activeConfig.NodeSecret).ComputerImages(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("cloud node %d image inventory: %w", node.Id, err)
+		}
+		if shared == nil {
+			shared = images
+			continue
+		}
+		shared = slices.DeleteFunc(shared, func(image string) bool {
+			return !slices.Contains(images, image)
+		})
+	}
+	if shared == nil {
+		return []string{}, nil
+	}
+	return shared, nil
 }
 
 // cloudComputerHandler drives CodeGuys cloud computers: one Webtop container

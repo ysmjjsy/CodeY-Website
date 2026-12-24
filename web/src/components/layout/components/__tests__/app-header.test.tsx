@@ -23,12 +23,21 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import i18next from 'i18next'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { SearchProvider } from '@/context/search-provider'
+import zhCN from '@/i18n/locales/zh.json'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
 
 import { AppHeader } from '../app-header'
@@ -56,9 +65,10 @@ vi.mock('@/hooks/use-sidebar-view', () => ({
  * content width, which the site no longer exposes.
  */
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
   vi.restoreAllMocks()
+  await act(() => i18next.changeLanguage('en'))
 })
 
 describe('the console header', () => {
@@ -98,13 +108,55 @@ describe('the console header', () => {
 
     const site = screen.getByRole('link', { name: 'Official site' })
     expect(site).toHaveAttribute('href', '/')
-    expect(screen.getByText('Official site')).toHaveClass(
-      'sr-only',
-      'md:not-sr-only'
+    expect(site).toHaveAttribute('title', 'Official site')
+    expect(screen.getByText('Official site')).toHaveClass('sr-only')
+    const header = screen.getByRole('banner')
+    const actions = within(header).getAllByRole('button').at(-1)
+    expect(actions?.compareDocumentPosition(site)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
     )
     site.focus()
     await userEvent.keyboard('{Enter}')
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
+  it('translates the official site link with the active language', async () => {
+    i18next.addResourceBundle(
+      'zhCN',
+      'translation',
+      zhCN.translation,
+      true,
+      true
+    )
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    client.setQueryData(STATUS_QUERY_KEY, { system_name: 'CodeGuys' })
+    const router = createRouter({
+      routeTree: createRootRoute({
+        component: () => (
+          <SearchProvider>
+            <SidebarProvider>
+              <AppHeader consoleMode showProfileDropdown={false} />
+            </SidebarProvider>
+          </SearchProvider>
+        ),
+      }),
+      history: createMemoryHistory({
+        initialEntries: ['/dashboard/overview'],
+      }),
+    })
+    await router.load()
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    )
+
+    await act(() => i18next.changeLanguage('zhCN'))
+    const site = screen.getByRole('link', { name: '官网' })
+    expect(site).toHaveAttribute('title', '官网')
+    expect(site).toHaveAttribute('href', '/')
   })
 
   it('uses the sidebar title for non-overview console routes', async () => {

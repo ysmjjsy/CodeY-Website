@@ -109,40 +109,54 @@ describe('nodeSchema', () => {
 
 describe('planSchema', () => {
   it('accepts a paid plan with a positive price', () => {
-    expect(planSchema(t).safeParse(validPlan).success).toBe(true)
+    expect(planSchema(t, [spec.image]).safeParse(validPlan).success).toBe(true)
   })
   it('rejects a paid plan whose price is zero on the price field', () => {
-    const result = planSchema(t).safeParse({ ...validPlan, price_quota: 0 })
+    const result = planSchema(t, [spec.image]).safeParse({
+      ...validPlan,
+      price_quota: 0,
+    })
     expect(result.success).toBe(false)
     expect(result.error?.issues[0]?.path).toEqual(['price_quota'])
   })
   it('accepts a free plan with zero price', () => {
-    const result = planSchema(t).safeParse({
+    const result = planSchema(t, [spec.image]).safeParse({
       ...validPlan,
       billing_type: 'free',
       price_quota: 0,
     })
     expect(result.success).toBe(true)
   })
+  it('rejects an image that is not in the current node inventory', () => {
+    const result = planSchema(t, ['codeguys/cloud-computer:latest']).safeParse(
+      validPlan
+    )
+    expect(result.error?.issues[0]?.path).toEqual(['image'])
+  })
   it('requires name, disk and image to be present', () => {
     for (const field of ['name', 'disk', 'image'] as const) {
       expect(
-        planSchema(t).safeParse({ ...validPlan, [field]: ' ' }).success
+        planSchema(t, [spec.image]).safeParse({ ...validPlan, [field]: ' ' })
+          .success
       ).toBe(false)
     }
   })
   it('rejects a cover that is not an http url', () => {
     expect(
-      planSchema(t).safeParse({ ...validPlan, cover: 'javascript:alert(1)' })
-        .success
+      planSchema(t, [spec.image]).safeParse({
+        ...validPlan,
+        cover: 'javascript:alert(1)',
+      }).success
     ).toBe(false)
   })
   it('rejects non-positive cpu and memory', () => {
     expect(
-      planSchema(t).safeParse({ ...validPlan, cpu_cores: 0 }).success
+      planSchema(t, [spec.image]).safeParse({ ...validPlan, cpu_cores: 0 })
+        .success
     ).toBe(false)
     expect(
-      planSchema(t).safeParse({ ...validPlan, memory_gb: -1 }).success
+      planSchema(t, [spec.image]).safeParse({ ...validPlan, memory_gb: -1 })
+        .success
     ).toBe(false)
   })
 })

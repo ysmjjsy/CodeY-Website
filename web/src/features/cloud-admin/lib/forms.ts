@@ -45,7 +45,7 @@ export function nodeSchema(t: TFunction) {
   })
 }
 export type NodeValues = z.infer<ReturnType<typeof nodeSchema>>
-export function planSchema(t: TFunction) {
+export function planSchema(t: TFunction, images: readonly string[]) {
   const required = z.string().trim().min(1, t('Required'))
   const positive = z.number().positive(t('Invalid input'))
   const integer = z
@@ -63,7 +63,10 @@ export function planSchema(t: TFunction) {
       cpu_cores: positive,
       memory_gb: positive,
       disk: required,
-      image: required,
+      image: required.refine(
+        (image) => images.includes(image),
+        t('Select an available image version.')
+      ),
       billing_type: z.enum(['free', 'paid']),
       price_quota: integer,
       duration: integer,

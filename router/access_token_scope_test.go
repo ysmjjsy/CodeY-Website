@@ -89,6 +89,7 @@ var accessTokenHelperRoutes = map[string]authz.Permission{
 	"GET /api/task_plugin_options": authz.TaskPluginBind,
 	"GET /api/audit":               authz.AuditRead,
 
+	"GET /api/cloud/admin/images":                authz.CloudAdminRead,
 	"GET /api/cloud/admin/plans":                 authz.CloudAdminRead,
 	"GET /api/cloud/admin/plans/:id":             authz.CloudAdminRead,
 	"POST /api/cloud/admin/plans":                authz.CloudAdminOperate,

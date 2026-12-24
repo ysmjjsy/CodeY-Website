@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -301,6 +302,34 @@ func (d *dockerEngine) requestedImage(req computerRequest) string {
 		return req.Image
 	}
 	return d.cfg.image
+}
+
+// images offers only installed tags in the configured repository, never the
+// rest of the host's images or a configured tag that has not been pulled.
+func (d *dockerEngine) images(ctx context.Context) ([]string, error) {
+	listed, err := d.cli.ImageList(ctx, client.ImageListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	images := make([]string, 0)
+	repo := imageRepository(d.cfg.image)
+	for _, item := range listed.Items {
+		for _, ref := range item.RepoTags {
+			// Docker Hub names can appear with or without the registry prefix.
+			// Return the operator's spelling so resolveImage accepts the result.
+			if strings.TrimPrefix(imageRepository(ref), "docker.io/") != strings.TrimPrefix(repo, "docker.io/") {
+				continue
+			}
+			if tag, ok := imageTag(ref); ok && !strings.Contains(ref, "@") {
+				images = append(images, repo+":"+tag)
+			}
+		}
+		if slices.Contains(item.RepoDigests, d.cfg.image) {
+			images = append(images, d.cfg.image)
+		}
+	}
+	slices.Sort(images)
+	return slices.Compact(images), nil
 }
 
 // imageRepository strips the tag or digest from an image reference.

@@ -34,6 +34,9 @@ import type {
 } from './types'
 
 const base = '/api/cloud/admin'
+export function listImages() {
+  return cloudResult<string[]>(api.get(`${base}/images`))
+}
 export function listPlans() {
   return cloudResult<CloudPlan[]>(api.get(`${base}/plans`))
 }

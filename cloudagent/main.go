@@ -55,6 +55,7 @@ func loadConfig() (config, error) {
 type engine interface {
 	operate(context.Context, string, computerRequest) (computerState, error)
 	containers(context.Context) ([]summary, error)
+	images(context.Context) ([]string, error)
 	count(context.Context) (int, error)
 	execute(context.Context, int64, command) (result, error)
 }
@@ -193,6 +194,10 @@ func (a *agent) routes() http.Handler {
 	mux.HandleFunc("GET /v1/node/status", a.management(func(r *http.Request, _ http.ResponseWriter) (any, error) {
 		count, err := a.engine.count(r.Context())
 		return map[string]any{"version": version, "container_count": count}, err
+	}))
+	mux.HandleFunc("GET /v1/node/images", a.management(func(r *http.Request, _ http.ResponseWriter) (any, error) {
+		images, err := a.engine.images(r.Context())
+		return map[string]any{"images": images}, err
 	}))
 	mux.HandleFunc("GET /v1/node/containers", a.management(func(r *http.Request, _ http.ResponseWriter) (any, error) {
 		items, err := a.engine.containers(r.Context())

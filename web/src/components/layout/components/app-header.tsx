@@ -211,18 +211,6 @@ export function AppHeader({
 
       {rightContent ?? (
         <div className='ms-auto flex shrink-0 items-center gap-1 sm:gap-2'>
-          {consoleMode && (
-            <Button variant='outline' role='link' render={<Link to='/' />}>
-              <HugeiconsIcon
-                icon={Home01Icon}
-                data-icon='inline-start'
-                aria-hidden='true'
-              />
-              <span className='sr-only md:not-sr-only'>
-                {t('Official site')}
-              </span>
-            </Button>
-          )}
           {showSearch && (
             <Search className='w-8 flex-none [&>span]:hidden sm:[&>span]:inline' />
           )}
@@ -241,6 +229,23 @@ export function AppHeader({
           <LanguageSwitcher />
           <ThemeSwitch />
           {showProfileDropdown && <ProfileDropdown />}
+          {consoleMode && (
+            <Button
+              variant='ghost'
+              size='icon'
+              className='h-9 w-9'
+              role='link'
+              render={<Link to='/' />}
+              title={t('Official site')}
+            >
+              <HugeiconsIcon
+                icon={Home01Icon}
+                className='size-[1.2rem]'
+                aria-hidden='true'
+              />
+              <span className='sr-only'>{t('Official site')}</span>
+            </Button>
+          )}
         </div>
       )}
     </Header>

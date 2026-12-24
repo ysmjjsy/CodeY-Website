@@ -76,6 +76,7 @@ func registerCloudUserRoutes(base *gin.RouterGroup) {
 func registerCloudAdminRoutes(base *gin.RouterGroup) {
 	admin := base.Group("/cloud/admin", middleware.AdminAuth(), middleware.CloudAPIRateLimit())
 	for _, route := range []permissionRoute{
+		{http.MethodGet, "/images", authz.CloudAdminRead, controller.AdminListCloudImages},
 		{http.MethodGet, "/plans", authz.CloudAdminRead, controller.AdminListCloudPlans},
 		{http.MethodGet, "/plans/:id", authz.CloudAdminRead, controller.AdminGetCloudPlan},
 		{http.MethodPost, "/plans", authz.CloudAdminOperate, controller.AdminCreateCloudPlan},

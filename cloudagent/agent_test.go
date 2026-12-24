@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/moby/moby/client"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -42,7 +43,7 @@ func TestSecretRequiredAndBearer(t *testing.T) {
 		require.Error(t, err)
 	}
 	a := (&agent{secret: testSecret}).routes()
-	for _, route := range []string{"GET /v1/node/status", "GET /v1/node/containers", "POST /v1/computers/remove", "POST /v1/computers/exec", "POST /v1/computers/screen", "GET /v1/computers/files", "PUT /v1/computers/files"} {
+	for _, route := range []string{"GET /v1/node/status", "GET /v1/node/images", "GET /v1/node/containers", "POST /v1/computers/remove", "POST /v1/computers/exec", "POST /v1/computers/screen", "GET /v1/computers/files", "PUT /v1/computers/files"} {
 		method, path, _ := strings.Cut(route, " ")
 		r := httptest.NewRequest(method, path, nil)
 		r.Header.Set("Authorization", "Bearer wrong")
@@ -301,6 +302,31 @@ func TestScreen(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestNodeImagesOnlyOffersInstalledComputerTags(t *testing.T) {
+	docker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "GET", r.Method)
+		assert.True(t, strings.HasSuffix(r.URL.Path, "/images/json"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `[
+			{"RepoTags":["registry:5000/desktop:v2", "other:latest", "registry:5000/desktop:v1"]},
+			{"RepoTags":["registry:5000/desktop:v1", "registry:5000/desktop-tools:latest", "<none>:<none>"]},
+			{"RepoTags":null}
+		]`)
+	}))
+	defer docker.Close()
+	cli, err := client.New(client.WithHost("tcp://"+strings.TrimPrefix(docker.URL, "http://")), client.WithAPIVersion("1.48"))
+	require.NoError(t, err)
+	defer cli.Close()
+	d := &dockerEngine{cli: cli, cfg: config{image: "registry:5000/desktop:latest"}}
+	h := (&agent{secret: testSecret, engine: d}).routes()
+	w := callAPI(h, "GET", "/v1/node/images", "")
+	require.Equal(t, 200, w.Code)
+	assert.JSONEq(t, `{"success":true,"message":"","data":{"images":["registry:5000/desktop:v1","registry:5000/desktop:v2"]}}`, w.Body.String())
+	d.cfg.image = "missing:latest"
+	w = callAPI(h, "GET", "/v1/node/images", "")
+	assert.JSONEq(t, `{"success":true,"message":"","data":{"images":[]}}`, w.Body.String())
 }
 
 func TestResolveImageKeepsOperatorRepository(t *testing.T) {
